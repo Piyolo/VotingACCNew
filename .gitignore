@@ -21,3 +21,6 @@ node_modules/
 
 # Database backups (local pg_dump output from tools/backup.ps1)
 /backups/
+
+# Local brainstorming companion artifacts
+.superpowers/
