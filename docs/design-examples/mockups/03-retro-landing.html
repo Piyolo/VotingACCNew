@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Retro Paper — Landing</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--cream:#efe6d3;--cream2:#e6dcc4;--ink:#2b2620;--navy:#27384f;--oxblood:#7a2e1e;--olive:#5f6b3c;--line:#b9ac8f;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#d8ccb0;font-family:'Space Grotesk',sans-serif;color:var(--ink);}
+  .page{width:1440px;background:var(--cream);position:relative;overflow:hidden;
+    background-image:radial-gradient(rgba(43,38,32,.045) 1px,transparent 1.4px);background-size:5px 5px;}
+  .page::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='3'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)' opacity='.13'/%3E%3C/svg%3E");}
+  /* aged edges */
+  .page::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
+    box-shadow:inset 0 0 120px rgba(90,70,40,.28);}
+  a{color:var(--navy);}
+
+  /* FORM HEADER — government document style */
+  .dochead{border-bottom:4px double var(--ink);padding:26px 52px 16px;position:relative;z-index:2;}
+  .dochead .formno{display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;
+    font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6a6152;margin-bottom:12px;}
+  .dochead .title-row{display:flex;justify-content:space-between;align-items:center;gap:30px;}
+  .seal{display:flex;align-items:center;gap:16px;}
+  .seal .emblem{width:64px;height:64px;border:3px solid var(--navy);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-family:'Libre Baskerville',serif;
+    font-weight:700;font-size:19px;color:var(--navy);position:relative;flex:none;
+    box-shadow:0 0 0 4px var(--cream),0 0 0 5.5px var(--navy);}
+  .seal .emblem::after{content:'EST. 1946';position:absolute;bottom:-17px;left:50%;transform:translateX(-50%);
+    font-family:'Courier Prime',monospace;font-size:7.5px;letter-spacing:.14em;color:#6a6152;white-space:nowrap;}
+  .seal .names h1{font-family:'Libre Baskerville',serif;font-size:30px;line-height:1.1;color:var(--navy);letter-spacing:.01em;}
+  .seal .names .sub{font-family:'Courier Prime',monospace;font-size:11.5px;letter-spacing:.3em;
+    text-transform:uppercase;color:var(--oxblood);margin-top:5px;font-weight:700;}
+  .docnav{display:flex;gap:0;border:2px solid var(--ink);background:var(--cream2);}
+  .docnav a{font-family:'Courier Prime',monospace;font-size:11.5px;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;text-decoration:none;color:var(--ink);padding:12px 17px;border-right:2px solid var(--ink);}
+  .docnav a:last-child{border-right:none;}
+  .docnav a.on{background:var(--navy);color:var(--cream);}
+  .docnav a.go{background:var(--oxblood);color:var(--cream);}
+
+  /* NOTICE BAND */
+  .band{background:var(--navy);color:var(--cream);padding:9px 52px;position:relative;z-index:2;
+    display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;
+    font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;}
+  .band b{color:#e8c66a;}
+  .band .live::before{content:'●';color:#9fd07a;margin-right:8px;}
+
+  /* HERO */
+  .hero{display:grid;grid-template-columns:1.25fr 1fr;gap:52px;padding:48px 52px 0;position:relative;z-index:2;}
+  .filetab{display:inline-block;font-family:'Courier Prime',monospace;font-size:11px;font-weight:700;
+    letter-spacing:.2em;text-transform:uppercase;color:var(--cream);background:var(--oxblood);
+    padding:7px 15px;margin-bottom:22px;}
+  .hero h2{font-family:'Libre Baskerville',serif;font-size:56px;line-height:1.14;color:var(--ink);letter-spacing:-.01em;}
+  .hero h2 em{font-style:italic;color:var(--oxblood);}
+  .hero .lede{font-size:16.5px;line-height:1.7;color:#4a443a;margin-top:20px;max-width:580px;}
+  .hero .lede b{color:var(--ink);}
+  .actions{display:flex;gap:16px;margin-top:30px;align-items:center;flex-wrap:wrap;}
+  .btn{display:inline-flex;align-items:center;gap:10px;font-family:'Space Grotesk',sans-serif;font-weight:700;
+    font-size:15px;letter-spacing:.06em;text-transform:uppercase;text-decoration:none;
+    background:var(--oxblood);color:var(--cream);padding:17px 34px;border:2px solid var(--ink);
+    box-shadow:5px 5px 0 var(--ink);}
+  .btn.ghost{background:transparent;color:var(--ink);box-shadow:none;}
+  .btn.ghost:hover{background:var(--cream2);}
+  .fine{font-family:'Courier Prime',monospace;font-size:11.5px;color:#6a6152;margin-top:16px;letter-spacing:.04em;}
+
+  /* OFFICIAL BALLOT SPECIMEN */
+  .specimen{background:var(--cream2);border:3px solid var(--ink);position:relative;
+    box-shadow:8px 8px 0 rgba(43,38,32,.22);transform:rotate(-.5deg);}
+  .specimen::before{content:'';position:absolute;inset:7px;border:1.5px dashed var(--line);pointer-events:none;}
+  .sp-head{padding:18px 22px 13px;border-bottom:3px double var(--ink);display:flex;justify-content:space-between;align-items:center;position:relative;}
+  .sp-head .t{font-family:'Libre Baskerville',serif;font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.06em;color:var(--navy);}
+  .sp-head .t small{display:block;font-family:'Courier Prime',monospace;font-weight:400;font-size:10px;
+    letter-spacing:.2em;color:#6a6152;margin-top:4px;text-transform:uppercase;}
+  .sp-head .no{font-family:'Courier Prime',monospace;font-size:10.5px;text-align:right;line-height:1.7;
+    letter-spacing:.08em;text-transform:uppercase;color:#6a6152;}
+  .sp-body{padding:16px 22px 8px;position:relative;}
+  .sp-instr{font-family:'Libre Baskerville',serif;font-style:italic;font-size:12.5px;color:#5a5348;
+    border-bottom:1.5px solid var(--line);padding-bottom:10px;margin-bottom:6px;}
+  .cand{display:flex;gap:13px;align-items:flex-start;padding:12px 4px;border-bottom:1.5px solid var(--line);}
+  .cand:last-of-type{border-bottom:none;}
+  .mark{width:20px;height:20px;border:2.5px solid var(--ink);flex:none;margin-top:3px;background:var(--cream);
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--oxblood);line-height:1;}
+  .cand .info{flex:1;}
+  .cand .nm{font-family:'Libre Baskerville',serif;font-weight:700;font-size:15.5px;}
+  .cand .meta{font-family:'Courier Prime',monospace;font-size:10.5px;letter-spacing:.06em;
+    text-transform:uppercase;color:#6a6152;margin-top:3px;}
+  .cand .pf{font-size:12.5px;color:#4a443a;margin-top:4px;line-height:1.5;}
+  .cand .pf b{font-family:'Courier Prime',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--oxblood);margin-right:6px;}
+  .stamp-round{position:absolute;right:16px;bottom:-6px;width:96px;height:96px;border:3px solid var(--oxblood);
+    border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+    color:var(--oxblood);transform:rotate(-14deg);opacity:.75;font-family:'Courier Prime',monospace;
+    font-weight:700;font-size:11px;letter-spacing:.1em;text-align:center;line-height:1.4;background:rgba(239,230,211,.5);}
+  .stamp-round small{font-size:7px;letter-spacing:.2em;margin-top:3px;}
+  .sp-foot{border-top:3px double var(--ink);padding:12px 22px;display:flex;justify-content:space-between;
+    align-items:center;position:relative;font-family:'Courier Prime',monospace;font-size:10.5px;
+    letter-spacing:.1em;text-transform:uppercase;color:#6a6152;}
+  .sp-foot .submit{background:var(--ink);color:var(--cream);padding:9px 20px;font-weight:700;letter-spacing:.16em;}
+
+  /* CONTENT: ELECTIONS TABLE */
+  .content{padding:44px 52px 0;position:relative;z-index:2;}
+  .sec-label{display:flex;align-items:baseline;gap:18px;border-bottom:3px double var(--ink);padding-bottom:12px;margin-bottom:0;}
+  .sec-label h3{font-family:'Libre Baskerville',serif;font-weight:700;font-size:26px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy);}
+  .sec-label .ref{font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6a6152;margin-left:auto;}
+  .sec-label .stampmin{font-family:'Courier Prime',monospace;font-size:10px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--oxblood);border:2px solid var(--oxblood);padding:4px 10px;transform:rotate(-2deg);}
+
+  table{width:100%;border-collapse:collapse;margin-top:0;position:relative;z-index:2;}
+  thead th{font-family:'Courier Prime',monospace;font-size:10.5px;font-weight:700;letter-spacing:.18em;
+    text-transform:uppercase;text-align:left;padding:11px 14px;background:var(--navy);color:var(--cream);
+    border-right:1.5px solid rgba(239,230,211,.3);}
+  thead th:last-child{border-right:none;}
+  tbody td{padding:15px 14px;border-bottom:1.5px solid var(--line);border-right:1.5px solid var(--line);vertical-align:top;font-size:14px;}
+  tbody td:last-child{border-right:none;}
+  tbody tr:nth-child(even){background:rgba(230,220,196,.5);}
+  td .ename{font-family:'Libre Baskerville',serif;font-weight:700;font-size:15.5px;color:var(--ink);}
+  td .edesc{font-size:12.5px;color:#5a5348;margin-top:4px;line-height:1.5;}
+  td .mono{font-family:'Courier Prime',monospace;font-size:12.5px;letter-spacing:.04em;color:#4a443a;}
+  .status{display:inline-flex;align-items:center;gap:7px;font-family:'Courier Prime',monospace;font-size:10.5px;
+    font-weight:700;letter-spacing:.14em;text-transform:uppercase;padding:5px 11px;border:2px solid var(--ink);}
+  .status .d{width:8px;height:8px;border-radius:50%;}
+  .status.live{background:#e3ead4;border-color:var(--olive);color:#44512c;} .status.live .d{background:#5f8a34;}
+  .status.soon{background:#e6e3f0;border-color:#4a4a7a;color:#3d3d68;} .status.soon .d{background:#5b5b96;}
+  td .go{font-family:'Courier Prime',monospace;font-size:11.5px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;text-decoration:none;color:var(--cream);background:var(--ink);padding:8px 15px;display:inline-block;}
+  td .go.q{background:transparent;color:var(--ink);border:2px solid var(--ink);}
+
+  /* STEPS STRIP */
+  .steps{margin-top:40px;border:3px solid var(--ink);background:var(--cream2);position:relative;z-index:2;
+    box-shadow:7px 7px 0 rgba(43,38,32,.22);}
+  .steps .sh{background:var(--olive);color:var(--cream);padding:11px 22px;font-family:'Courier Prime',monospace;
+    font-size:11.5px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;display:flex;justify-content:space-between;}
+  .steps .sb{display:grid;grid-template-columns:repeat(4,1fr);}
+  .step{padding:20px 22px 22px;border-right:2px solid var(--line);}
+  .step:last-child{border-right:none;}
+  .step .n{font-family:'Libre Baskerville',serif;font-weight:700;font-size:15px;color:var(--oxblood);
+    border:2.5px solid var(--oxblood);width:38px;height:38px;border-radius:50%;display:flex;
+    align-items:center;justify-content:center;margin-bottom:12px;}
+  .step h4{font-family:'Libre Baskerville',serif;font-size:16px;margin-bottom:7px;color:var(--ink);}
+  .step p{font-size:12.5px;line-height:1.6;color:#5a5348;}
+
+  footer{margin-top:44px;border-top:4px double var(--ink);background:var(--cream2);padding:24px 52px;
+    display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2;
+    font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6a6152;}
+  footer .links{display:flex;gap:26px;}
+  footer a{color:var(--navy);text-decoration:none;border-bottom:1.5px solid var(--navy);}
+  footer .ox{color:var(--oxblood);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="dochead">
+    <div class="formno">
+      <span>Form SSG-01 · Rev. 2025</span>
+      <span>Aklan Catholic College · Malay, Aklan</span>
+      <span>Office of Student Affairs</span>
+    </div>
+    <div class="title-row">
+      <div class="seal">
+        <div class="emblem">ACC</div>
+        <div class="names">
+          <h1>Aklan Catholic College</h1>
+          <div class="sub">Student Elections · School Year 2025–2026</div>
+        </div>
+      </div>
+      <nav class="docnav">
+        <a href="#" class="on">Elections</a>
+        <a href="#">How to Vote</a>
+        <a href="#">Candidates</a>
+        <a href="#">Register</a>
+        <a href="#" class="go">Log In ▸</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="band">
+    <span class="live"><b>2 elections open</b> — SSG General + Criminology DSG</span>
+    <span>Polls close <b>Nov 25, 5:00 PM</b></span>
+    <span>1,284 ballots cast of 1,940 registered</span>
+  </div>
+
+  <div class="hero">
+    <div>
+      <span class="filetab">Notice to the Student Body</span>
+      <h2>Cast your ballot.<br><em>Shape your school.</em></h2>
+      <p class="lede">The general elections are now open to every activated student. Review the sample ballot, read each candidate's statement, and submit <b>one confidential vote per position</b> — counted by the elections committee and sealed on submission.</p>
+      <div class="actions">
+        <a href="#" class="btn">Cast Your Vote ▸</a>
+        <a href="#" class="btn ghost">View Sample Ballot</a>
+      </div>
+      <div class="fine">※ Identification required · One ballot per election · Results posted Nov 25, 6:00 PM</div>
+    </div>
+
+    <div class="specimen">
+      <div class="sp-head">
+        <div class="t">Official Ballot<small>Specimen — not valid for voting</small></div>
+        <div class="no">Ballot No. 0427<br>SSG General Elections</div>
+      </div>
+      <div class="sp-body">
+        <div class="sp-instr">Mark one (1) candidate only for the position stated below.</div>
+        <div class="cand">
+          <span class="mark">✕</span>
+          <div class="info">
+            <div class="nm">Maria Santos</div>
+            <div class="meta">Kabataan Alliance · BS Information Technology · 4th Year</div>
+            <div class="pf"><b>Statement</b>Transparent SSG funds, faster campus Wi-Fi, longer library hours.</div>
+          </div>
+        </div>
+        <div class="cand">
+          <span class="mark"></span>
+          <div class="info">
+            <div class="nm">Julian Reyes</div>
+            <div class="meta">Independent · BS Nursing · 3rd Year</div>
+            <div class="pf"><b>Statement</b>Cheaper photocopy rates and more student lounges.</div>
+          </div>
+        </div>
+        <div class="cand">
+          <span class="mark"></span>
+          <div class="info">
+            <div class="nm">Anna Cruz</div>
+            <div class="meta">ACC Youth List · BS Criminology · 4th Year</div>
+            <div class="pf"><b>Statement</b>Mental-health days and a student feedback hotline.</div>
+          </div>
+        </div>
+        <div class="stamp-round">OFFICIAL<br>BALLOT<small>ACC 2025</small></div>
+      </div>
+      <div class="sp-foot">
+        <span>Position 1 of 1 · President — SSG</span>
+        <span class="submit">Submit Vote</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="content">
+    <div class="sec-label">
+      <h3>Current Elections</h3>
+      <span class="stampmin">Open for filing</span>
+      <span class="ref">Ref. §2 — Schedule of Elections</span>
+    </div>
+    <table>
+      <thead>
+        <tr><th style="width:38%;">Election</th><th style="width:20%;">Schedule</th><th style="width:17%;">Status</th><th style="width:25%;">Action</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><div class="ename">SSG General Elections</div><div class="edesc">School-wide: President, Vice President, 8 Senators, and department representatives.</div></td>
+          <td class="mono">Nov 18 → Nov 25<br>2025</td>
+          <td><span class="status live"><span class="d"></span>Ongoing</span></td>
+          <td><a class="go" href="#">Cast Ballot ▸</a></td>
+        </tr>
+        <tr>
+          <td><div class="ename">College of Criminology — DSG</div><div class="edesc">Department student government for the College of Criminology.</div></td>
+          <td class="mono">Nov 22 → Nov 28<br>2025</td>
+          <td><span class="status soon"><span class="d"></span>Upcoming</span></td>
+          <td><a class="go q" href="#">View Details</a></td>
+        </tr>
+        <tr>
+          <td><div class="ename">College of Nursing — DSG</div><div class="edesc">Department student government for the College of Nursing.</div></td>
+          <td class="mono">Nov 24 → Nov 30<br>2025</td>
+          <td><span class="status soon"><span class="d"></span>Upcoming</span></td>
+          <td><a class="go q" href="#">View Details</a></td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="steps">
+      <div class="sh"><span>§3 — Procedure for Voting</span><span>Four steps · approx. 2 minutes</span></div>
+      <div class="sb">
+        <div class="step"><div class="n">I</div><h4>Activate account</h4><p>One-time registration with your Student ID number. Verified against the registrar's list.</p></div>
+        <div class="step"><div class="n">II</div><h4>Log in</h4><p>Sign in with your Student ID and password from any device on campus.</p></div>
+        <div class="step"><div class="n">III</div><h4>Review ballot</h4><p>Read each candidate's statement. Leave any position blank if you prefer not to choose.</p></div>
+        <div class="step"><div class="n">IV</div><h4>Submit</h4><p>Confirm your marks. The ballot is sealed on submission and cannot be changed.</p></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2025 Aklan Catholic College · <span class="ox">Every ballot counts</span> · Office of Student Affairs</span>
+    <div class="links"><a href="#">Results</a><a href="#">Help</a><a href="#">Privacy</a></div>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -2,7 +2,7 @@
 -- NEON (PostgreSQL) MIGRATION - voting-app3
 -- ============================================================
 -- Fresh install for a Neon Postgres database. Creates the FULL
--- schema (all 16 tables, indexes, and constraints) with NO data,
+-- schema (all tables, indexes, and constraints) with NO data,
 -- then seeds only what the app needs to boot: the lookup rows
 -- (departments, year levels, the active school year), the admin
 -- account (admin / admin123), and the guided-tour demo student
@@ -68,11 +68,24 @@ CREATE TABLE departments (
 );
 
 -- ============================================================
+-- TABLE: programs  (student majors grouped under a faculty)
+-- ============================================================
+CREATE TABLE programs (
+    id          SERIAL PRIMARY KEY,
+    department_id INTEGER NOT NULL,
+    name        VARCHAR(150) NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT programs_department_name_key UNIQUE (department_id, name),
+    CONSTRAINT programs_department_id_fkey FOREIGN KEY (department_id)
+        REFERENCES departments(id) ON DELETE RESTRICT
+);
+
+-- ============================================================
 -- TABLE: school_years
 -- ============================================================
--- A school year runs roughly June -> the following May. Students point
--- at the year they STARTED (users.school_year_id) and their year level
--- is derived from it, so nobody hand-picks "3rd Year" any more.
+-- The start year is the current calendar year (2026 -> 2026-2027).
+-- Students point at the year they STARTED (users.school_year_id) and
+-- their year level is derived from it.
 CREATE TABLE school_years (
     id         SERIAL PRIMARY KEY,
     label      VARCHAR(20) NOT NULL UNIQUE,
@@ -173,7 +186,7 @@ CREATE TABLE elections (
     CONSTRAINT elections_results_visibility_check
         CHECK (results_visibility IN ('always','after','never')),
     CONSTRAINT elections_status_check
-        CHECK (status IN ('draft','scheduled','ongoing','paused','closed','archived')),
+        CHECK (status IN ('draft','scheduled','upcoming','ongoing','paused','closed','ended','archived')),
     CONSTRAINT elections_type_check
         CHECK (type IN ('SSG','DSG'))
 );
@@ -355,8 +368,11 @@ INSERT INTO year_levels (name, sort_order) VALUES
     ('1st Year', 1), ('2nd Year', 2), ('3rd Year', 3), ('4th Year', 4)
 ON CONFLICT (name) DO NOTHING;
 
-INSERT INTO school_years (label, start_year, is_active, sort_order) VALUES
-    ('2026-2027', 2026, TRUE, 2026)
+INSERT INTO school_years (label, start_year, is_active, sort_order)
+SELECT EXTRACT(YEAR FROM NOW())::TEXT || '-' || (EXTRACT(YEAR FROM NOW()) + 1)::TEXT,
+       EXTRACT(YEAR FROM NOW())::INTEGER,
+       TRUE,
+       EXTRACT(YEAR FROM NOW())::INTEGER
 ON CONFLICT (label) DO NOTHING;
 
 -- Admin (login: admin / admin123)

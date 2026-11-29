@@ -9,10 +9,11 @@
  * Frontend field names <-> DB columns:
  *   studentId  <-> student_id
  *   fullName   <-> name
- *   department <-> department
- *   yearLevel  <-> year_level (computed from schoolYear vs. the active
- *                 school year — see computeYearLevel() in functions.php;
- *                 not directly hand-edited here)
+ *   department <-> department (faculty code used for election eligibility)
+ *   programId  <-> program_id   (faculty-linked student major)
+ *   yearLevel  <-> year_level (normal accounts derive it during login;
+ *                 repeater statuses preserve an admin- or student-selected
+ *                 level, including a confirmed activation correction)
  *   schoolYear <-> school_year_id (FK to school_years — the year the
  *                 student started)
  *   email      <-> email
@@ -25,6 +26,7 @@
 
 require_once __DIR__ . '/../../includes/functions.php';
 require_once __DIR__ . '/../../config/db.php';
+require_once __DIR__ . '/../../includes/student_records.php';
 
 startSecureSession();
 requireAdminLogin();
@@ -109,22 +111,42 @@ function resolveAdminYearLevel(PDO $pdo, string $status, ?int $startYear, ?strin
     return ['ok' => true, 'error' => null, 'year_level' => null, 'keep' => true];
 }
 
-// validateStudentIdFormat() now lives in includes/functions.php — shared
-// with student/register.php, since students can now self-register
-// directly instead of only activating an admin-pre-created row.
+function resolveStudentProgram(PDO $pdo, int $programId, string $department): array
+{
+    if ($programId <= 0) {
+        return ['ok' => false, 'error' => 'Select a program.', 'program' => null];
+    }
+    $stmt = $pdo->prepare('SELECT p.id, p.department_id, d.code FROM programs p JOIN departments d ON d.id = p.department_id WHERE p.id = :id');
+    $stmt->execute(['id' => $programId]);
+    $program = $stmt->fetch();
+    if (!$program) {
+        return ['ok' => false, 'error' => 'That program does not exist.', 'program' => null];
+    }
+    if ($program['code'] !== $department) {
+        return ['ok' => false, 'error' => 'The selected program does not belong to that faculty.', 'program' => null];
+    }
+    return ['ok' => true, 'error' => null, 'program' => $program];
+}
+
+// validateStudentIdFormat() is shared with the student activation flow.
 
 $method = $_SERVER['REQUEST_METHOD'];
 
 // ---------- GET: list all students ----------
 if ($method === 'GET') {
     $stmt = $pdo->query('
-        SELECT u.id, u.student_id, u.name, u.department, u.year_level,
-               u.email,
-               EXISTS(SELECT 1 FROM ballot_submissions bs WHERE bs.user_id = u.id) AS has_voted,
+        SELECT u.id, u.student_id, u.name, u.department, u.program_id,
+               p.name AS program, u.year_level, u.email,
+               COUNT(bs.election_id) AS vote_count,
                u.registration_status, u.account_status,
                u.school_year_id, sy.label AS school_year_label
         FROM users u
+        LEFT JOIN programs p ON p.id = u.program_id
         LEFT JOIN school_years sy ON sy.id = u.school_year_id
+        LEFT JOIN ballot_submissions bs ON bs.user_id = u.id
+        GROUP BY u.id, u.student_id, u.name, u.department, u.program_id,
+                 p.name, u.year_level, u.email, u.registration_status,
+                 u.account_status, u.school_year_id, sy.label
         ORDER BY u.name ASC
     ');
     $rows = $stmt->fetchAll();
@@ -149,11 +171,14 @@ if ($method === 'GET') {
             'student_id' => $r['student_id'],
             'name' => $r['name'],
             'department' => $r['department'],
+            'program_id' => $r['program_id'] !== null ? (int) $r['program_id'] : null,
+            'program' => $r['program'],
+            'vote_count' => (int) $r['vote_count'],
             'year_level' => $r['year_level'],
             'school_year_id' => $r['school_year_id'] !== null ? (int) $r['school_year_id'] : null,
             'school_year_label' => $r['school_year_label'],
             'email' => $r['email'],
-            'has_voted' => (int) $r['has_voted'],
+            'has_voted' => (int) $r['vote_count'] > 0 ? 1 : 0,
             'status' => $r['registration_status'] ?: 'unregistered',
             'account_status' => $r['account_status'] ?: 'normal',
             'voted_election_ids' => $voteMap[(int) $r['id']] ?? [],
@@ -176,24 +201,92 @@ if (isRateLimitedKey($pdo, $adminWriteKey, 120, 60)) {
 }
 recordAttemptKey($pdo, $adminWriteKey);
 
+if ($method === 'POST' && !empty($body['bulkImport'])) {
+    $rows = $body['rows'] ?? null;
+    if (!is_array($rows)) {
+        respond(['error' => 'Choose a CSV or XLSX file to import.'], 400);
+    }
+    if (count($rows) > 2000) {
+        respond(['error' => 'A spreadsheet may contain at most 2,000 student rows.'], 400);
+    }
+
+    $departmentCodes = $pdo->query('SELECT code FROM departments')->fetchAll(PDO::FETCH_COLUMN);
+    $programs = $pdo->query('SELECT p.id, d.code AS code FROM programs p JOIN departments d ON d.id = p.department_id')->fetchAll();
+    $schoolYears = $pdo->query('SELECT id, start_year FROM school_years')->fetchAll();
+    $yearLevelNames = $pdo->query('SELECT name FROM year_levels ORDER BY sort_order, name')->fetchAll(PDO::FETCH_COLUMN);
+    $existingIds = $pdo->query('SELECT student_id FROM users')->fetchAll(PDO::FETCH_COLUMN);
+    $prepared = prepareStudentImportRows($rows, $departmentCodes, $programs, $schoolYears, $yearLevelNames, $existingIds);
+
+    if ($prepared['error'] !== null) {
+        respond(['error' => $prepared['error']], 400);
+    }
+    if (!$prepared['rows']) {
+        respond(['success' => true, 'imported' => 0, 'skipped_count' => count($prepared['skipped']), 'skipped' => $prepared['skipped']]);
+    }
+
+    $insert = $pdo->prepare('
+        INSERT INTO users (student_id, name, department, program_id, school_year_id, year_level, email, password, registration_status, account_status, has_voted)
+        VALUES (:student_id, :name, :department, :program_id, :school_year_id, :year_level, :email, :password, :registration_status, :account_status, 0)
+    ');
+    try {
+        $pdo->beginTransaction();
+        foreach ($prepared['rows'] as $row) {
+            $insert->execute([
+                'student_id' => $row['student_id'],
+                'name' => $row['fullName'],
+                'department' => $row['department'],
+                'program_id' => $row['programId'],
+                'school_year_id' => $row['schoolYearId'],
+                'year_level' => $row['yearLevel'],
+                'email' => $row['email'] !== '' ? $row['email'] : null,
+                'password' => null,
+                'registration_status' => 'unregistered',
+                'account_status' => $row['accountStatus'],
+            ]);
+        }
+        $pdo->commit();
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) {
+            $pdo->rollBack();
+        }
+        error_log('Student bulk import failed: ' . $e->getMessage());
+        respond(['error' => 'The import could not be completed. No students from this file were added.'], 500);
+    }
+
+    $log = $pdo->prepare('INSERT INTO activity_logs (admin_username, action) VALUES (:u, :a)');
+    $log->execute([
+        'u' => $_SESSION['admin_username'] ?? 'admin',
+        'a' => 'Imported ' . count($prepared['rows']) . ' preloaded student records from a spreadsheet',
+    ]);
+    respond([
+        'success' => true,
+        'imported' => count($prepared['rows']),
+        'skipped_count' => count($prepared['skipped']),
+        'skipped' => $prepared['skipped'],
+    ]);
+}
+
 // ---------- POST: create a new student ----------
-// Bulk CSV import was removed — students self-register directly now
-// (see student/register.php), which covers the case this used to exist
-// for. This endpoint only ever creates one student at a time.
 if ($method === 'POST') {
     $studentId    = trim($body['student_id'] ?? '');
     $name         = trim($body['fullName'] ?? '');
     $department   = trim($body['department'] ?? '');
+    $programId    = (int) ($body['programId'] ?? 0);
     $schoolYearId = (int) ($body['schoolYearId'] ?? 0);
     $email        = trim($body['email'] ?? '');
     $password     = (string) ($body['password'] ?? '');
 
-    if ($studentId === '' || $name === '' || $department === '' || $schoolYearId <= 0) {
-        respond(['error' => 'Student ID, name, faculty, and school year are all required.'], 400);
+    if ($studentId === '' || $name === '' || $department === '' || $programId <= 0 || $schoolYearId <= 0) {
+        respond(['error' => 'Student ID, name, faculty, program, and school year are all required.'], 400);
     }
     if ($lengthError = checkFieldLengths(['student_id' => $studentId, 'fullName' => $name, 'department' => $department, 'email' => $email])) {
         respond(['error' => $lengthError], 400);
     }
+    $programResult = resolveStudentProgram($pdo, $programId, $department);
+    if (!$programResult['ok']) {
+        respond(['error' => $programResult['error']], 400);
+    }
+    $program = $programResult['program'];
 
     $syCheck = $pdo->prepare('SELECT start_year FROM school_years WHERE id = :id');
     $syCheck->execute(['id' => $schoolYearId]);
@@ -225,21 +318,20 @@ if ($method === 'POST') {
         respond(['error' => 'That Student ID is already registered.'], 409);
     }
 
-    // If the admin sets a password now, the account is active immediately.
-    // If left blank, the student activates their own account via the
-    // self-registration page (registration_status stays 'unregistered').
+    // A blank password leaves the preloaded record for student activation.
     $hash = $password !== '' ? password_hash($password, PASSWORD_DEFAULT) : null;
     $status = $password !== '' ? 'active' : 'unregistered';
 
     $stmt = $pdo->prepare('
-        INSERT INTO users (student_id, name, department, school_year_id, year_level, email, password, registration_status, account_status, has_voted)
-        VALUES (:student_id, :name, :department, :school_year_id, :year_level, :email, :password, :status, :account_status, 0)
+        INSERT INTO users (student_id, name, department, program_id, school_year_id, year_level, email, password, registration_status, account_status, has_voted)
+        VALUES (:student_id, :name, :department, :program_id, :school_year_id, :year_level, :email, :password, :status, :account_status, 0)
     ');
     try {
         $stmt->execute([
             'student_id' => $studentId,
             'name' => $name,
-            'department' => $department,
+            'department' => $program['code'],
+            'program_id' => $programId,
             'school_year_id' => $schoolYearId,
             'year_level' => $yearLevel,
             'email' => $email !== '' ? $email : null,
@@ -269,7 +361,7 @@ if ($method === 'PUT') {
         respond(['error' => 'Invalid student ID.'], 400);
     }
 
-    $existing = $pdo->prepare('SELECT id, student_id, account_status, year_level, school_year_id FROM users WHERE id = :id');
+    $existing = $pdo->prepare('SELECT id, student_id, department, program_id, account_status, year_level, school_year_id FROM users WHERE id = :id');
     $existing->execute(['id' => $id]);
     $current = $existing->fetch();
     if (!$current) {
@@ -302,13 +394,25 @@ if ($method === 'PUT') {
     $map = [
         'student_id'  => 'student_id',
         'fullName'    => 'name',
-        'department'  => 'department',
         'email'       => 'email',
         'status'      => 'registration_status',
     ];
 
     if ($lengthError = checkFieldLengths($body)) {
         respond(['error' => $lengthError], 400);
+    }
+
+    if (array_key_exists('programId', $body) || array_key_exists('department', $body)) {
+        $department = array_key_exists('department', $body) ? trim((string) $body['department']) : (string) $current['department'];
+        $programId = array_key_exists('programId', $body) ? (int) $body['programId'] : (int) $current['program_id'];
+        $programResult = resolveStudentProgram($pdo, $programId, $department);
+        if (!$programResult['ok']) {
+            respond(['error' => $programResult['error']], 400);
+        }
+        $fields[] = 'program_id = :program_id';
+        $values['program_id'] = $programId;
+        $fields[] = 'department = :department';
+        $values['department'] = $programResult['program']['code'];
     }
 
     $validAccountStatuses = ['normal', 'repeating', 'undergrad_repeating', 'suspended_repeating', 'dropped', 'graduated'];

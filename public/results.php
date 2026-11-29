@@ -20,9 +20,54 @@ function statusMeta(string $status): array
         case 'ongoing':  return ['Ongoing', 'ongoing'];
         case 'paused':   return ['Paused', 'paused'];
         case 'scheduled':return ['Upcoming', 'scheduled'];
+        case 'upcoming': return ['Upcoming', 'scheduled'];
         case 'draft':    return ['Upcoming', 'scheduled'];
         default:         return ['Ended', 'closed'];
     }
+}
+
+function publicResultsRowsHtml(array $position, string $status): string
+{
+    $candidates = $position['candidates'] ?? [];
+    if (!$candidates) {
+        return '<div class="empty-card">No candidates registered for this position.</div>';
+    }
+
+    $winnerCount = max(1, (int) ($position['winner_count'] ?? 1));
+    $outcome = electionTieOutcome([['winner_count' => $winnerCount, 'candidates' => $candidates]], $status);
+    $result = $outcome['positions'][0];
+    $ranked = $result['candidates'];
+    $totalVotes = array_sum(array_column($ranked, 'vote_count'));
+    $hasVotes = $totalVotes > 0;
+    $cutoffTie = $hasVotes && count($ranked) > $winnerCount
+        && $ranked[$winnerCount - 1]['vote_count'] === $ranked[$winnerCount]['vote_count'];
+    $resultsFinal = in_array($status, ['closed', 'archived', 'ended'], true);
+    $out = '<ul class="cand-list">';
+
+    foreach ($ranked as $candidate) {
+        $voteCount = (int) $candidate['vote_count'];
+        $percentage = $totalVotes > 0 ? round(($voteCount / $totalVotes) * 100, 1) : 0;
+        $isWinner = $hasVotes && ($cutoffTie ? $candidate['rank'] < $winnerCount : $candidate['rank'] <= $winnerCount);
+        $isCutoffTie = $hasVotes && $cutoffTie && $candidate['rank'] === $winnerCount;
+        $rowClass = 'cand-row' . ($isWinner ? ' is-winner' : '') . ($isCutoffTie ? ' is-cutoff-tie' : '');
+        $badge = $isWinner
+            ? '<span class="lead-badge">' . ($resultsFinal ? 'Winner' : 'Leading') . '</span>'
+            : ($isCutoffTie ? '<span class="lead-badge">Cutoff tie</span>' : '');
+        $photo = !empty($candidate['photo']) ? $candidate['photo'] : AVATAR_FALLBACK;
+
+        $out .= '<li class="' . $rowClass . '">';
+        $out .= '<span class="rank">' . $candidate['rank'] . '</span>';
+        $out .= '<img class="avatar" src="' . h($photo) . '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' . AVATAR_FALLBACK . '\'">';
+        $out .= '<div class="cand-main">';
+        $out .= '<div class="line1"><span class="name">' . h($candidate['name']) . ' ' . $badge . '</span><span class="count">' . $voteCount . ' &middot; ' . $percentage . '%</span></div>';
+        if (!empty($candidate['party'])) {
+            $out .= '<div class="line2">' . h($candidate['party']) . '</div>';
+        }
+        $out .= '<div class="bar-track"><div class="bar-fill" data-w="' . $percentage . '" style="width:' . $percentage . '%"></div></div>';
+        $out .= '</div></li>';
+    }
+
+    return $out . '</ul>';
 }
 
 /**
@@ -37,7 +82,8 @@ function renderResultsMarkup(PDO $pdo): string
     $departmentLogos = getDepartmentLogos($pdo);
 
     $elections = $pdo->query(
-        "SELECT e.*, sy.label AS target_school_year_label
+        "SELECT e.*, sy.label AS target_school_year_label,
+                sy.start_year AS target_school_year_start
          FROM elections e
          LEFT JOIN school_years sy ON sy.id = e.target_school_year_id
          WHERE e.status != 'draft'
@@ -47,8 +93,7 @@ function renderResultsMarkup(PDO $pdo): string
     // Visibility filter first, so the batched queries below only touch
     // elections that will actually render.
     $elections = array_values(array_filter($elections, function ($e) {
-        return $e['results_visibility'] === 'always'
-            || ($e['results_visibility'] === 'after' && in_array($e['status'], ['closed', 'archived'], true));
+        return electionResultsVisible($e['results_visibility'], $e['status'], $e['end_date'], $e['target_school_year_start']);
     }));
 
     // Batch 1 — every visible election's positions in one query (was: one
@@ -62,7 +107,7 @@ function renderResultsMarkup(PDO $pdo): string
     if ($visibleIds) {
         $eidList = implode(',', $visibleIds); // ints — safe to inline
         foreach ($pdo->query("
-            SELECT ep.election_id, ep.position_id, p.title
+            SELECT ep.election_id, ep.position_id, ep.winner_count, p.title
             FROM election_positions ep
             JOIN positions p ON p.id = ep.position_id
             WHERE ep.election_id IN ($eidList)
@@ -151,11 +196,7 @@ function renderResultsMarkup(PDO $pdo): string
             . ($e['type'] === 'SSG'
                 ? 'Supreme Student Government'
                 : 'Department Student Government' . ($e['department'] ? ' &mdash; ' . h($e['department']) : ''));
-        try {
-            $start = new DateTime($e['start_date']);
-            $end = new DateTime($e['end_date']);
-            $out .= ' <span class="elec-dates">&middot; ' . date('M j', $start->getTimestamp()) . '&ndash;' . date('M j, Y', $end->getTimestamp()) . '</span>';
-        } catch (Exception $ex) { /* dates are cosmetic here */ }
+        $out .= ' <span class="elec-dates">&middot; ' . formatDisplayDate($e['start_date']) . '&ndash;' . formatDisplayDate($e['end_date']) . '</span>';
         $out .= '</div></div>';
         $out .= '<div style="display:flex;flex-direction:column;align-items:flex-end;gap:.35rem;">';
         $out .= '<span class="status ' . $statusClass . '"><span class="dot"></span>' . $statusText . '</span>';
@@ -178,43 +219,10 @@ function renderResultsMarkup(PDO $pdo): string
             $candidates = $candidatesByPosition[(int) $position['position_id']] ?? [];
             $totalVotes = array_sum(array_column($candidates, 'vote_count'));
 
-            $topCount = count($candidates) ? (int) $candidates[0]['vote_count'] : 0;
-
             $out .= '<section class="pos-block reveal">';
             $out .= '<h3>' . h($position['title']) . '</h3>';
             $out .= '<p class="pos-total">' . (int) $totalVotes . ' vote' . ((int) $totalVotes === 1 ? '' : 's') . ' cast for this position</p>';
-
-            if (empty($candidates)) {
-                $out .= '<div class="empty-card">No candidates registered for this position.</div>';
-            } else {
-                $out .= '<ul class="cand-list">';
-                foreach ($candidates as $i => $candidate) {
-                    $voteCount = (int) $candidate['vote_count'];
-                    $percentage = $totalVotes > 0 ? round(($voteCount / $totalVotes) * 100, 1) : 0;
-                    $isLeader = $voteCount > 0 && $voteCount === $topCount;
-                    $photo = !empty($candidate['photo']) ? $candidate['photo'] : AVATAR_FALLBACK;
-
-                    $subParts = [];
-                    if (!empty($candidate['party'])) { $subParts[] = h($candidate['party']); }
-
-                    $out .= '<li class="cand-row' . ($isLeader ? ' leader' : '') . '">';
-                    $out .= '<span class="rank">' . ($i + 1) . '</span>';
-                    $out .= '<img class="avatar" src="' . h($photo) . '" alt="" loading="lazy" onerror="this.onerror=null;this.src=\'' . AVATAR_FALLBACK . '\'">';
-                    $out .= '<div class="cand-main">';
-                    $out .= '<div class="line1"><span class="name">' . h($candidate['name']);
-                    if ($isLeader) {
-                        $out .= ' <span class="lead-badge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>Leading</span>';
-                    }
-                    $out .= '</span><span class="count">' . $voteCount . ' &middot; ' . $percentage . '%</span></div>';
-                    if ($subParts) {
-                        $out .= '<div class="line2">' . implode(' &middot; ', $subParts) . '</div>';
-                    }
-                    $out .= '<div class="bar-track"><div class="bar-fill" data-w="' . $percentage . '" style="width:' . $percentage . '%"></div></div>';
-                    $out .= '</div>';
-                    $out .= '</li>';
-                }
-                $out .= '</ul>';
-            }
+            $out .= publicResultsRowsHtml(['winner_count' => $position['winner_count'], 'candidates' => $candidates], $e['status']);
             $out .= '</section>';
         }
 
@@ -244,7 +252,7 @@ if (isset($_GET['partial'])) {
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Live Results | School Elections</title>
+<title>accvote | Live results</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
@@ -275,7 +283,8 @@ a{color:inherit;}
 .nav{position:sticky;top:0;z-index:100;background:rgba(11,31,58,.88);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);border-bottom:1px solid rgba(212,175,55,.25);}
 .nav-inner{display:flex;align-items:center;justify-content:space-between;padding:.85rem 0;gap:1rem;}
 .brand{display:flex;align-items:center;gap:.7rem;text-decoration:none;min-width:0;}
-.brand img{height:36px;width:36px;border-radius:50%;background:#fff;flex-shrink:0;}
+.brand-logo{display:block;flex:0 0 auto;width:36px;height:36px;padding:0;overflow:hidden;border-radius:50%;background:transparent;}
+.brand-logo img{display:block;width:100%;height:100%;padding:0;border-radius:50%;background:transparent;object-fit:cover;transform:scale(1.14);}
 .brand .name{color:#fff;font-weight:700;font-size:.92rem;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
 .brand .name small{display:block;color:var(--gold-light);font-weight:500;font-size:.64rem;letter-spacing:.08em;text-transform:uppercase;}
 .nav-actions{display:flex;align-items:center;gap:.5rem;flex-shrink:0;}
@@ -288,29 +297,26 @@ a{color:inherit;}
 .page-head{padding:2.75rem 0 1.25rem;display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem;}
 .page-head h1{font-family:var(--display);font-weight:800;font-size:clamp(1.8rem,4vw,2.6rem);margin:0;color:var(--navy-900);letter-spacing:-.02em;}
 .page-head p{margin:.35rem 0 0;color:var(--muted);font-size:.95rem;}
-.live-chip{display:inline-flex;align-items:center;gap:.55rem;font-family:var(--mono);font-size:.74rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;background:#fff;border:1px solid var(--paper-dim);border-radius:999px;padding:.55rem 1rem;box-shadow:0 2px 10px rgba(15,23,42,.05);white-space:nowrap;}
-.live-dot{width:8px;height:8px;border-radius:50%;background:var(--lime-dark);animation:pulse 1.6s ease-in-out infinite;}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(101,163,13,.45);}50%{box-shadow:0 0 0 6px rgba(101,163,13,0);}}
-@media(prefers-reduced-motion:reduce){.live-dot{animation:none;}}
+.live-chip{display:inline-flex;align-items:center;gap:.55rem;font-family:var(--mono);font-size:.74rem;font-weight:500;letter-spacing:0;white-space:nowrap;}
+.live-dot{display:none;}
 
 /* ---- Election sections ---- */
 #resultsRoot{display:flex;flex-direction:column;gap:2.5rem;padding-bottom:3.5rem;}
 .elec{background:#fff;border-radius:18px;padding:1.75rem 1.75rem 1.5rem;box-shadow:0 4px 22px rgba(11,31,58,.07);border-top:4px solid var(--gold);}
 .elec-head{display:flex;align-items:center;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;}
-.elec-logo{width:52px;height:52px;border-radius:50%;background:var(--paper-dim);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 1px rgba(15,23,42,.06);}
-.elec-logo img{width:100%;height:100%;object-fit:cover;background:#fff;}
+.elec-logo{width:52px;height:52px;padding:0;border-radius:50%;background:var(--paper-dim);overflow:hidden;flex-shrink:0;display:flex;align-items:center;justify-content:center;}
+.elec-logo img{display:block;width:100%;height:100%;padding:0;border-radius:50%;object-fit:cover;background:transparent;}
 .elec-logo svg{width:55%;height:55%;color:var(--muted);}
 .elec-title{flex:1;min-width:200px;}
 .elec-title h2{font-family:var(--display);font-weight:700;font-size:1.3rem;margin:0 0 .15rem;color:var(--ink);line-height:1.2;}
 .elec-sub{color:var(--muted);font-size:.82rem;}
 .elec-dates{font-family:var(--mono);font-size:.72rem;color:#94a3b8;}
-.status{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.66rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;padding:.32rem .75rem;border-radius:999px;flex-shrink:0;}
-.status .dot{width:6px;height:6px;border-radius:50%;}
-.status.ongoing{background:rgba(34,197,94,.12);color:#15803d;} .status.ongoing .dot{background:#22c55e;}
-.status.scheduled{background:rgba(99,102,241,.12);color:#3730a3;} .status.scheduled .dot{background:#6366f1;}
-.status.paused{background:rgba(245,158,11,.15);color:#92400e;} .status.paused .dot{background:#f59e0b;}
-.status.closed{background:rgba(239,68,68,.1);color:#b91c1c;} .status.closed .dot{background:#ef4444;}
-.sy-tag{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.62rem;font-weight:700;color:var(--navy-800);background:rgba(212,175,55,.16);padding:.28rem .65rem;border-radius:999px;white-space:nowrap;}
+.status{display:inline-flex;align-items:center;gap:.4rem;font-family:var(--mono);font-size:.66rem;font-weight:500;letter-spacing:0;flex-shrink:0;}
+.status.ongoing{color:#15803d;}
+.status.scheduled{color:#3730a3;}
+.status.paused{color:#92400e;}
+.status.closed{color:#b91c1c;}
+.sy-tag{display:inline-flex;align-items:center;gap:.3rem;font-family:var(--mono);font-size:.62rem;font-weight:500;color:var(--navy-800);white-space:nowrap;}
 
 .turnout{display:flex;align-items:center;gap:.55rem;font-size:.86rem;color:var(--muted);background:var(--paper);border:1px dashed var(--paper-dim);border-radius:10px;padding:.6rem .9rem;margin-bottom:1.25rem;}
 .turnout b{color:var(--navy-900);font-weight:700;}
@@ -323,23 +329,19 @@ a{color:inherit;}
 .pos-total{margin:0 0 .8rem;font-size:.76rem;color:var(--muted);}
 
 .cand-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:.65rem;}
-.cand-row{display:flex;gap:.85rem;align-items:flex-start;background:var(--paper);border:1px solid transparent;border-radius:12px;padding:.75rem .9rem;transition:border-color .3s,box-shadow .3s;}
-.cand-row.leader{background:#fff;border-color:rgba(212,175,55,.55);box-shadow:0 3px 14px rgba(212,175,55,.14);}
+.cand-row{display:flex;gap:.85rem;align-items:flex-start;background:var(--paper);border:1px solid transparent;border-radius:12px;padding:.75rem .9rem;}
 .rank{width:24px;height:24px;border-radius:50%;background:var(--paper-dim);color:var(--muted);font-family:var(--mono);font-size:.7rem;font-weight:600;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:.35rem;}
-.cand-row.leader .rank{background:var(--gold);color:#fff;}
-.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--paper-dim);flex-shrink:0;box-shadow:0 0 0 2px #fff,0 0 0 3px var(--paper-dim);}
-.cand-row.leader .avatar{box-shadow:0 0 0 2px #fff,0 0 0 3.5px var(--gold);}
+.avatar{width:44px;height:44px;border-radius:50%;object-fit:cover;background:var(--paper-dim);flex-shrink:0;}
 .cand-main{flex:1;min-width:0;}
 .line1{display:flex;justify-content:space-between;align-items:center;gap:.75rem;}
 .name{font-weight:700;font-size:.92rem;color:var(--ink);}
 .count{font-family:var(--mono);font-size:.78rem;color:var(--muted);white-space:nowrap;font-weight:600;}
-.cand-row.leader .count{color:var(--lime-dark);}
+.cand-row.is-winner .name{font-size:1.12rem;}
+.cand-row.is-winner .count{font-size:.95rem;}
 .line2{font-size:.72rem;color:var(--muted);margin-top:.1rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.lead-badge{display:inline-flex;align-items:center;gap:.28rem;vertical-align:middle;background:rgba(132,204,22,.14);color:var(--lime-dark);font-size:.62rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;border-radius:999px;padding:.18rem .55rem;transform:translateY(-1px);}
-.lead-badge svg{width:10px;height:10px;}
 .bar-track{height:8px;border-radius:99px;background:var(--paper-dim);margin-top:.55rem;overflow:hidden;}
 .bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,#a3b8d4,var(--navy-700));transform-origin:left;animation:growBar .9s cubic-bezier(.25,1,.4,1) both;}
-.cand-row.leader .bar-fill{background:linear-gradient(90deg,var(--lime),var(--lime-dark));}
+.cand-row.is-winner .bar-fill{background:linear-gradient(90deg,var(--gold),#b8860b);}
 @keyframes growBar{from{transform:scaleX(0);}to{transform:scaleX(1);}}
 @media(prefers-reduced-motion:reduce){.bar-fill{animation:none;}}
 
@@ -353,12 +355,15 @@ footer{background:var(--navy-950);color:#aab6c8;text-align:center;padding:1.6rem
 footer b{color:#fff;}
 a:focus-visible,button:focus-visible{outline:2px solid var(--lime);outline-offset:2px;}
 </style>
+<link rel="stylesheet" href="../assets/theme.css?v=20261129">
+<link rel="stylesheet" href="../assets/public.css?v=20261129">
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to main content</a>
 <nav class="nav">
     <div class="wrap nav-inner">
         <a href="landingpage.php" class="brand">
-            <img src="../assets/logo.png" alt="School seal">
+            <span class="brand-logo"><img src="../assets/logo.png" alt="School seal"></span>
             <span class="name">Aklan Catholic College<small>Live Election Results</small></span>
         </a>
         <div class="nav-actions">
@@ -371,7 +376,7 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lime);outline-offse
     </div>
 </nav>
 
-<main class="wrap">
+<main class="wrap" id="main-content">
     <div class="page-head">
         <div>
             <h1>Vote Wisely!</h1>

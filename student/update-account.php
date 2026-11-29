@@ -109,8 +109,8 @@ function accountUpdateLockReason(PDO $pdo, array $student, bool $isForced, ?int 
     $last->execute(['u' => 'student:' . $student['student_id']]);
     $lastAt = $last->fetchColumn();
     if ($lastAt !== false && $lastAt !== null) {
-        // created_at is stored in UTC; the school year starts June 1 (Manila).
-        $boundary = new DateTime(sprintf('%d-06-01 00:00:00', currentSchoolYearStartYear()), new DateTimeZone('Asia/Manila'));
+        // created_at is stored in UTC; the school year starts January 1 (Manila).
+        $boundary = new DateTime(sprintf('%d-01-01 00:00:00', currentSchoolYearStartYear()), new DateTimeZone('Asia/Manila'));
         $changed = new DateTime((string) $lastAt, new DateTimeZone('UTC'));
         if ($changed >= $boundary) {
             return "You've already updated your year level this school year. If something is wrong, please contact the election administrator.";
@@ -176,8 +176,11 @@ $computedBlocked = $computed ? (bool) $computed['blocked'] : false;
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<title>Enrollment Details | School Elections</title>
-<link rel="stylesheet" href="../assets/style.css">
+<title>accvote | Enrollment details</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../assets/style.css">
 <style>
     html, body { margin: 0; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
     .page-center {
@@ -210,9 +213,12 @@ $computedBlocked = $computed ? (bool) $computed['blocked'] : false;
         .page-center .card { padding: 1.4rem 1.1rem; }
     }
 </style>
+<link rel="stylesheet" href="../assets/theme.css?v=20261129">
+<link rel="stylesheet" href="../assets/auth.css?v=20261124">
 </head>
 <body>
-<div class="page-center">
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<main class="page-center" id="main-content">
     <div class="card">
         <div class="notice-icon<?= ($lockReason !== null && !$isForced) ? ' lock' : '' ?>"><?= $isForced ? '⚠' : (($lockReason !== null) ? '🔒' : '🎓') ?></div>
         <h2 class="card-title"><?= $isForced ? 'A quick check before you continue' : 'Enrollment Details' ?></h2>
@@ -281,7 +287,7 @@ $computedBlocked = $computed ? (bool) $computed['blocked'] : false;
                 : '<a href="dashboard.php">&larr; Back to Dashboard</a>' ?>
         </p>
     </div>
-</div>
+</main>
 <script>
     // Show the status field only when the chosen level doesn't match the
     // start-year-computed one (or the student is past 4 years). The server

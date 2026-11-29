@@ -1,0 +1,80 @@
+:root { --cm-forest:#253b32; --cm-deep:#182b24; --cm-paper:#eef0e8; --cm-cream:#faf9f3; --cm-amber:#d8a128; --cm-ink:#202720; --cm-muted:#687168; --cm-line:#d2d7cc; }
+html, body { overflow-x:hidden; background:var(--cm-paper); color:var(--cm-ink); }
+.cm-shell { display:grid; grid-template-rows:34px 74px minmax(0,1fr) 190px; background:var(--cm-paper); }
+.cm-ticker { min-width:0; display:flex; align-items:center; justify-content:space-between; gap:20px; overflow:hidden; padding:0 clamp(18px,3.5vw,48px); background:var(--cm-forest); color:#dce6dd; font-size:.61rem; letter-spacing:.06em; text-transform:uppercase; white-space:nowrap; }
+.cm-ticker strong { color:var(--cm-amber); }
+.cm-top { min-width:0; display:flex; align-items:center; justify-content:space-between; gap:22px; padding:0 clamp(20px,3.5vw,48px); border-bottom:1px solid var(--cm-line); background:var(--cm-cream); }
+.cm-top .dv-brand strong { color:var(--cm-forest); }
+.cm-top .dv-brand small { color:var(--cm-muted); }
+.cm-top .dv-concept-link { color:var(--cm-forest); }
+.cm-main { min-width:0; min-height:0; display:grid; grid-template-columns:minmax(0,1fr) minmax(390px,.94fr); }
+.cm-hero { min-width:0; min-height:0; display:flex; flex-direction:column; justify-content:center; overflow-y:auto; padding:clamp(32px,5vw,72px); }
+.cm-kicker { margin-bottom:22px; color:#9a6e14; font-size:.68rem; font-weight:850; letter-spacing:.12em; text-transform:uppercase; }
+.cm-hero h1 { max-width:10ch; margin-bottom:26px; font-size:clamp(3.8rem,7vw,7.4rem); line-height:.87; letter-spacing:-.07em; }
+.cm-hero > p:not(.cm-kicker) { max-width:43ch; margin-bottom:30px; color:var(--cm-muted); font-size:.96rem; line-height:1.65; }
+.cm-hero .dv-primary { background:var(--cm-forest); color:#fff; }
+.cm-hero .dv-secondary { color:var(--cm-forest); }
+.cm-hero .dv-text-link { color:var(--cm-forest); }
+.cm-board { min-width:0; min-height:0; padding:clamp(26px,3.8vw,52px); border-left:1px solid var(--cm-line); background:var(--cm-cream); }
+.cm-board-label { display:flex; align-items:center; justify-content:space-between; gap:16px; margin-bottom:18px; color:var(--cm-muted); font-size:.64rem; font-weight:800; letter-spacing:.09em; text-transform:uppercase; }
+.cm-board-label b { padding:4px 8px; background:var(--cm-forest); color:#fff; font-size:.58rem; }
+.cm-board > h2 { margin-bottom:22px; font-size:clamp(1.9rem,3.4vw,3.3rem); line-height:.96; letter-spacing:-.05em; }
+.cm-election { display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; gap:20px; padding:22px 0; border-top:1px solid var(--cm-line); }
+.cm-election:last-child { border-bottom:1px solid var(--cm-line); }
+.cm-election p { margin-bottom:6px; color:var(--cm-forest); font-size:.61rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; }
+.cm-election h3 { margin:0; font-size:1.04rem; line-height:1.25; }
+.cm-election > span { max-width:18ch; color:var(--cm-muted); font-size:.68rem; line-height:1.4; text-align:right; }
+.cm-guide { min-width:0; min-height:0; display:grid; grid-template-columns:210px minmax(0,1fr); align-items:center; gap:36px; overflow-y:auto; padding:22px clamp(20px,3.5vw,48px); border-top:1px solid var(--cm-forest); background:#dce5d8; }
+.cm-guide-heading h2 { margin-bottom:10px; font-size:1.15rem; letter-spacing:-.03em; }
+.cm-guide-heading .dv-guide-link { color:var(--cm-forest); }
+.cm-guide ol { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:28px; margin:0; padding:0; list-style:none; }
+.cm-guide li { min-width:0; display:grid; grid-template-columns:28px minmax(0,1fr); gap:5px 9px; }
+.cm-guide li > span { grid-row:1 / 3; color:#9a6e14; font-size:.67rem; font-weight:850; }
+.cm-guide strong { font-size:.8rem; }
+.cm-guide li p { margin:0; color:var(--cm-muted); font-size:.69rem; line-height:1.45; }
+.cm-privacy { grid-column:1 / -1; margin:10px 0 0; color:var(--cm-forest); font-size:.64rem; font-weight:750; }
+@media (max-width:900px) {
+    .cm-shell { grid-template-rows:30px 66px minmax(0,1fr) 174px; }
+    .cm-ticker { padding-inline:18px; font-size:.54rem; }
+    .cm-ticker span:last-child { display:none; }
+    .cm-top { padding-inline:20px; }
+    .cm-main { grid-template-columns:minmax(0,1fr); grid-template-rows:minmax(300px,.9fr) minmax(0,1.1fr); }
+    .cm-hero { padding:26px 24px; }
+    .cm-hero h1 { max-width:12ch; font-size:clamp(3.5rem,12vw,6rem); }
+    .cm-hero > p:not(.cm-kicker) { font-size:.82rem; }
+    .cm-board { padding:22px 24px; border-left:0; }
+    .cm-board > h2 { font-size:2rem; }
+    .cm-election { padding:17px 0; }
+    .cm-guide { grid-template-columns:150px minmax(0,1fr); gap:20px; padding:18px 24px; }
+    .cm-guide ol { gap:16px; }
+    .cm-privacy { display:none; }
+}
+@media (max-width:520px) {
+    .cm-shell { grid-template-rows:28px 62px minmax(0,1fr) 210px; }
+    .cm-ticker { justify-content:center; font-size:.5rem; }
+    .cm-ticker span:first-child { display:none; }
+    .cm-top .dv-brand small { display:none; }
+    .cm-top .dv-brand-logo { width:36px; height:36px; }
+    .cm-top .dv-concept-link { font-size:.6rem; }
+    .cm-main { grid-template-rows:minmax(310px,.92fr) minmax(0,1.08fr); }
+    .cm-hero { padding:22px 20px; }
+    .cm-kicker { margin-bottom:16px; font-size:.58rem; }
+    .cm-hero h1 { margin-bottom:20px; font-size:clamp(3.2rem,15vw,4.7rem); }
+    .cm-hero > p:not(.cm-kicker) { margin-bottom:22px; font-size:.74rem; }
+    .cm-hero .dv-actions { gap:6px; }
+    .cm-hero .dv-actions a { min-height:44px; padding-inline:13px; font-size:.74rem; }
+    .cm-board { padding:20px; }
+    .cm-board > h2 { margin-bottom:16px; font-size:1.6rem; }
+    .cm-election { grid-template-columns:minmax(0,1fr); gap:8px; padding:14px 0; }
+    .cm-election > span { max-width:none; text-align:left; }
+    .cm-election h3 { font-size:.92rem; }
+    .cm-guide { grid-template-columns:minmax(0,1fr); align-content:start; gap:12px; padding:16px 20px; }
+    .cm-guide-heading { display:flex; align-items:baseline; justify-content:space-between; gap:12px; }
+    .cm-guide-heading h2 { margin:0; font-size:.95rem; }
+    .cm-guide-heading .dv-guide-link { font-size:.62rem; }
+    .cm-guide ol { grid-template-columns:minmax(0,1fr); gap:8px; }
+    .cm-guide li { grid-template-columns:26px 64px minmax(0,1fr); }
+    .cm-guide li > span { grid-row:auto; }
+    .cm-guide strong { font-size:.7rem; }
+    .cm-guide li p { font-size:.62rem; }
+}

@@ -11,6 +11,28 @@
 -- other migrations.
 -- ============================================================
 
+-- MariaDB 10.4 has no portable ADD CONSTRAINT IF NOT EXISTS. Inspect
+-- information_schema so rerunning this migration preserves existing rules.
+DROP PROCEDURE IF EXISTS voting_add_constraint_if_missing;
+DELIMITER //
+CREATE PROCEDURE voting_add_constraint_if_missing(
+    IN table_name VARCHAR(64), IN constraint_name VARCHAR(64), IN definition TEXT
+)
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1 FROM information_schema.TABLE_CONSTRAINTS
+         WHERE CONSTRAINT_SCHEMA = DATABASE()
+           AND TABLE_NAME = table_name
+           AND CONSTRAINT_NAME = constraint_name
+    ) THEN
+        SET @ddl = CONCAT('ALTER TABLE `', table_name, '` ADD CONSTRAINT `', constraint_name, '` ', definition);
+        PREPARE stmt FROM @ddl;
+        EXECUTE stmt;
+        DEALLOCATE PREPARE stmt;
+    END IF;
+END//
+DELIMITER ;
+
 -- ------------------------------------------------------------------
 -- 1. The school_years table
 -- ------------------------------------------------------------------
@@ -25,8 +47,8 @@ CREATE TABLE IF NOT EXISTS school_years (
 
 -- label/start_year are unique because getOrCreateSchoolYear() looks
 -- rows up by start_year and creates them on demand.
-CREATE UNIQUE INDEX school_years_label_key      ON school_years (label);
-CREATE UNIQUE INDEX school_years_start_year_key ON school_years (start_year);
+CREATE UNIQUE INDEX IF NOT EXISTS school_years_label_key      ON school_years (label);
+CREATE UNIQUE INDEX IF NOT EXISTS school_years_start_year_key ON school_years (start_year);
 
 -- "At most ONE active school year."
 --
@@ -38,10 +60,10 @@ CREATE UNIQUE INDEX school_years_start_year_key ON school_years (start_year);
 -- number of inactive years coexist while only one active row is
 -- permitted — the same invariant, portably.
 ALTER TABLE school_years
-    ADD COLUMN active_guard TINYINT
+    ADD COLUMN IF NOT EXISTS active_guard TINYINT
         GENERATED ALWAYS AS (IF(is_active = 1, 1, NULL)) VIRTUAL;
 
-CREATE UNIQUE INDEX school_years_one_active ON school_years (active_guard);
+CREATE UNIQUE INDEX IF NOT EXISTS school_years_one_active ON school_years (active_guard);
 
 -- ------------------------------------------------------------------
 -- 2. users.school_year_id + users.account_status
@@ -55,29 +77,25 @@ ALTER TABLE users
     ADD COLUMN IF NOT EXISTS account_status VARCHAR(30) NOT NULL DEFAULT 'normal';
 
 -- MariaDB 10.2+ enforces CHECK constraints.
-ALTER TABLE users
-    ADD CONSTRAINT users_account_status_check
-        CHECK (account_status IN (
-            'normal',
-            'repeating',
-            'undergrad_repeating',
-            'suspended_repeating',
-            'dropped',
-            'graduated'
-        ));
+CALL voting_add_constraint_if_missing(
+    'users', 'users_account_status_check',
+    'CHECK (account_status IN (''normal'',''repeating'',''undergrad_repeating'',''suspended_repeating'',''dropped'',''graduated''))'
+);
 
-CREATE INDEX users_school_year_id_idx ON users (school_year_id);
+CREATE INDEX IF NOT EXISTS users_school_year_id_idx ON users (school_year_id);
 
-ALTER TABLE users
-    ADD CONSTRAINT users_school_year_id_fkey
-        FOREIGN KEY (school_year_id) REFERENCES school_years(id);
+CALL voting_add_constraint_if_missing(
+    'users', 'users_school_year_id_fkey',
+    'FOREIGN KEY (school_year_id) REFERENCES school_years(id)'
+);
+
+DROP PROCEDURE IF EXISTS voting_add_constraint_if_missing;
 
 -- ------------------------------------------------------------------
 -- 3. Backfill: derive a start year for existing students
 -- ------------------------------------------------------------------
--- The current school year follows the June cutover (see
--- currentSchoolYearStartYear()): from June 1 onward it is the current
--- calendar year, before June it is the previous one.
+-- The current school year follows currentSchoolYearStartYear(): its
+-- start year is the current calendar year, so January 1 advances it.
 --
 -- A student's start year is the active year minus their year_level's
 -- 1-based POSITION in year_levels. Students whose year_level is not in
@@ -92,7 +110,7 @@ ALTER TABLE users
 -- depends on the base. computeYearLevel() indexes into the array built
 -- by `SELECT name FROM year_levels ORDER BY sort_order, name`, so the
 -- rank is the only thing that agrees with the PHP.
-SET @active_start = YEAR(CURDATE()) - IF(MONTH(CURDATE()) < 6, 1, 0);
+SET @active_start = YEAR(CURDATE());
 
 -- Make sure the active school year itself exists, so Settings always
 -- has a row to badge as "Current" with zero manual setup (and so the

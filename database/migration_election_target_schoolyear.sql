@@ -1,20 +1,16 @@
 -- ============================================================
 -- migration_election_target_schoolyear.sql   (PostgreSQL / Neon)
 -- ============================================================
--- Phase 2 of the School Year Overhaul. Elections are run FOR an
--- upcoming school year, not the one currently in progress: the SSG/
--- DSG officers elected now take office once the next school year
--- starts. This adds elections.target_school_year_id so an election
--- can declare which year it belongs to, surfaced in the UI as a
--- "🎓 SY <label>" badge.
+-- Phase 2 of the School Year Overhaul. This adds
+-- elections.target_school_year_id so an election can declare which
+-- school year it belongs to, surfaced in the UI as a "SY <label>" badge.
+-- The admin chooses the current calendar school year or a saved year;
+-- no future year is created automatically.
 --
 -- Important: this column is PURELY metadata. It labels an election;
 -- it does NOT project students' year levels forward. A student votes
--- as whatever year level they currently are — an election held during
--- 2026-2027 that targets 2027-2028 is still voted on by today's
--- 2nd-years, not by who they will be next year. Year-level tracking
--- is handled entirely by school_year_id + account_status (see
--- migration_schoolyear.sql and admin/api/next-school-year.php).
+-- as whatever year level they currently are. Year-level tracking is
+-- handled entirely by school_year_id + account_status.
 --
 -- Safe to run more than once. Run AFTER migration_schoolyear.sql.
 -- ============================================================
@@ -39,9 +35,8 @@ END $$;
 -- ------------------------------------------------------------------
 -- Backfill
 -- ------------------------------------------------------------------
--- Live elections default to the UPCOMING school year, which is what
--- admin/api/elections.php's resolveTargetSchoolYearId() now does for
--- every new election.
+-- Existing live elections default to the current calendar school year.
+-- This backfill runs once; new elections use the admin-selected year.
 --
 -- Archived elections are deliberately left NULL. They are closed
 -- historical records; back-dating them with a guessed target would
@@ -51,19 +46,19 @@ END $$;
 -- before this feature existed is the honest outcome.
 DO $$
 DECLARE
-    next_start INTEGER;
-    next_id   INTEGER;
+    current_start INTEGER;
+    current_id   INTEGER;
 BEGIN
-    SELECT EXTRACT(YEAR FROM NOW())::INTEGER + 1 INTO next_start;
+    SELECT EXTRACT(YEAR FROM NOW())::INTEGER INTO current_start;
 
     INSERT INTO school_years (label, start_year, sort_order)
-    VALUES (next_start::TEXT || '-' || (next_start + 1)::TEXT, next_start, next_start)
+    VALUES (current_start::TEXT || '-' || (current_start + 1)::TEXT, current_start, current_start)
     ON CONFLICT (start_year) DO NOTHING;
 
-    SELECT id INTO next_id FROM school_years WHERE start_year = next_start;
+    SELECT id INTO current_id FROM school_years WHERE start_year = current_start;
 
     UPDATE elections
-       SET target_school_year_id = next_id
+       SET target_school_year_id = current_id
      WHERE target_school_year_id IS NULL
        AND status <> 'archived';
 END $$;
@@ -75,6 +70,6 @@ COMMIT;
 --   SELECT e.id, e.name, e.status, sy.label
 --     FROM elections e LEFT JOIN school_years sy ON sy.id = e.target_school_year_id
 --    ORDER BY e.id;
--- Expect: every non-archived election points at next year's row;
+-- Expect: every non-archived election points at the current-year row;
 -- archived ones show a NULL label.
 -- ============================================================

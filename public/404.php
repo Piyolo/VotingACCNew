@@ -1,163 +1,79 @@
 <?php
-// Branded 404 page. Served two ways:
-//   1. Apache ErrorDocument (local XAMPP) - SCRIPT_NAME points at this
-//      file inside the app folder, so dirname() yields the app base path.
-//      .htaccess MUST route here (not to another copy of the app), else
-//      $base resolves to that other app and the links below escape.
-//   2. Render's php -S router (router.php) - the app lives at the webroot,
-//      so SCRIPT_NAME is /router.php and the base resolves to ''.
-// Deliberately self-contained: no session, no DB, no shared stylesheet -
-// an error page must render even when everything else is broken.
-$scriptName = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '/public/404.php');
-$base = rtrim(dirname($scriptName), '/');
-// 404.php now lives in public/. Under Apache the base ends in
-// "/public" and is stripped back to the app root; under the php -S
-// router the base is "" or router-shaped, so the fallback "" is
-// correct for the domain-root mount.
-$root = str_ends_with($base, '/public') ? substr($base, 0, -strlen('/public')) : '';
+require_once __DIR__ . '/../includes/functions.php';
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Page Not Found | School Elections</title>
+<title>accvote | Page not found</title>
+<link rel="icon" href="<?= appUrl('assets/logo.png') ?>">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="<?= appUrl('assets/theme.css?v=20261129') ?>">
 <style>
-    :root {
-        --navy-950:#081428; --navy-900:#0b1f3a;
-        --lime:#84cc16; --lime-light:#c8f26a;
-        --gold:#d4af37; --gold-light:#f0dca0;
-        --paper:#f7f5ef; --paper-dim:#efece3;
-        --ink:#0f172a; --muted:#5c6b81;
-        --display:'Sora',system-ui,sans-serif;
-        --mono:'IBM Plex Mono',ui-monospace,monospace;
-        --ease:cubic-bezier(.32,.72,0,1);
-    }
-    * { box-sizing:border-box; }
-    body {
-        margin:0; min-height:100dvh; display:flex; align-items:center; justify-content:center;
-        padding:1.5rem; font-family:var(--display);
-        background:radial-gradient(120% 100% at 15% -10%, #16345c 0%, var(--navy-900) 45%, var(--navy-950) 100%);
-        color:var(--ink);
-    }
-
-    /* --- Signature element: the ballot stub --- */
-    .stub {
-        position:relative; width:100%; max-width:500px;
-        background:var(--paper); border-radius:20px;
-        padding:2.9rem 3rem 2.6rem;
-        box-shadow:0 30px 60px -15px rgba(0,0,0,.55);
-        opacity:0; transform:translateY(24px) blur(6px);
-        animation:rise .9s var(--ease) .05s forwards;
-    }
-    /* perforated left edge */
-    .stub::before {
-        content:''; position:absolute; left:0; top:0; bottom:0; width:16px;
-        border-right:2px dashed var(--paper-dim);
-        background:radial-gradient(circle at 0 8px, transparent 5px, var(--paper) 5px) 0 0 / 16px 16px repeat-y;
-        border-radius:20px 0 0 20px;
-    }
-
-    .band {
-        display:flex; align-items:center; justify-content:space-between;
-        padding-bottom:1rem; margin-bottom:1.7rem;
-        border-bottom:2px dashed var(--paper-dim);
-    }
-    .seal {
-        display:flex; align-items:center; gap:.6rem;
-        font-family:var(--mono); font-size:.7rem; letter-spacing:.1em;
-        text-transform:uppercase; color:var(--ink); font-weight:600;
-    }
-    .seal .dot {
-        width:26px; height:26px; border-radius:50%;
-        border:2px solid var(--lime); display:grid; place-items:center;
-        color:var(--lime); font-size:.6rem;
-    }
-    .band .ref { font-family:var(--mono); font-size:.66rem; color:var(--muted); letter-spacing:.08em; }
-
-    .eyebrow {
-        display:inline-flex; align-items:center; gap:.5rem;
-        font-family:var(--mono); font-size:.7rem; letter-spacing:.14em;
-        text-transform:uppercase; color:#3f6212;
-        border:1px solid rgba(132,204,22,.45); border-radius:999px; padding:.4rem .9rem;
-    }
-    .eyebrow::before { content:'\25CF'; color:var(--lime); font-size:.55rem; }
-
-    h1 {
-        font-family:var(--display); font-weight:800; color:var(--ink);
-        font-size:clamp(1.7rem,4.6vw,2.3rem); line-height:1.08;
-        letter-spacing:-.02em; margin:1.1rem 0 .7rem;
-    }
-    p { color:var(--muted); font-size:.95rem; line-height:1.65; margin:0 0 1.9rem; max-width:40ch; }
-
-    .actions { display:flex; gap:.7rem; flex-wrap:wrap; }
-    .btn {
-        display:inline-flex; align-items:center; gap:.6rem;
-        padding:.72rem .8rem .72rem 1.3rem; border-radius:999px;
-        font-family:var(--display); font-weight:600; font-size:.9rem;
-        text-decoration:none; border:1px solid transparent;
-        transition:transform .5s var(--ease), background .3s var(--ease), border-color .3s var(--ease);
-    }
-    .btn:active { transform:scale(.98); }
-    .btn:focus-visible { outline:2px solid var(--lime); outline-offset:3px; }
-    .btn .ico {
-        width:28px; height:28px; border-radius:50%; display:grid; place-items:center;
-        transition:transform .5s var(--ease); flex:none;
-    }
-    .btn:hover .ico { transform:translate(2px,-2px) scale(1.08); }
-
-    .btn-primary { background:var(--lime); color:#052e16; }
-    .btn-primary .ico { background:rgba(5,46,22,.14); }
-    .btn-primary:hover { background:var(--lime-light); }
-
-    .btn-ghost { border-color:#d8d3c6; color:var(--ink); padding-right:1.3rem; }
-    .btn-ghost:hover { border-color:var(--gold); }
-    .btn-ghost .ico { display:none; }
-
-    .foot {
-        margin:2rem 0 0; padding-top:1.1rem; border-top:1px dashed var(--paper-dim);
-        font-family:var(--mono); font-size:.58rem; letter-spacing:.06em;
-        text-transform:uppercase; color:var(--muted);
-    }
-
-    @keyframes rise { to { opacity:1; transform:none; filter:none; } }
-
-    @media (max-width:520px) {
-        .stub { padding:2.2rem 1.5rem 2rem; }
-        .actions { flex-direction:column; }
-        .btn { justify-content:space-between; }
-    }
-    @media (prefers-reduced-motion:reduce) {
-        .stub { animation:none; opacity:1; transform:none; }
-        * { transition:none !important; }
+    :root { --green: #174c3b; --green-deep: #103c2f; --yellow: #f4c542; --paper: #f7f8f4; --ink: #17231d; --muted: #637168; --line: #dfe5dd; }
+    * { box-sizing: border-box; }
+    html, body { min-height: 100%; margin: 0; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--font-body); }
+    a { color: inherit; }
+    .skip-link { position: fixed; top: -60px; left: 16px; z-index: 5; padding: 10px 14px; background: var(--yellow); }
+    .skip-link:focus { top: 12px; }
+    .not-found-shell { min-height: 100dvh; display: grid; grid-template-columns: minmax(280px, .85fr) minmax(0, 1.15fr); }
+    .not-found-signal { display: flex; flex-direction: column; justify-content: space-between; padding: clamp(28px, 5vw, 72px); background: var(--green); color: #fff; }
+    .brand-lockup { display: flex; align-items: center; gap: 14px; }
+    .brand-lockup-logo { display: block; flex: none; width: 46px; height: 46px; padding: 0; overflow: hidden; border-radius: 50%; background: transparent; }
+    .brand-lockup-logo img { display: block; width: 100%; height: 100%; padding: 0; border-radius: 50%; background: transparent; object-fit: cover; transform: scale(1.14); }
+    .wordmark { color: var(--yellow); font-size: 1.55rem; font-weight: 800; letter-spacing: -.055em; }
+    .brand-lockup small { display: block; margin-top: 4px; color: rgba(255,255,255,.68); font-size: .72rem; }
+    .error-code { margin: 50px 0; color: var(--yellow); font-size: clamp(6rem, 14vw, 13rem); font-weight: 800; line-height: .75; letter-spacing: -.08em; }
+    .signal-foot { color: rgba(255,255,255,.64); font-size: .75rem; line-height: 1.6; }
+    .not-found-content { display: flex; flex-direction: column; justify-content: center; padding: clamp(32px, 7vw, 110px); }
+    .not-found-content h1 { max-width: 12ch; margin: 0; font-family: var(--font-display); font-size: clamp(2.5rem, 5vw, 4.8rem); line-height: .98; letter-spacing: -.06em; }
+    .not-found-content p { max-width: 46ch; margin: 24px 0 0; color: var(--muted); font-size: 1rem; line-height: 1.65; }
+    .not-found-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 32px; }
+    .not-found-actions a { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px; border: 1px solid var(--line); border-radius: 6px; background: #fff; font-size: .88rem; font-weight: 700; text-decoration: none; }
+    .not-found-actions .primary { border-color: var(--green); background: var(--green); color: #fff; }
+    .not-found-actions a:focus-visible, .brand-lockup:focus-visible { outline: 3px solid var(--yellow); outline-offset: 4px; }
+    .help-links { display: flex; flex-wrap: wrap; gap: 18px; margin-top: 42px; padding-top: 22px; border-top: 1px solid var(--line); color: var(--muted); font-size: .8rem; }
+    .help-links a { text-underline-offset: 3px; }
+    @media (max-width: 760px) {
+        .not-found-shell { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+        .not-found-signal { min-height: 180px; padding: 24px; }
+        .brand-lockup-logo { width: 38px; height: 38px; }
+        .wordmark { font-size: 1.3rem; }
+        .error-code { position: absolute; top: 72px; right: 24px; margin: 0; font-size: 5.5rem; opacity: .22; }
+        .signal-foot { display: none; }
+        .not-found-content { padding: 40px 24px; }
+        .not-found-content h1 { font-size: clamp(2.25rem, 10vw, 3.4rem); }
+        .help-links { margin-top: 30px; }
     }
 </style>
 </head>
 <body>
-    <main class="stub">
-        <div class="band">
-            <span class="seal"><span class="dot">&#10003;</span> School Elections</span>
-            <span class="ref">BALLOT &mdash; VOID</span>
+<a class="skip-link" href="#main-content">Skip to main content</a>
+<main class="not-found-shell" id="main-content">
+    <section class="not-found-signal" aria-label="Page error">
+        <div class="brand-lockup">
+            <span class="brand-lockup-logo"><img src="<?= appUrl('assets/logo.png') ?>" alt="Aklan Catholic College logo" width="46" height="46"></span>
+            <span><span class="wordmark">accvote</span><small>Aklan Catholic College</small></span>
         </div>
-
-        <span class="eyebrow">404 &mdash; Page Not Found</span>
-        <h1>This page isn't on the ballot</h1>
-        <p>The address you followed doesn&rsquo;t exist or may have moved. Head back and pick up where you left off.</p>
-
-        <div class="actions">
-            <a class="btn btn-primary" href="<?= htmlspecialchars($root, ENT_QUOTES) ?>/student/login.php">
-                Back to login
-                <span class="ico" aria-hidden="true">
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></svg>
-                </span>
-            </a>
-            <a class="btn btn-ghost" href="<?= htmlspecialchars($root, ENT_QUOTES) ?>/public/index.php">Go home</a>
+        <div class="error-code" aria-hidden="true">404</div>
+        <p class="signal-foot">Aklan Catholic College<br>student elections</p>
+    </section>
+    <section class="not-found-content" aria-labelledby="not-found-title">
+        <h1 id="not-found-title">This page isn't on the ballot.</h1>
+        <p>The link may be outdated, or the page may have moved. Return to accvote and continue from there.</p>
+        <div class="not-found-actions">
+            <a class="primary" href="<?= appUrl('public/landingpage.php') ?>">Back to home</a>
+            <a href="<?= appUrl('student/login.php') ?>">Student login</a>
         </div>
-
-        <p class="foot">Office of the Registrar</p>
-    </main>
+        <nav class="help-links" aria-label="Helpful links">
+            <a href="<?= appUrl('guide/index.php') ?>">Voting guide</a>
+            <a href="<?= appUrl('public/results.php') ?>">Live results</a>
+        </nav>
+    </section>
+</main>
 </body>
 </html>

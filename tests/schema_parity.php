@@ -4,8 +4,9 @@
  *
  * The two files are the fresh-install sources for local dev and for the
  * production Neon database, so they must describe the same app schema:
- * same tables, ballot_submissions present with its three columns, and the
- * two perf indexes (votes.position_id, elections.status) in both.
+ * same tables, ballot_submissions and election-workflow columns, the two
+ * performance indexes (votes.position_id, elections.status), and the
+ * current-year-only fresh-install school-year seed.
  *
  * Run: php tests/schema_parity.php   (CLI only)
  */
@@ -63,7 +64,7 @@ function parseColumns(string $body): array
 {
     $cols = [];
     foreach (preg_split('/\r?\n/', $body) as $line) {
-        if (preg_match('/^\s*[`"]?([a-z_][a-z0-9_]*)[`"]?\s+(?:int|integer|bigint|smallserial|serial|bigserial|timestamp|date|varchar|char|text|boolean|bool|numeric|decimal|json)/i', $line, $m)) {
+        if (preg_match('/^\s*[`"]?([a-z_][a-z0-9_]*)[`"]?\s+(?:int|integer|bigint|smallint|tinyint|smallserial|serial|bigserial|timestamp|datetime|date|varchar|char|text|boolean|bool|numeric|decimal|json)/i', $line, $m)) {
             $cols[] = strtolower($m[1]);
         }
     }
@@ -85,16 +86,37 @@ check(
     'mysql-only: ' . implode(',', $onlyMysql) . ' | pg-only: ' . implode(',', $onlyPg)
 );
 
-// (b) ballot_submissions present in both with the three columns
+// (b) election workflow columns present in both
 foreach (['mysql' => $mysqlTables, 'pg' => $pgTables] as $dialect => $set) {
-    $has = isset($set['ballot_submissions']);
-    check("ballot_submissions exists in $dialect schema", $has);
-    if ($has) {
-        $cols = parseColumns($set['ballot_submissions']);
-        foreach (['user_id', 'election_id', 'submitted_at'] as $c) {
-            check("ballot_submissions.$c in $dialect schema", in_array($c, $cols, true), 'found: ' . implode(',', $cols));
+    $requirements = [
+        'ballot_submissions' => ['user_id', 'election_id', 'submitted_at'],
+        'programs' => ['id', 'department_id', 'name', 'sort_order'],
+        'users' => ['id', 'student_id', 'department', 'program_id', 'school_year_id', 'account_status'],
+        'school_years' => ['id', 'label', 'start_year', 'is_active'],
+        'elections' => ['type', 'department', 'status', 'start_date', 'end_date', 'results_visibility', 'target_school_year_id'],
+    ];
+    foreach ($requirements as $table => $requiredColumns) {
+        $has = isset($set[$table]);
+        check("$table exists in $dialect schema", $has);
+        if (!$has) {
+            continue;
+        }
+        $cols = parseColumns($set[$table]);
+        foreach ($requiredColumns as $column) {
+            check("$table.$column in $dialect schema", in_array($column, $cols, true), 'found: ' . implode(',', $cols));
         }
     }
+}
+
+check('mysql seed does not create an empty following school year', !str_contains($mysql, '(CONCAT(@sy + 1') && !str_contains($mysql, 'start_year = @sy + 1'));
+
+foreach (['migration_schoolyear.sql', 'migration_schoolyear.mysql.sql'] as $migration) {
+    $sql = file_get_contents(__DIR__ . '/../database/' . $migration);
+    check("$migration uses the calendar-year start", !str_contains($sql, 'EXTRACT(MONTH FROM NOW()) < 6') && !str_contains($sql, 'MONTH(CURDATE()) < 6'));
+}
+foreach (['migration_election_target_schoolyear.sql', 'migration_election_target_schoolyear.mysql.sql'] as $migration) {
+    $sql = file_get_contents(__DIR__ . '/../database/' . $migration);
+    check("$migration does not backfill a future school year", !str_contains($sql, '::INTEGER + 1 INTO next_start') && !str_contains($sql, '@next_start = YEAR(CURDATE()) + 1'));
 }
 
 // (c)/(d) perf indexes present in both

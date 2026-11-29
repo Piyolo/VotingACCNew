@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Broadsheet — Landing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500;1,700&family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#f4efe4;
+    --ink:#191512;
+    --oxblood:#8e2b21;
+    --rule:#191512;
+    --hair:rgba(25,21,18,.55);
+  }
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#e7e0d2;font-family:'Libre Franklin',sans-serif;color:var(--ink);}
+  .page{width:1440px;height:1240px;background:var(--paper);position:relative;overflow:hidden;
+    background-image:radial-gradient(rgba(25,21,18,.05) 1px,transparent 1px);background-size:4px 4px;}
+  /* paper grain */
+  .page::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.35;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");}
+
+  /* ---------- MASTHEAD ---------- */
+  .masthead{padding:26px 48px 0;position:relative;z-index:2;}
+  .mast-top{display:flex;justify-content:space-between;align-items:flex-end;
+    font-family:'IBM Plex Mono',monospace;font-size:11px;letter-spacing:.14em;text-transform:uppercase;
+    padding-bottom:8px;border-bottom:1px solid var(--hair);}
+  .mast-name{font-family:'Playfair Display',serif;font-weight:900;font-size:58px;text-align:center;
+    letter-spacing:-.01em;padding:14px 0 6px;line-height:1;}
+  .mast-name em{font-style:italic;font-weight:500;font-size:.55em;vertical-align:middle;}
+  .mast-sub{display:flex;justify-content:space-between;align-items:center;
+    border-top:3px solid var(--rule);border-bottom:1px solid var(--rule);
+    padding:6px 2px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    letter-spacing:.16em;text-transform:uppercase;}
+  .mast-sub .nav a{color:var(--ink);text-decoration:none;margin-left:26px;border-bottom:1px solid transparent;}
+  .mast-sub .nav a:hover{border-bottom-color:var(--ink);}
+  .mast-sub .nav a.cta{color:var(--oxblood);font-weight:600;border-bottom:1.5px solid var(--oxblood);}
+
+  /* ---------- LAYOUT ---------- */
+  .grid{display:grid;grid-template-columns:1.6fr 1fr .85fr;gap:0;
+    padding:22px 48px 0;position:relative;z-index:2;}
+  .col{padding:0 22px;border-left:1px solid var(--hair);}
+  .col:first-child{padding-left:0;border-left:none;}
+  .col:last-child{padding-right:0;}
+  .kicker{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--oxblood);border-bottom:1px solid var(--oxblood);
+    display:inline-block;padding-bottom:3px;margin-bottom:12px;}
+  h1{font-family:'Playfair Display',serif;font-weight:900;font-size:74px;line-height:.98;
+    letter-spacing:-.02em;margin-bottom:14px;}
+  h1 .red{color:var(--oxblood);}
+  .deck{font-family:'Playfair Display',serif;font-style:italic;font-weight:500;
+    font-size:20px;line-height:1.45;color:#3a332c;margin-bottom:16px;max-width:560px;}
+  .byline{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;
+    text-transform:uppercase;color:#6b6157;border-top:1px solid var(--hair);
+    border-bottom:1px solid var(--hair);padding:7px 0;margin-bottom:16px;}
+  .body-cols{column-count:2;column-gap:26px;column-rule:1px solid var(--hair);
+    font-size:13.5px;line-height:1.62;text-align:justify;hyphens:auto;color:#26201b;}
+  .body-cols p{margin-bottom:11px;}
+  .body-cols p:first-child::first-letter{font-family:'Playfair Display',serif;font-weight:900;
+    font-size:52px;float:left;line-height:.82;padding:4px 8px 0 0;color:var(--oxblood);}
+  a{color:var(--oxblood);}
+
+  /* halftone photo */
+  .photo{position:relative;filter:sepia(.25) contrast(1.15);margin-bottom:6px;background:#ded4c0;}
+  .photo svg{display:block;width:100%;height:auto;}
+  .photo::after{content:'';position:absolute;inset:0;pointer-events:none;
+    background-image:radial-gradient(rgba(25,21,18,.5) 1.1px,transparent 1.2px);
+    background-size:5px 5px;mix-blend-mode:multiply;opacity:.55;}
+  .caption{font-family:'Playfair Display',serif;font-style:italic;font-size:11.5px;
+    line-height:1.4;color:#5a5148;border-bottom:1px solid var(--hair);padding-bottom:10px;margin-bottom:14px;}
+
+  /* ON THE BALLOT sidebar */
+  .sidebar-box{border:1.5px solid var(--rule);padding:16px 16px 14px;margin-bottom:16px;background:rgba(255,255,255,.35);}
+  .sidebar-box h3{font-family:'Playfair Display',serif;font-weight:900;font-size:17px;
+    text-transform:uppercase;letter-spacing:.04em;border-bottom:1px solid var(--rule);
+    padding-bottom:7px;margin-bottom:4px;}
+  .ballot-item{padding:10px 0;border-bottom:1px dashed var(--hair);}
+  .ballot-item:last-child{border-bottom:none;padding-bottom:2px;}
+  .ballot-item .tag{font-family:'IBM Plex Mono',monospace;font-size:9px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--oxblood);font-weight:600;}
+  .ballot-item .tag.live::before{content:'●';margin-right:5px;}
+  .ballot-item h4{font-family:'Playfair Display',serif;font-weight:700;font-size:15.5px;margin:3px 0 2px;line-height:1.2;}
+  .ballot-item .dates{font-family:'IBM Plex Mono',monospace;font-size:10.5px;color:#6b6157;}
+
+  /* HOW TO VOTE */
+  .howto{border-top:3px double var(--rule);padding-top:12px;}
+  .howto h3{font-family:'Playfair Display',serif;font-weight:900;font-size:17px;text-transform:uppercase;margin-bottom:8px;}
+  .howto ol{list-style:none;counter-reset:step;}
+  .howto li{counter-increment:step;font-size:12.5px;line-height:1.5;padding:7px 0 7px 30px;
+    border-bottom:1px solid var(--hair);position:relative;}
+  .howto li::before{content:counter(step,upper-roman) '.';position:absolute;left:0;top:7px;
+    font-family:'Playfair Display',serif;font-weight:900;color:var(--oxblood);font-size:13px;}
+  .howto li:last-child{border-bottom:none;}
+
+  /* CANDIDATES strip */
+  .strip{margin:24px 48px 0;border-top:3px solid var(--rule);border-bottom:1px solid var(--rule);
+    padding:14px 0 16px;position:relative;z-index:2;display:grid;grid-template-columns:auto 1fr auto;
+    gap:26px;align-items:center;}
+  .strip-title{font-family:'Playfair Display',serif;font-weight:900;font-size:19px;
+    text-transform:uppercase;writing-mode:horizontal-tb;max-width:110px;line-height:1.05;letter-spacing:.02em;}
+  .strip-cands{display:flex;gap:0;justify-content:space-around;}
+  .cand{display:flex;gap:12px;align-items:center;padding:0 22px;border-left:1px solid var(--hair);}
+  .cand:first-child{border-left:none;padding-left:0;}
+  .cand .pic{width:64px;height:64px;position:relative;flex:none;background:#ded4c0;overflow:hidden;}
+  .cand .pic svg{width:100%;height:100%;display:block;filter:sepia(.3) contrast(1.2);}
+  .cand .pic::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(25,21,18,.5) 1px,transparent 1.1px);background-size:4px 4px;mix-blend-mode:multiply;opacity:.6;}
+  .cand .info .nm{font-family:'Playfair Display',serif;font-weight:700;font-size:15px;line-height:1.15;}
+  .cand .info .ps{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:#6b6157;margin-top:3px;}
+  .cand .info .pt{font-size:11px;color:#453d35;margin-top:3px;font-style:italic;font-family:'Playfair Display',serif;}
+  .strip .more{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--oxblood);text-decoration:none;border-bottom:1.5px solid var(--oxblood);white-space:nowrap;}
+
+  /* FOOTER */
+  .foot{position:absolute;bottom:0;left:0;right:0;z-index:2;background:var(--ink);color:#d9d2c4;
+    display:flex;justify-content:space-between;align-items:center;padding:16px 48px;
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;}
+  .foot a{color:#d9d2c4;text-decoration:none;margin-left:22px;border-bottom:1px solid #6b6157;}
+  .foot .accent{color:#e8b4ad;}
+
+  /* rotated stamp */
+  .stamp{position:absolute;top:62px;right:36px;z-index:3;transform:rotate(8deg);
+    border:2.5px solid var(--oxblood);color:var(--oxblood);padding:7px 14px;
+    font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:12px;letter-spacing:.18em;
+    text-transform:uppercase;opacity:.8;border-radius:3px;}
+  .stamp small{display:block;font-size:8px;letter-spacing:.24em;text-align:center;margin-top:2px;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <div class="mast-top">
+      <span>Vol. XII &middot; No. 4</span>
+      <span>Aklan, Philippines</span>
+      <span>Special Election Edition</span>
+    </div>
+    <div class="mast-name">Aklan Catholic College <em>&mdash; The Ballot</em></div>
+    <div class="mast-sub">
+      <span>School Year 2025&ndash;2026</span>
+      <nav class="nav">
+        <a href="#">Elections</a>
+        <a href="#">How to Vote</a>
+        <a href="#">Candidates</a>
+        <a href="#" class="cta">Register</a>
+        <a href="#" class="cta">Log In</a>
+      </nav>
+      <span>Price: One Vote</span>
+    </div>
+  </div>
+
+  <div class="stamp">Official Ballot<small>Student Government</small></div>
+
+  <div class="grid">
+    <!-- MAIN STORY -->
+    <div class="col">
+      <span class="kicker">Election Special &middot; SSG 2026</span>
+      <h1>Your Voice,<br><span class="red">Your Choice.</span></h1>
+      <p class="deck">Voting is open. Students across every department will choose the leaders who sit on the student council &mdash; one ballot, one voice, counted by hand and verified by all.</p>
+      <div class="byline">By the Student Elections Committee &middot; Polls close November 25, 5:00 PM</div>
+      <div class="body-cols">
+        <p>The Supreme Student Government general elections began this week, opening the floor to more than nineteen hundred registered voters across six departments. Organizers report a strong first-day turnout at the physical polling desks.</p>
+        <p>Each voter receives a single confidential ballot listing every race they are eligible for, from the presidency down to their own department representatives.</p>
+        <p>&ldquo;We built this system because paper ballots vanish and shouting matches don&rsquo;t count,&rdquo; said the elections committee chair. &ldquo;Every submission is time-stamped and sealed.&rdquo;</p>
+        <p>Department elections run alongside the school-wide race, with each college selecting its own representatives to the council floor.</p>
+      </div>
+    </div>
+
+    <!-- SIDE COLUMN -->
+    <div class="col">
+      <div class="photo">
+        <svg viewBox="0 0 340 230" xmlns="http://www.w3.org/2000/svg">
+          <rect width="340" height="230" fill="#cfc4ad"/>
+          <rect x="0" y="170" width="340" height="60" fill="#b3a68c"/>
+          <rect x="30" y="60" width="110" height="80" fill="#a89a80"/>
+          <rect x="36" y="66" width="98" height="68" fill="#e8e0cf"/>
+          <rect x="160" y="45" width="150" height="95" fill="#9d8f75"/>
+          <rect x="168" y="53" width="134" height="79" fill="#ded4bd"/>
+          <circle cx="95" cy="165" r="16" fill="#6e6250"/><rect x="80" y="176" width="30" height="34" rx="8" fill="#6e6250"/>
+          <circle cx="210" cy="160" r="17" fill="#5c5142"/><rect x="194" y="172" width="32" height="38" rx="8" fill="#5c5142"/>
+          <circle cx="255" cy="168" r="14" fill="#7a6d59"/><rect x="242" y="178" width="26" height="32" rx="7" fill="#7a6d59"/>
+          <rect x="185" y="128" width="60" height="8" fill="#4a4136"/>
+          <rect x="196" y="118" width="16" height="14" fill="#f4efe4" transform="rotate(-6 204 125)"/>
+        </svg>
+      </div>
+      <div class="caption">Students cast their ballots at the east polling desk on the first day of voting. <em>&mdash; ACC photo</em></div>
+
+      <div class="sidebar-box">
+        <h3>On the Ballot Now</h3>
+        <div class="ballot-item">
+          <span class="tag live">Live &middot; Voting Open</span>
+          <h4>SSG General Elections</h4>
+          <div class="dates">Nov 18 &rarr; Nov 25, 2025</div>
+        </div>
+        <div class="ballot-item">
+          <span class="tag">Upcoming</span>
+          <h4>College of Criminology &mdash; DSG</h4>
+          <div class="dates">Nov 22 &rarr; Nov 28, 2025</div>
+        </div>
+        <div class="ballot-item">
+          <span class="tag">Upcoming</span>
+          <h4>College of Nursing &mdash; DSG</h4>
+          <div class="dates">Nov 24 &rarr; Nov 30, 2025</div>
+        </div>
+      </div>
+
+      <div class="howto">
+        <h3>How to Vote</h3>
+        <ol>
+          <li>Activate your account once with your Student ID.</li>
+          <li>Log in and open your dashboard.</li>
+          <li>Read each candidate&rsquo;s platform.</li>
+          <li>Mark one name per position.</li>
+          <li>Submit &mdash; your ballot is sealed.</li>
+        </ol>
+      </div>
+    </div>
+
+    <!-- RIGHT RAIL -->
+    <div class="col">
+      <span class="kicker">Notice to Voters</span>
+      <div class="body-cols" style="column-count:1;font-size:12.5px;">
+        <p><strong>One ballot per election.</strong> Once submitted, selections cannot be changed. Blank positions are allowed.</p>
+        <p><strong>Confidential.</strong> Ballots are stored without your name attached. No one &mdash; not the admins &mdash; can see how you voted.</p>
+        <p><strong>Need help?</strong> Visit the ICT office or message the elections committee.</p>
+      </div>
+      <div style="border-top:3px double var(--rule);margin-top:6px;padding-top:12px;">
+        <div class="kicker" style="border-color:var(--ink);color:var(--ink);">By the Numbers</div>
+        <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:44px;line-height:1;">1,940</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#6b6157;margin-bottom:12px;">Registered voters</div>
+        <div style="font-family:'Playfair Display',serif;font-weight:900;font-size:44px;line-height:1;">1,284</div>
+        <div style="font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:#6b6157;">Ballots cast so far</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CANDIDATES STRIP -->
+  <div class="strip">
+    <div class="strip-title">Meet the Candidates</div>
+    <div class="strip-cands">
+      <div class="cand">
+        <div class="pic"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#cfc4ad"/><circle cx="32" cy="24" r="13" fill="#8a7c66"/><path d="M10 64c2-16 12-24 22-24s20 8 22 24z" fill="#6e6250"/></svg></div>
+        <div class="info"><div class="nm">Maria Santos</div><div class="ps">President &middot; SSG</div><div class="pt">&ldquo;Transparent funds, faster Wi-Fi.&rdquo;</div></div>
+      </div>
+      <div class="cand">
+        <div class="pic"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#c8bda6"/><circle cx="32" cy="25" r="13" fill="#756a56"/><path d="M10 64c2-16 12-24 22-24s20 8 22 24z" fill="#5c5142"/></svg></div>
+        <div class="info"><div class="nm">Julian Reyes</div><div class="ps">VP &middot; Nursing</div><div class="pt">&ldquo;Cheaper photocopies, more lounges.&rdquo;</div></div>
+      </div>
+      <div class="cand">
+        <div class="pic"><svg viewBox="0 0 64 64"><rect width="64" height="64" fill="#d3c8b1"/><circle cx="32" cy="24" r="13" fill="#94866e"/><path d="M10 64c2-16 12-24 22-24s20 8 22 24z" fill="#7a6d59"/></svg></div>
+        <div class="info"><div class="nm">Anna Cruz</div><div class="ps">Senator &middot; Criminology</div><div class="pt">&ldquo;Mental-health days, feedback line.&rdquo;</div></div>
+      </div>
+    </div>
+    <a class="more" href="#">Full slate &rarr;</a>
+  </div>
+
+  <div class="foot">
+    <span>&copy; 2025 Aklan Catholic College &middot; Student Elections</span>
+    <span><span class="accent">Every ballot counts.</span> <a href="#">Results</a><a href="#">Help</a><a href="#">Privacy</a></span>
+  </div>
+
+</div>
+</body>
+</html>

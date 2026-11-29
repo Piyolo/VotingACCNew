@@ -24,6 +24,7 @@
  */
 
 require_once __DIR__ . '/../../includes/functions.php';
+require_once __DIR__ . '/../../includes/election_day_drafts.php';
 require_once __DIR__ . '/../../config/db.php';
 
 startSecureSession();
@@ -39,6 +40,10 @@ function respond(array $payload, int $status = 200): void
     http_response_code($status);
     echo json_encode($payload);
     exit;
+}
+
+class ElectionBatchException extends RuntimeException
+{
 }
 
 // Candidate photos are stored directly in the database as the same
@@ -93,53 +98,113 @@ function validDepartmentCodes(PDO $pdo): array
     return $pdo->query('SELECT code FROM departments')->fetchAll(PDO::FETCH_COLUMN);
 }
 
-// Elections are run FOR the upcoming school year (see
-// nextSchoolYearStartYear() in includes/functions.php). The target is NOT
-// admin-editable: a new election always targets the upcoming school year,
-// and an existing election keeps the year it was created with — nothing
-// ever re-points it, because that year is who its officers serve. Any
-// target_school_year_id the client sends is ignored.
-function newElectionTargetSchoolYearId(PDO $pdo): int
+function resolveElectionTargetSchoolYearId(PDO $pdo, array $input): int
 {
-    return (int) getOrCreateSchoolYear($pdo, nextSchoolYearStartYear())['id'];
+    $years = getElectionSchoolYears($pdo);
+    $requested = (int) ($input['target_school_year_id'] ?? 0);
+    if ($requested === 0) {
+        return (int) $years[0]['id'];
+    }
+    foreach ($years as $year) {
+        if ((int) $year['id'] === $requested) {
+            return $requested;
+        }
+    }
+    throw new ElectionBatchException('Choose a current school year or a year with saved elections.', 400);
 }
 
-// One SSG election per school year; one DSG election per faculty per school
-// year — including archived elections. Shared by create, full edit, AND
-// status activation: without the activation check a duplicated draft could
-// bypass the detector by just being started (create/edit used to be the
-// only paths that checked).
-function assertNotDuplicateElection(PDO $pdo, string $type, ?string $department, int $targetSchoolYearId, int $excludeId): void
+// An organization can have only one election that has started or is queued
+// to start. Ended elections no longer block a new election in the same year.
+function startedElectionConflict(PDO $pdo, string $type, ?string $department, int $excludeId = 0): ?string
 {
     if ($type === 'SSG') {
-        $dupCheck = $pdo->prepare('SELECT id FROM elections WHERE type = :type AND target_school_year_id = :tsy AND id != :id');
-        $dupCheck->execute(['type' => 'SSG', 'tsy' => $targetSchoolYearId, 'id' => $excludeId]);
-        if ($dupCheck->fetch()) {
-            respond(['error' => 'An SSG election already exists for this school year. Only one SSG election is allowed per school year.'], 400);
-        }
-    } elseif ($type === 'DSG') {
-        $dupCheck = $pdo->prepare('SELECT id FROM elections WHERE type = :type AND department = :dept AND target_school_year_id = :tsy AND id != :id');
-        $dupCheck->execute(['type' => 'DSG', 'dept' => $department, 'tsy' => $targetSchoolYearId, 'id' => $excludeId]);
-        if ($dupCheck->fetch()) {
-            respond(['error' => 'A DSG election already exists for this faculty in this school year. Only one DSG election per faculty per school year is allowed.'], 400);
-        }
+        $stmt = $pdo->prepare("SELECT id FROM elections WHERE type = 'SSG' AND status IN ('scheduled', 'ongoing', 'paused', 'upcoming') AND id != :id LIMIT 1");
+        $stmt->execute(['id' => $excludeId]);
+        return $stmt->fetch() ? 'An SSG election is already upcoming or ongoing.' : null;
+    }
+    if ($type === 'DSG') {
+        $stmt = $pdo->prepare("SELECT id FROM elections WHERE type = 'DSG' AND department = :dept AND status IN ('scheduled', 'ongoing', 'paused', 'upcoming') AND id != :id LIMIT 1");
+        $stmt->execute(['dept' => $department, 'id' => $excludeId]);
+        return $stmt->fetch() ? 'A DSG election for this faculty is already upcoming or ongoing.' : null;
+    }
+    return null;
+}
+
+function assertNoStartedElection(PDO $pdo, string $type, ?string $department, int $excludeId = 0): void
+{
+    $conflict = startedElectionConflict($pdo, $type, $department, $excludeId);
+    if ($conflict !== null) respond(['error' => $conflict], 409);
+}
+
+function lockElectionCreationRows(PDO $pdo, int $targetSchoolYearId): void
+{
+    // The current-year row is the shared mutex for every creation path;
+    // locking only the target year lets different-year requests race.
+    $currentLock = $pdo->prepare('SELECT id FROM school_years WHERE start_year = :year FOR UPDATE');
+    $currentLock->execute(['year' => currentSchoolYearStartYear()]);
+    $currentId = (int) $currentLock->fetchColumn();
+    if ($currentId === 0) {
+        throw new RuntimeException('Current school year is missing.');
+    }
+    if ($targetSchoolYearId !== $currentId) {
+        $targetLock = $pdo->prepare('SELECT id FROM school_years WHERE id = :id FOR UPDATE');
+        $targetLock->execute(['id' => $targetSchoolYearId]);
     }
 }
 
-function validatePayload(array $input, bool $requirePositions, array $validDepartmentCodes = []): array
+function electionDaySchedule(string $date, string $startTime = '08:00', string $endTime = '17:00'): array
+{
+    $timezone = new DateTimeZone('Asia/Manila');
+    $now = new DateTimeImmutable('now', $timezone);
+    if (!preg_match('/^\d{4}-\d{2}-\d{2}$/', $date)) {
+        throw new ElectionBatchException('Choose an election date.', 400);
+    }
+    [$year, $month, $day] = array_map('intval', explode('-', $date));
+    if (!checkdate($month, $day, $year)) {
+        throw new ElectionBatchException('Choose a valid election date.', 400);
+    }
+    if ($date < $now->format('Y-m-d')) {
+        throw new ElectionBatchException('Election day cannot be in the past.', 400);
+    }
+    if (!preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $startTime) || !preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $endTime)) {
+        throw new ElectionBatchException('Choose valid voting start and end times.', 400);
+    }
+    if ($endTime <= $startTime) {
+        throw new ElectionBatchException('End time must be later than start time.', 400);
+    }
+
+    $start = new DateTimeImmutable(sprintf('%s %s:00', $date, $startTime), $timezone);
+    $end = new DateTimeImmutable(sprintf('%s %s:00', $date, $endTime), $timezone);
+    if ($date === $now->format('Y-m-d') && $now >= $end) {
+        throw new ElectionBatchException('Today\'s selected election window has already ended.', 400);
+    }
+
+    return [
+        'date' => $date,
+        'start' => $start->format('Y-m-d H:i:s'),
+        'end' => $end->format('Y-m-d H:i:s'),
+        'status' => $now >= $start ? 'ongoing' : 'scheduled',
+    ];
+}
+
+function validatePayload(array $input, bool $requirePositions, array $validDepartmentCodes = [], bool $requireSchedule = true): array
 {
     $errors = [];
     $type = $input['type'] ?? '';
     if (!in_array($type, ['SSG', 'DSG'], true)) $errors[] = 'Choose a valid election type.';
     if ($type === 'DSG' && empty(trim($input['department'] ?? ''))) $errors[] = 'Select a faculty.';
+    if ($type === 'DSG' && !in_array(trim($input['department'] ?? ''), $validDepartmentCodes, true)) $errors[] = 'Select a recognized faculty.';
+    if (!in_array($input['results_visibility'] ?? 'after', ['always', 'after', 'never'], true)) $errors[] = 'Choose a valid results visibility.';
     if (empty(trim($input['name'] ?? ''))) {
         $errors[] = 'Enter an election name.';
     } elseif (mb_strlen(trim($input['name'])) > 100) {
         $errors[] = 'Election name is too long (max 100 characters).';
     }
-    if (empty($input['start']) || empty($input['end'])) $errors[] = 'Set a start and end date/time.';
-    if (!empty($input['start']) && !empty($input['end']) && strtotime($input['end']) <= strtotime($input['start'])) {
-        $errors[] = 'End time must be after the start time.';
+    if ($requireSchedule) {
+        if (empty($input['start']) || empty($input['end'])) $errors[] = 'Set a start and end date/time.';
+        if (!empty($input['start']) && !empty($input['end']) && strtotime($input['end']) <= strtotime($input['start'])) {
+            $errors[] = 'End time must be after the start time.';
+        }
     }
     if (!empty($input['parties_enabled'])) {
         foreach (($input['parties'] ?? []) as $p) {
@@ -226,6 +291,13 @@ function electionVoteCount(PDO $pdo, int $electionId): int
     ');
     $stmt->execute(['eid' => $electionId]);
     return (int) $stmt->fetchColumn();
+}
+
+function electionHasSubmittedBallot(PDO $pdo, int $electionId): bool
+{
+    $stmt = $pdo->prepare('SELECT 1 FROM ballot_submissions WHERE election_id = :eid LIMIT 1');
+    $stmt->execute(['eid' => $electionId]);
+    return $stmt->fetchColumn() !== false;
 }
 
 /**
@@ -330,10 +402,280 @@ function insertPositionsAndCandidates(PDO $pdo, int $electionId, array $position
     }
 }
 
+function prepareElectionBatch(PDO $pdo, array $input): array
+{
+    $elections = $input['elections'] ?? null;
+    if (!is_array($elections) || empty($elections)) {
+        throw new ElectionBatchException('Configure at least one organization before starting election day.', 400);
+    }
+    if (count($elections) > 50) {
+        throw new ElectionBatchException('Too many elections in one election day.', 400);
+    }
+
+    $schedule = electionDaySchedule(
+        (string) ($input['start_date'] ?? ''),
+        (string) ($input['start_time'] ?? '08:00'),
+        (string) ($input['end_time'] ?? '17:00')
+    );
+    $targetSchoolYearId = resolveElectionTargetSchoolYearId($pdo, $input);
+    $validDepartmentCodes = validDepartmentCodes($pdo);
+    $prepared = [];
+    $organizations = [];
+    $existingIds = [];
+
+    foreach ($elections as $election) {
+        if (!is_array($election)) {
+            throw new ElectionBatchException('Each organization needs a valid election setup.', 400);
+        }
+        $errors = validatePayload($election, true, $validDepartmentCodes, false);
+        if ($errors) throw new ElectionBatchException(implode(' ', $errors), 400);
+
+        [$type, $department] = splitElectionType($election);
+        $key = $type === 'SSG' ? 'SSG' : 'DSG:' . $department;
+        if (isset($organizations[$key])) {
+            throw new ElectionBatchException('The same organization appears more than once in this election day.', 400);
+        }
+        $organizations[$key] = true;
+        $existingId = (int) ($election['existing_id'] ?? 0);
+        if ($existingId < 0 || (isset($election['existing_id']) && (!is_numeric($election['existing_id']) || $existingId <= 0))) {
+            throw new ElectionBatchException('Each saved draft needs a valid election ID.', 400);
+        }
+        if ($existingId > 0 && isset($existingIds[$existingId])) {
+            throw new ElectionBatchException('The same saved draft appears more than once in this election day.', 400);
+        }
+        if ($existingId > 0) $existingIds[$existingId] = true;
+        $conflict = startedElectionConflict($pdo, $type, $department, $existingId);
+        if ($conflict !== null) throw new ElectionBatchException($conflict, 409);
+        $prepared[] = [$election, $type, $department, $existingId];
+    }
+
+    return [$prepared, $schedule, $targetSchoolYearId];
+}
+
+function insertPreparedElectionBatch(PDO $pdo, array $prepared, array $schedule, int $targetSchoolYearId): array
+{
+    $ids = [];
+    foreach ($prepared as [$election, $type, $department, $existingId]) {
+        $conflict = startedElectionConflict($pdo, $type, $department, $existingId);
+        if ($conflict !== null) throw new ElectionBatchException($conflict, 409);
+        $values = [
+            'name' => trim($election['name']),
+            'type' => $type,
+            'department' => $department,
+            'status' => $schedule['status'],
+            'start' => $schedule['start'],
+            'end' => $schedule['end'],
+            'visibility' => $election['results_visibility'] ?? 'after',
+            'parties_enabled' => !empty($election['parties_enabled']) ? 1 : 0,
+            'parties' => json_encode($election['parties'] ?? []),
+            'target_sy' => $targetSchoolYearId,
+        ];
+
+        if ($existingId > 0) {
+            $draftStmt = $pdo->prepare('SELECT * FROM elections WHERE id = :id FOR UPDATE');
+            $draftStmt->execute(['id' => $existingId]);
+            $draft = $draftStmt->fetch(PDO::FETCH_ASSOC);
+            if (!$draft) throw new ElectionBatchException('A saved draft in this election day no longer exists.', 409);
+            if ($draft['status'] !== 'draft') throw new ElectionBatchException('Only draft elections can be added to an election day.', 409);
+            if (electionVoteCount($pdo, $existingId) > 0 || electionHasSubmittedBallot($pdo, $existingId)) {
+                throw new ElectionBatchException('A saved draft already has a submitted ballot and cannot be published.', 409);
+            }
+            $partiesSql = isMysql() ? 'parties = :parties' : 'parties = :parties::jsonb';
+            $pdo->prepare('
+                UPDATE elections SET
+                    name = :name, type = :type, department = :department,
+                    status = :status, start_date = :start, end_date = :end,
+                    results_visibility = :visibility, parties_enabled = :parties_enabled, ' . $partiesSql . ',
+                    target_school_year_id = :target_sy
+                WHERE id = :id
+            ')->execute($values + ['id' => $existingId]);
+            $id = $existingId;
+            $oldPosStmt = $pdo->prepare('SELECT position_id FROM election_positions WHERE election_id = :id');
+            $oldPosStmt->execute(['id' => $id]);
+            deletePositions($pdo, $oldPosStmt->fetchAll(PDO::FETCH_COLUMN));
+        } else {
+            if (isMysql()) {
+                $stmt = $pdo->prepare('
+                    INSERT INTO elections (name, type, department, status, start_date, end_date,
+                                           results_visibility, parties_enabled, parties, target_school_year_id)
+                    VALUES (:name, :type, :department, :status, :start, :end, :visibility, :parties_enabled, :parties, :target_sy)
+                ');
+            } else {
+                $stmt = $pdo->prepare('
+                    INSERT INTO elections (name, type, department, status, start_date, end_date,
+                                           results_visibility, parties_enabled, parties, target_school_year_id)
+                    VALUES (:name, :type, :department, :status, :start, :end, :visibility, :parties_enabled, :parties::jsonb, :target_sy)
+                    RETURNING id
+                ');
+            }
+            $stmt->execute($values);
+            $id = isMysql() ? (int) $pdo->lastInsertId() : (int) $stmt->fetchColumn();
+        }
+        insertPositionsAndCandidates($pdo, $id, $election['positions'], !empty($election['parties_enabled']));
+        $ids[] = $id;
+    }
+
+    $startLabel = (new DateTimeImmutable($schedule['start'], new DateTimeZone('Asia/Manila')))->format('g:i A');
+    $endLabel = (new DateTimeImmutable($schedule['end'], new DateTimeZone('Asia/Manila')))->format('g:i A');
+    $pdo->prepare('INSERT INTO activity_logs (admin_username, action) VALUES (:u, :a)')
+        ->execute([
+            'u' => 'admin:' . ($_SESSION['admin_username'] ?? 'unknown'),
+            'a' => sprintf('Started election day for %d organization(s) on %s, %s–%s', count($ids), formatDisplayDate($schedule['date']), $startLabel, $endLabel),
+        ]);
+    return $ids;
+}
+
+function createElectionBatch(PDO $pdo, array $input): void
+{
+    try {
+        [$prepared, $schedule, $targetSchoolYearId] = prepareElectionBatch($pdo, $input);
+        $pdo->beginTransaction();
+        lockElectionCreationRows($pdo, $targetSchoolYearId);
+        $ids = insertPreparedElectionBatch($pdo, $prepared, $schedule, $targetSchoolYearId);
+        $pdo->commit();
+        respond(['success' => true, 'ids' => $ids, 'start_date' => $schedule['start'], 'end_date' => $schedule['end']]);
+    } catch (ElectionBatchException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        respond(['error' => $e->getMessage()], $e->getCode() ?: 400);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('Create election batch failed: ' . $e->getMessage());
+        respond(['error' => 'Could not start election day. No elections were changed.'], 500);
+    }
+}
+
+function fetchElectionDayDraft(PDO $pdo, int $id, int $adminId, bool $forUpdate = false)
+{
+    $stmt = $pdo->prepare('
+        SELECT d.*, sy.label AS target_school_year_label
+        FROM election_day_drafts d
+        JOIN school_years sy ON sy.id = d.target_school_year_id
+        WHERE d.id = :id AND d.created_by = :admin
+        ' . ($forUpdate ? 'FOR UPDATE' : '') . '
+    ');
+    $stmt->execute(['id' => $id, 'admin' => $adminId]);
+    $row = $stmt->fetch(PDO::FETCH_ASSOC);
+    return $row ? formatElectionDayDraftRow($row) : null;
+}
+
+function saveElectionDayDraft(PDO $pdo, array $input): void
+{
+    $years = getElectionSchoolYears($pdo);
+    [$state, $error] = normalizeElectionDayDraftState(
+        $input,
+        validDepartmentCodes($pdo),
+        array_column($years, 'id')
+    );
+    if ($error !== null) respond(['error' => $error], 400);
+
+    $id = (int) ($input['id'] ?? 0);
+    if ($id < 0 || (array_key_exists('id', $input) && $input['id'] !== null && (!is_numeric($input['id']) || $id <= 0))) {
+        respond(['error' => 'Invalid election day draft ID.'], 400);
+    }
+    $adminId = (int) ($_SESSION['admin_id'] ?? 0);
+    $json = json_encode($state, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    try {
+        if ($id > 0) {
+            $pdo->beginTransaction();
+            if (!fetchElectionDayDraft($pdo, $id, $adminId, true)) {
+                $pdo->rollBack();
+                respond(['error' => 'Election day draft not found.'], 404);
+            }
+            $pdo->prepare('UPDATE election_day_drafts SET title = :title, target_school_year_id = :year, state = :state WHERE id = :id AND created_by = :admin')
+                ->execute(['title' => $state['title'], 'year' => $state['targetSchoolYearId'], 'state' => $json, 'id' => $id, 'admin' => $adminId]);
+            $pdo->commit();
+        } else {
+            $pdo->prepare('INSERT INTO election_day_drafts (title, target_school_year_id, state, created_by) VALUES (:title, :year, :state, :admin)')
+                ->execute(['title' => $state['title'], 'year' => $state['targetSchoolYearId'], 'state' => $json, 'admin' => $adminId]);
+            $id = (int) $pdo->lastInsertId();
+        }
+        $draft = fetchElectionDayDraft($pdo, $id, $adminId);
+        respond(['success' => true, 'draft' => $draft]);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('Save election day draft failed: ' . $e->getMessage());
+        respond(['error' => 'Could not save the election day draft.'], 500);
+    }
+}
+
+function publishElectionDayDraft(PDO $pdo, int $id): void
+{
+    $adminId = (int) ($_SESSION['admin_id'] ?? 0);
+    try {
+        $pdo->beginTransaction();
+        $draft = fetchElectionDayDraft($pdo, $id, $adminId, true);
+        if (!$draft) {
+            $pdo->rollBack();
+            respond(['error' => 'Election day draft not found.'], 404);
+        }
+        $state = $draft['state'];
+        $years = getElectionSchoolYears($pdo);
+        [$state, $error] = normalizeElectionDayDraftState($state, validDepartmentCodes($pdo), array_column($years, 'id'));
+        if ($error !== null) throw new ElectionBatchException($error, 400);
+        if (!$state['selectedOrganizations']) {
+            throw new ElectionBatchException('Select at least one organization before starting election day.', 400);
+        }
+
+        $elections = [];
+        foreach ($state['selectedOrganizations'] as $key) {
+            if (!isset($state['elections'][$key]) || !is_array($state['elections'][$key])) {
+                throw new ElectionBatchException('Every selected organization needs a ballot before starting election day.', 400);
+            }
+            $ballot = $state['elections'][$key];
+            $ballot['type'] = strpos($key, 'DSG:') === 0 ? 'DSG' : 'SSG';
+            $ballot['department'] = $ballot['type'] === 'DSG' ? substr($key, 4) : null;
+            $ballot['results_visibility'] = $ballot['resultsVisibility'] ?? $ballot['results_visibility'] ?? 'after';
+            $ballot['parties_enabled'] = !empty($ballot['partiesEnabled']);
+            $elections[] = $ballot;
+        }
+
+        [$prepared, $schedule, $targetSchoolYearId] = prepareElectionBatch($pdo, [
+            'start_date' => $state['startDate'],
+            'start_time' => $state['startTime'],
+            'end_time' => $state['endTime'],
+            'target_school_year_id' => $state['targetSchoolYearId'],
+            'elections' => $elections,
+        ]);
+        lockElectionCreationRows($pdo, $targetSchoolYearId);
+        $ids = insertPreparedElectionBatch($pdo, $prepared, $schedule, $targetSchoolYearId);
+        $pdo->prepare('DELETE FROM election_day_drafts WHERE id = :id AND created_by = :admin')
+            ->execute(['id' => $id, 'admin' => $adminId]);
+        $pdo->commit();
+        respond(['success' => true, 'ids' => $ids, 'start_date' => $schedule['start'], 'end_date' => $schedule['end']]);
+    } catch (ElectionBatchException $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        respond(['error' => $e->getMessage()], $e->getCode() ?: 400);
+    } catch (Throwable $e) {
+        if ($pdo->inTransaction()) $pdo->rollBack();
+        error_log('Publish election day draft failed: ' . $e->getMessage());
+        respond(['error' => 'Could not start election day. The draft was kept and no elections were changed.'], 500);
+    }
+}
+
 // ------------------------------------------------------------------
 // GET: list all elections, or fetch a single election with full detail
 // ------------------------------------------------------------------
 if ($method === 'GET') {
+    if (array_key_exists('drafts', $_GET)) {
+        $stmt = $pdo->prepare('
+            SELECT d.*, sy.label AS target_school_year_label
+            FROM election_day_drafts d
+            JOIN school_years sy ON sy.id = d.target_school_year_id
+            WHERE d.created_by = :admin
+            ORDER BY d.updated_at DESC, d.id DESC
+        ');
+        $stmt->execute(['admin' => (int) ($_SESSION['admin_id'] ?? 0)]);
+        respond(array_map('formatElectionDayDraftRow', $stmt->fetchAll(PDO::FETCH_ASSOC)));
+    }
+
+    if (isset($_GET['draft_id'])) {
+        $draftId = (int) $_GET['draft_id'];
+        if ($draftId <= 0) respond(['error' => 'Invalid election day draft ID.'], 400);
+        $draft = fetchElectionDayDraft($pdo, $draftId, (int) ($_SESSION['admin_id'] ?? 0));
+        if (!$draft) respond(['error' => 'Election day draft not found.'], 404);
+        respond(['draft' => $draft]);
+    }
+
     $id = $_GET['id'] ?? null;
 
     if ($id) {
@@ -381,9 +723,17 @@ if ($method === 'GET') {
         unset($pos);
 
         $election['positions'] = $positions;
+        $election['outcome'] = electionTieOutcome($positions, $election['status']);
+        $election['has_tie'] = $election['outcome']['has_tie'];
         $election['parties'] = json_decode($election['parties'] ?? '[]', true) ?: [];
         $election['parties_enabled'] = (bool) $election['parties_enabled'];
         $election['vote_count'] = electionVoteCount($pdo, (int) $election['id']);
+        $election['public_results_visible'] = electionResultsVisible(
+            $election['results_visibility'],
+            $election['status'],
+            $election['end_date'],
+            $election['target_school_year_start'] !== null ? (int) $election['target_school_year_start'] : null
+        );
 
         // Turnout figures for the admin charts. The "eligible" definition
         // here is the SAME one results.php uses (active registration,
@@ -409,6 +759,7 @@ if ($method === 'GET') {
     foreach ($list as &$e) {
         $e['parties'] = json_decode($e['parties'] ?? '[]', true) ?: [];
         $e['parties_enabled'] = (bool) $e['parties_enabled'];
+        $e['has_tie'] = loadElectionOutcome($pdo, (int) $e['id'])['has_tie'];
     }
     unset($e);
     respond($list);
@@ -437,187 +788,26 @@ recordAttemptKey($pdo, $adminWriteKey);
 // POST: create a brand-new election (always a "full" payload)
 // ------------------------------------------------------------------
 if ($method === 'POST') {
-    // ------------------------------------------------------------------
-    // Special action: duplicate an existing election (Batch C1).
-    // Copies the election row plus its whole position/candidate roster as
-    // FRESH rows - candidates are never shared between elections (a
-    // candidate's election is derived through position_id), and votes are
-    // never carried over: the copy is a brand-new, empty ballot. It lands
-    // as a draft named "<source> (Copy)" with the same schedule and
-    // settings, ready to rename/reschedule before it goes live.
-    // ------------------------------------------------------------------
-    if (!empty($input['duplicateOf'])) {
-        $sourceId = (int) $input['duplicateOf'];
-
-        $srcStmt = $pdo->prepare('SELECT * FROM elections WHERE id = :id');
-        $srcStmt->execute(['id' => $sourceId]);
-        $src = $srcStmt->fetch();
-        if (!$src) {
-            respond(['error' => 'Source election not found.'], 404);
-        }
-
-        // Each election owns its own positions rows, so position_id alone
-        // scopes the candidate query correctly (same note as in the GET
-        // detail branch below).
-        $posStmt = $pdo->prepare('
-            SELECT ep.position_id, ep.winner_count, ep.year_restriction, p.title
-            FROM election_positions ep
-            JOIN positions p ON p.id = ep.position_id
-            WHERE ep.election_id = :eid
-            ORDER BY ep.id ASC
-        ');
-        $posStmt->execute(['eid' => $sourceId]);
-        $srcPositions = $posStmt->fetchAll();
-
-        $candStmt = $pdo->prepare('
-            SELECT name, photo, candidate_year, department, platform, party
-            FROM candidates WHERE position_id = :pid
-            ORDER BY name ASC
-        ');
-        $positions = [];
-        foreach ($srcPositions as $sp) {
-            $candStmt->execute(['pid' => $sp['position_id']]);
-            $positions[] = [
-                'title' => $sp['title'],
-                'winner_count' => (int) $sp['winner_count'],
-                'year_restriction' => (string) ($sp['year_restriction'] ?? ''),
-                // candidate_limit is recomputed by insertPositionsAndCandidates
-                // from the candidate count - same rule the wizard applies.
-                'candidates' => $candStmt->fetchAll(),
-            ];
-        }
-
-        try {
-            $pdo->beginTransaction();
-
-            $copyName = mb_substr(trim($src['name']) . ' (Copy)', 0, 100);
-            if (isMysql()) {
-                $stmt = $pdo->prepare('
-                    INSERT INTO elections (name, type, department, status, start_date, end_date,
-                                           results_visibility, parties_enabled, parties, target_school_year_id)
-                    VALUES (:name, :type, :department, :status, :start, :end, :visibility, :parties_enabled, :parties, :target_sy)
-                ');
-            } else {
-                $stmt = $pdo->prepare('
-                    INSERT INTO elections (name, type, department, status, start_date, end_date,
-                                           results_visibility, parties_enabled, parties, target_school_year_id)
-                    VALUES (:name, :type, :department, :status, :start, :end, :visibility, :parties_enabled, :parties::jsonb, :target_sy)
-                    RETURNING id
-                ');
-            }
-            $stmt->execute([
-                'name' => $copyName,
-                'type' => $src['type'],
-                'department' => $src['department'],
-                // Draft, exactly like a wizard-created election: the copy
-                // never inherits a live/closed status, so nothing can open
-                // or close on its own until the admin schedules it.
-                'status' => 'draft',
-                'start' => $src['start_date'],
-                'end' => $src['end_date'],
-                'visibility' => $src['results_visibility'],
-                // 1/0, not a raw bool - PDO stringifies false to '' which
-                // Postgres rejects as boolean input (same as the create
-                // flow above).
-                'parties_enabled' => !empty($src['parties_enabled']) ? 1 : 0,
-                'parties' => (string) ($src['parties'] ?? '[]'),
-                // Retarget to the automatic upcoming school year rather than
-                // inheriting the source's: duplicating is how you template
-                // last cycle's election for the new cycle, and the target is
-                // never admin-editable anywhere else either.
-                'target_sy' => newElectionTargetSchoolYearId($pdo),
-            ]);
-            $electionId = isMysql() ? (int) $pdo->lastInsertId() : (int) $stmt->fetchColumn();
-
-            insertPositionsAndCandidates($pdo, $electionId, $positions, !empty($src['parties_enabled']));
-
-            $pdo->prepare('INSERT INTO activity_logs (admin_username, action) VALUES (:u, :a)')
-                ->execute([
-                    'u' => 'admin:' . ($_SESSION['admin_username'] ?? 'unknown'),
-                    'a' => sprintf('Duplicated election #%d as #%d "%s" (draft copy)', $sourceId, $electionId, $copyName),
-                ]);
-
-            $pdo->commit();
-            respond(['success' => true, 'id' => $electionId]);
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            error_log('Duplicate election failed: ' . $e->getMessage());
-            respond(['error' => 'Could not duplicate the election.'], 500);
-        }
+    $action = $input['action'] ?? '';
+    if ($action === 'save') {
+        saveElectionDayDraft($pdo, $input);
+    }
+    if ($action === 'publish') {
+        $draftId = (int) ($input['draft_id'] ?? 0);
+        if ($draftId <= 0) respond(['error' => 'Invalid election day draft ID.'], 400);
+        publishElectionDayDraft($pdo, $draftId);
+    }
+    if (array_key_exists('elections', $input) && array_key_exists('start_date', $input)) {
+        createElectionBatch($pdo, $input);
     }
 
-    $errors = validatePayload($input, true, validDepartmentCodes($pdo));
-    if ($errors) respond(['error' => implode(' ', $errors)], 400);
-
-    [$type, $department] = splitElectionType($input);
-
-    // Automatic target: new elections always run for the upcoming school
-    // year (the wizard no longer offers a choice — see
-    // newElectionTargetSchoolYearId above). Duplicate detector runs against
-    // that resolved year, including archived elections.
-    $targetSchoolYearId = newElectionTargetSchoolYearId($pdo);
-    assertNotDuplicateElection($pdo, $type, $department, $targetSchoolYearId, 0);
-
-    try {
-
-        $pdo->beginTransaction();
-
-        $partiesJson = json_encode($input['parties'] ?? []);
-        if (isMysql()) {
-            $stmt = $pdo->prepare('
-                INSERT INTO elections (name, type, department, status, start_date, end_date,
-                                        results_visibility, parties_enabled, parties, target_school_year_id)
-                VALUES (:name, :type, :department, :status, :start, :end, :visibility, :parties_enabled, :parties, :target_sy)
-            ');
-        } else {
-            $stmt = $pdo->prepare('
-                INSERT INTO elections (name, type, department, status, start_date, end_date,
-                                        results_visibility, parties_enabled, parties, target_school_year_id)
-                VALUES (:name, :type, :department, :status, :start, :end, :visibility, :parties_enabled, :parties::jsonb, :target_sy)
-                RETURNING id
-            ');
-        }
-        $stmt->execute([
-            'name' => trim($input['name']),
-            'type' => $type,
-            'department' => $department,
-            // New elections start as "Not Started". They move to "Upcoming"
-            // the moment the admin saves a schedule (see the PUT handler
-            // below), and from there start/end automatically on their own
-            // — see syncElectionStatuses() in includes/functions.php.
-            'status' => 'draft',
-            'start' => str_replace('T', ' ', $input['start']),
-            'end' => str_replace('T', ' ', $input['end']),
-            'visibility' => $input['results_visibility'] ?? 'after',
-            // IMPORTANT: cast bool to 1/0, not a raw PHP bool. PDO stringifies
-            // `false` to an empty string when bound as a plain parameter,
-            // and Postgres rejects '' as invalid boolean input — 1/0 (which
-            // PHP stringifies to '1'/'0') are valid boolean literals instead.
-            'parties_enabled' => !empty($input['parties_enabled']) ? 1 : 0,
-            'parties' => $partiesJson,
-            'target_sy' => $targetSchoolYearId,
-        ]);
-        $electionId = isMysql() ? (int) $pdo->lastInsertId() : (int) $stmt->fetchColumn();
-
-        insertPositionsAndCandidates($pdo, $electionId, $input['positions'], !empty($input['parties_enabled']));
-
-        $pdo->commit();
-        respond(['success' => true, 'id' => $electionId]);
-    } catch (Throwable $e) {
-        if ($pdo->inTransaction()) $pdo->rollBack();
-        error_log('Create election failed: ' . $e->getMessage());
-        respond(['error' => 'Could not create the election.'], 500);
-    }
+    respond(['error' => 'Use the election day setup to save or start elections.'], 400);
 }
 
 // ------------------------------------------------------------------
-// PUT: update an election.
-//   - If the payload includes "positions", it's a full save: name/type/
-//     schedule/parties AND the whole position/candidate roster are
-//     replaced. Blocked once the election has recorded votes.
-//   - If it doesn't, it's a lightweight patch (used for the Start/Pause/
-//     End buttons, the schedule box, and the results-visibility toggle) —
-//     only the fields actually present in the payload are touched.
+// PUT: update results visibility or an election's ballot details.
+// Election-day dates and lifecycle status are managed only by the batch
+// creation endpoint and the schedule synchronizer.
 // ------------------------------------------------------------------
 if ($method === 'PUT') {
     $id = (int) ($input['id'] ?? 0);
@@ -632,143 +822,81 @@ if ($method === 'PUT') {
 
     try {
         if (!$hasPositions) {
-            // Lightweight patch: only touch fields that were actually sent.
-            $fields = [];
-            $values = ['id' => $id];
-
-            if (array_key_exists('status', $input)) {
-                if (!in_array($input['status'], ['draft', 'scheduled', 'ongoing', 'paused', 'closed', 'archived'], true)) {
-                    respond(['error' => 'Invalid status.'], 400);
-                }
-                if ($input['status'] === 'archived' && $current['status'] !== 'closed') {
-                    respond(['error' => 'Only ended elections can be archived.'], 409);
-                }
-                if ($input['status'] === 'ongoing' && $current['status'] === 'draft') {
-                    respond(['error' => 'Save a schedule for this election before starting it.'], 409);
-                }
-                // Activation must respect the one-per-school-year rule too:
-                // a duplicated draft could otherwise be started straight past
-                // the duplicate detector (create/full-edit were the only
-                // paths that checked). Pausing/closing/archiving stays free.
-                if (in_array($input['status'], ['scheduled', 'ongoing'], true)) {
-                    assertNotDuplicateElection($pdo, $current['type'], $current['department'], (int) $current['target_school_year_id'], $id);
-                }
-                $fields[] = 'status = :status';
-                $values['status'] = $input['status'];
-            }
-            if (array_key_exists('start', $input) || array_key_exists('end', $input)) {
-                $start = $input['start'] ?? str_replace(' ', 'T', substr($current['start_date'], 0, 16));
-                $end = $input['end'] ?? str_replace(' ', 'T', substr($current['end_date'], 0, 16));
-                if (strtotime($end) <= strtotime($start)) {
-                    respond(['error' => 'End time must be after the start time.'], 400);
-                }
-                if ($current['status'] === 'ongoing') {
-                    respond(['error' => 'Pause this election before changing its schedule.'], 409);
-                }
-                $fields[] = 'start_date = :start_date';
-                $fields[] = 'end_date = :end_date';
-                $values['start_date'] = str_replace('T', ' ', $start);
-                $values['end_date'] = str_replace('T', ' ', $end);
-                // Saving a schedule is what moves a brand-new election from
-                // "Not Started" to "Upcoming" — and it's automatic from here
-                // on out (see syncElectionStatuses()), unless it's already
-                // further along in its lifecycle (ongoing/paused/closed/archived).
-                // Same duplicate wall as the status buttons above: scheduling
-                // is activation too.
-                if ($current['status'] === 'draft') {
-                    assertNotDuplicateElection($pdo, $current['type'], $current['department'], (int) $current['target_school_year_id'], $id);
-                    $fields[] = "status = 'scheduled'";
+            foreach (['status', 'start', 'end', 'target_school_year_id'] as $lockedField) {
+                if (array_key_exists($lockedField, $input)) {
+                    respond(['error' => 'Election dates and lifecycle status cannot be edited here.'], 400);
                 }
             }
-            if (array_key_exists('results_visibility', $input)) {
-                if (!in_array($input['results_visibility'], ['always', 'after', 'never'], true)) {
-                    respond(['error' => 'Invalid results visibility.'], 400);
-                }
-                $fields[] = 'results_visibility = :vis';
-                $values['vis'] = $input['results_visibility'];
+            if (!array_key_exists('results_visibility', $input)) {
+                respond(['error' => 'Nothing to update.'], 400);
             }
-            // target_school_year_id is intentionally NOT editable here (or
-            // anywhere): it's fixed at creation to the upcoming school year.
-
-            if (!$fields) respond(['error' => 'Nothing to update.'], 400);
-
-            $pdo->prepare('UPDATE elections SET ' . implode(', ', $fields) . ' WHERE id = :id')->execute($values);
+            if (!in_array($input['results_visibility'], ['always', 'after', 'never'], true)) {
+                respond(['error' => 'Invalid results visibility.'], 400);
+            }
+            $pdo->prepare('UPDATE elections SET results_visibility = :vis WHERE id = :id')
+                ->execute(['vis' => $input['results_visibility'], 'id' => $id]);
             respond(['success' => true]);
         }
 
-        // Full save (name/type/schedule/parties + positions/candidates).
-        if ($current['status'] === 'ongoing') {
-            respond(['error' => 'This election is ongoing. Pause it before editing positions or candidates.'], 409);
+        foreach (['status', 'start', 'end', 'target_school_year_id'] as $lockedField) {
+            if (array_key_exists($lockedField, $input)) {
+                respond(['error' => 'Election dates and lifecycle status cannot be edited here.'], 400);
+            }
         }
 
-        // "Save as Draft" must keep the election a draft — the client
-        // sends is_draft_save and the server previously ignored it,
-        // so saving an unfinished election silently scheduled it (and
-        // the wizard's default start of "now" meant the next status
-        // sync would open it for voting).
         $isDraftSave = !empty($input['is_draft_save']);
-
-        // A draft save may legitimately be unfinished: drop blank
-        // position rows instead of rejecting them (the client has
-        // always documented this behaviour; the server never did it).
         if ($isDraftSave) {
             $input['positions'] = array_values(array_filter($input['positions'] ?? [], function ($p) {
                 return trim($p['title'] ?? '') !== '';
             }));
         }
 
-        $errors = validatePayload($input, !$isDraftSave, validDepartmentCodes($pdo));
+        $errors = validatePayload($input, !$isDraftSave, validDepartmentCodes($pdo), false);
         if ($errors) respond(['error' => implode(' ', $errors)], 400);
 
         [$type, $department] = splitElectionType($input);
-        // Target school year is fixed at creation (automatic upcoming year)
-        // — a full edit never re-points it, no matter what the client sends.
-        $targetSchoolYearId = (int) $current['target_school_year_id'];
-        assertNotDuplicateElection($pdo, $type, $department, $targetSchoolYearId, $id);
-
         $pdo->beginTransaction();
 
-        // Lock the election row and re-check the vote count INSIDE the
-        // transaction: a ballot cast between an unlocked check and the
-        // position delete below would be cascade-deleted, and the
-        // concurrent voter's INSERT would then fail on the FK — a lost
-        // vote with no admin-visible trace.
-        $lockStmt = $pdo->prepare('SELECT id FROM elections WHERE id = :id FOR UPDATE');
+        $yearLock = $pdo->prepare('SELECT id FROM school_years WHERE id = :id FOR UPDATE');
+        $yearLock->execute(['id' => $current['target_school_year_id']]);
+        $lockStmt = $pdo->prepare('SELECT * FROM elections WHERE id = :id FOR UPDATE');
         $lockStmt->execute(['id' => $id]);
-        if (electionVoteCount($pdo, $id) > 0) {
+        $locked = $lockStmt->fetch(PDO::FETCH_ASSOC);
+        if (!$locked) {
             $pdo->rollBack();
-            respond(['error' => 'This election already has votes recorded, so its positions and candidates can\'t be edited anymore. You can still change its schedule, status, or results visibility.'], 409);
+            respond(['error' => 'Election not found.'], 404);
+        }
+        if (in_array($locked['status'], ['ongoing', 'paused'], true)) {
+            $pdo->rollBack();
+            respond(['error' => 'This election is active, so its positions and candidates cannot be edited.'], 409);
+        }
+        if (electionVoteCount($pdo, $id) > 0 || electionHasSubmittedBallot($pdo, $id)) {
+            $pdo->rollBack();
+            respond(['error' => 'This election already has a submitted ballot, so its positions and candidates can\'t be edited anymore. You can still change its results visibility.'], 409);
         }
 
-        $statusClause = ($current['status'] === 'draft' && !$isDraftSave) ? ", status = 'scheduled'" : '';
+        assertNoStartedElection($pdo, $type, $department, $id);
+
         $partiesSql = isMysql() ? 'parties = :parties' : 'parties = :parties::jsonb';
         $pdo->prepare('
             UPDATE elections SET
                 name = :name, type = :type, department = :department,
-                start_date = :start, end_date = :end,
-                results_visibility = :visibility, parties_enabled = :parties_enabled, ' . $partiesSql . ',
-                target_school_year_id = :target_sy
-                ' . $statusClause . '
+                results_visibility = :visibility, parties_enabled = :parties_enabled, ' . $partiesSql . '
             WHERE id = :id
         ')->execute([
             'id' => $id,
             'name' => trim($input['name']),
             'type' => $type,
             'department' => $department,
-            'start' => str_replace('T', ' ', $input['start']),
-            'end' => str_replace('T', ' ', $input['end']),
             'visibility' => $input['results_visibility'] ?? 'after',
-            // Cast to 1/0 — see the note in the POST handler above about why
-            // binding a raw PHP bool breaks for `false`.
             'parties_enabled' => !empty($input['parties_enabled']) ? 1 : 0,
             'parties' => json_encode($input['parties'] ?? []),
-            'target_sy' => $targetSchoolYearId ?: null,
         ]);
 
         // Wipe the old positions (cascades election_positions + candidates + votes
         // for those candidates — see deletePositions() docblock above) and
         // recreate them fresh. Safe here because we already confirmed above
-        // that this election has zero votes recorded.
+        // that this election has no votes or submitted ballots.
         $oldPosStmt = $pdo->prepare('SELECT position_id FROM election_positions WHERE election_id = :id');
         $oldPosStmt->execute(['id' => $id]);
         deletePositions($pdo, $oldPosStmt->fetchAll(PDO::FETCH_COLUMN));
@@ -788,6 +916,33 @@ if ($method === 'PUT') {
 // DELETE: remove an election and everything that belongs only to it
 // ------------------------------------------------------------------
 if ($method === 'DELETE') {
+    if (array_key_exists('draft_id', $input)) {
+        $draftId = (int) $input['draft_id'];
+        if ($draftId <= 0) respond(['error' => 'Invalid election day draft ID.'], 400);
+        if (empty($input['confirm_delete'])) {
+            respond(['error' => 'Refusing to delete: missing explicit confirmation.'], 409);
+        }
+        $adminId = (int) ($_SESSION['admin_id'] ?? 0);
+        try {
+            $pdo->beginTransaction();
+            $draft = fetchElectionDayDraft($pdo, $draftId, $adminId, true);
+            if (!$draft) {
+                $pdo->rollBack();
+                respond(['error' => 'Election day draft not found.'], 404);
+            }
+            $pdo->prepare('DELETE FROM election_day_drafts WHERE id = :id AND created_by = :admin')
+                ->execute(['id' => $draftId, 'admin' => $adminId]);
+            $pdo->prepare('INSERT INTO activity_logs (admin_username, action) VALUES (:u, :a)')
+                ->execute(['u' => 'admin:' . ($_SESSION['admin_username'] ?? 'unknown'), 'a' => 'Deleted election day draft: ' . $draft['title']]);
+            $pdo->commit();
+            respond(['success' => true]);
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            error_log('Delete election day draft failed: ' . $e->getMessage());
+            respond(['error' => 'Could not delete the election day draft.'], 500);
+        }
+    }
+
     $id = (int) ($input['id'] ?? 0);
     if ($id <= 0) respond(['error' => 'Invalid election ID.'], 400);
 
@@ -810,14 +965,10 @@ if ($method === 'DELETE') {
             respond(['error' => 'Election not found.'], 404);
         }
 
-        // An ongoing election still belongs to live students — it must
-        // be ended (or paused) first. Enforced here, not just by hiding
-        // the button in the dashboard.
         if ($election['status'] === 'ongoing') {
             $pdo->rollBack();
-            respond(['error' => 'Refusing to delete: this election is ongoing. End it first, then delete.'], 409);
+            respond(['error' => 'Refusing to delete: this election is ongoing. Try again after its election day ends.'], 409);
         }
-
         $voteCount = electionVoteCount($pdo, $id);
         if ($voteCount > 0) {
             $pdo->prepare('INSERT INTO activity_logs (admin_username, action) VALUES (:u, :a)')

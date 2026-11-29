@@ -17,7 +17,7 @@ function guide_root(): string
 function guide_app_root(): string
 {
     // The guide mounts at <app root>/guide/, so the URL prefix above the
-    // /guide/ segment is the app root ('/voting-app3/' under XAMPP, '/' when
+    // /guide/ segment is the app root ('/voting-app3-qoder/' under XAMPP, '/' when
     // deployed at a domain root). Deriving it keeps the tour's previews and
     // links working in both mountings.
     foreach ([$_SERVER['SCRIPT_NAME'] ?? '', $_SERVER['PHP_SELF'] ?? ''] as $script) {

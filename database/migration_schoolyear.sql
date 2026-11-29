@@ -2,7 +2,7 @@
 -- migration_schoolyear.sql   (PostgreSQL / Neon)
 -- ============================================================
 -- Phase 1 of the School Year Overhaul. Adds the `school_years`
--- table (a school year runs roughly June -> the following May) and
+-- table (the start year is the current calendar year) and
 -- ties each student to the year they STARTED, replacing the old
 -- free-text `users.academic_year` as the source of truth.
 --
@@ -100,9 +100,8 @@ END $$;
 -- ------------------------------------------------------------------
 -- 3. Backfill: derive a start year for existing students
 -- ------------------------------------------------------------------
--- The current school year follows the June cutover (see
--- currentSchoolYearStartYear()): from June 1 onward it is the current
--- calendar year, before June it is the previous one.
+-- The current school year follows currentSchoolYearStartYear(): its
+-- start year is the current calendar year, so January 1 advances it.
 --
 -- A student's start year is then the active year minus their
 -- year_level's 1-based position in year_levels. Students whose
@@ -122,9 +121,7 @@ DO $$
 DECLARE
     active_start INTEGER;
 BEGIN
-    SELECT EXTRACT(YEAR FROM NOW())::INTEGER
-           - CASE WHEN EXTRACT(MONTH FROM NOW()) < 6 THEN 1 ELSE 0 END
-      INTO active_start;
+    SELECT EXTRACT(YEAR FROM NOW())::INTEGER INTO active_start;
 
     -- Make sure the active school year itself exists, so Settings
     -- always has a row to badge as "Current" with zero manual setup.
@@ -168,10 +165,7 @@ END $$;
 -- index guarantees uniqueness, so clear every flag before setting it.
 UPDATE school_years SET is_active = FALSE WHERE is_active;
 UPDATE school_years SET is_active = TRUE
- WHERE start_year = (
-       SELECT EXTRACT(YEAR FROM NOW())::INTEGER
-              - CASE WHEN EXTRACT(MONTH FROM NOW()) < 6 THEN 1 ELSE 0 END
- );
+ WHERE start_year = EXTRACT(YEAR FROM NOW())::INTEGER;
 
 -- ------------------------------------------------------------------
 -- 4. Retire the per-student free-text year/track columns

@@ -9,7 +9,7 @@
 (function () {
     'use strict';
 
-    var data = window.GUIDE_DATA || { appRoot: '/voting-app3/', groups: [], chapters: [], annotations: {}, system: {} };
+    var data = window.GUIDE_DATA || { appRoot: '/', groups: [], chapters: [], annotations: {}, system: {} };
     var app = document.getElementById('tourApp');
     if (!app) { return; }
 
@@ -46,7 +46,7 @@
     var annotations = data.annotations || {};
     var chapters = data.chapters || [];
     var groups = data.groups || [];
-    var appRoot = data.appRoot || '/voting-app3/';
+    var appRoot = data.appRoot || '/';
     var WELCOME_KEY = 'guide.welcome.dismissed.v1';
     var STATE_KEY = 'guide.state.v1';
     var INSPECT_KEY = 'guide.inspect.v1';
@@ -1442,7 +1442,7 @@
         if (print) { print.addEventListener('click', function () { window.print(); }); }
         var printDate = $('printDate');
         if (printDate) {
-            printDate.textContent = new Date().toLocaleDateString(undefined, {
+            printDate.textContent = new Date().toLocaleDateString('en-US', {
                 year: 'numeric', month: 'long', day: 'numeric'
             }) + ' · printed from the local guide';
         }

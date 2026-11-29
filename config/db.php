@@ -18,6 +18,8 @@
  *     C:\xampp\mysql\bin\mysql.exe -u root voting_app < database/schema.mysql.sql
  */
 
+require_once __DIR__ . '/../includes/maintenance.php';
+
 function dbDriver(): string
 {
     $explicit = getenv('DB_DRIVER');
@@ -45,6 +47,17 @@ function dbDriver(): string
 function isMysql(): bool
 {
     return dbDriver() === 'mysql';
+}
+
+function maintainDatabaseForRequest(PDO $pdo): void
+{
+    if (PHP_SAPI !== 'cli') {
+        try {
+            runAutomaticMaintenance($pdo, dbDriver());
+        } catch (Throwable $error) {
+            error_log('Automatic maintenance failed: ' . $error->getMessage());
+        }
+    }
 }
 
 function getDbConnection(): PDO
@@ -117,6 +130,7 @@ function getDbConnection(): PDO
                 die('A server error occurred. Please try again later.');
             }
 
+            maintainDatabaseForRequest($pdo);
             return $pdo;
         }
     }
@@ -144,5 +158,6 @@ function getDbConnection(): PDO
         die('A server error occurred. Please try again later.');
     }
 
+    maintainDatabaseForRequest($pdo);
     return $pdo;
 }

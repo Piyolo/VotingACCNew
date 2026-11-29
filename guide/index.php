@@ -186,7 +186,7 @@ $assetVer = max(
             <span class="browser-dot is-red"></span>
             <span class="browser-dot is-amber"></span>
             <span class="browser-dot is-green"></span>
-            <div class="url-pill" id="urlPill">localhost/voting-app3/public/landingpage.php</div>
+            <div class="url-pill" id="urlPill">Loading live application</div>
             <button type="button" class="browser-btn" id="frameReload">Reload</button>
           </div>
           <div class="frame-viewport" id="frameViewport">

@@ -2,7 +2,7 @@
  * Guide end-to-end QA.
  *
  * Run from the repository root: node guide/tools/qa.mjs
- * Requires the app to be served at http://localhost/voting-app3/.
+ * Requires the app to be served at http://localhost/voting-app3-qoder/.
  */
 
 import { mkdirSync } from 'node:fs';
@@ -12,7 +12,7 @@ import { launch, sleep } from './cdp.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, 'out');
-const BASE = 'http://localhost/voting-app3/guide/';
+const BASE = 'http://localhost/voting-app3-qoder/guide/';
 const GUIDE_STATE_KEY = 'guide.welcome.dismissed.v1';
 
 let failures = 0;
@@ -222,7 +222,7 @@ async function main() {
 
         console.log('== live frame ==');
         const path = await page.waitFor(framePathExpression());
-        check('guide iframe reaches landingpage.php', path === '/voting-app3/public/landingpage.php', path);
+        check('guide iframe reaches landingpage.php', path === '/voting-app3-qoder/public/landingpage.php', path);
 
         const markerCount = await page.waitFor(
             `document.querySelectorAll('#marker-layer .marker').length > 0
@@ -330,7 +330,7 @@ async function main() {
                 return path.endsWith('dashboard.php') ? path : '';
             } catch (error) { return ''; }
         })()`));
-        check('demo student reaches the dashboard', studentPath === '/voting-app3/student/dashboard.php', studentPath);
+        check('demo student reaches the dashboard', studentPath === '/voting-app3-qoder/student/dashboard.php', studentPath);
         await page.waitFor(`document.querySelector('#rolePill').dataset.role === 'student'`);
         check('role pill reports the student session', true);
 
@@ -355,7 +355,7 @@ async function main() {
                 return path.endsWith('admin/dashboard.php') ? path : '';
             } catch (error) { return ''; }
         })()`);
-        check('demo admin reaches the admin dashboard', adminPath === '/voting-app3/admin/dashboard.php', adminPath);
+        check('demo admin reaches the admin dashboard', adminPath === '/voting-app3-qoder/admin/dashboard.php', adminPath);
         await page.waitFor(`document.querySelector('#rolePill').dataset.role === 'admin'`);
         check('role pill reports the admin session', true);
 
@@ -418,9 +418,8 @@ async function main() {
             const list = await (await fetch(ELECTIONS_API)).json();
             const live = list.find((e) => e.status !== 'archived');
             resultsView = 'detail';
-            // If every election is archived (right after "Next School Year"),
-            // the detail list is empty by design — deep-link the first
-            // election instead so the tally block and its markers are still tested.
+            // If every election is legacy Archived, the detail list is empty;
+            // deep-link the first election so tally markers are still tested.
             await renderResults(live ? null : (list[0] && list[0].id));
         })()`);
         check('results detail renders', call === true && await waitFrame(page, '.results-block'), String(call));

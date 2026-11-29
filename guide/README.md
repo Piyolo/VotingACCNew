@@ -12,7 +12,7 @@ the running app. It does not create, update, or delete database rows.
 ## Open it
 
 ```
-http://localhost/voting-app3/guide/
+http://localhost/voting-app3-qoder/guide/
 ```
 
 The guide is local-only by default. Requests from `127.0.0.1`, `::1`, and
@@ -112,7 +112,7 @@ print (`out/print-defense.png`) captures.
 - **403 from the guide** — the request did not come from loopback. Open
   `http://localhost/...`, not a LAN IP.
 - **The frame says it cannot load** — confirm Apache and MySQL are running in
-  XAMPP and that `http://localhost/voting-app3/public/landingpage.php` works alone.
+  XAMPP and that `http://localhost/voting-app3-qoder/public/landingpage.php` works alone.
 - **Blank admin charts** — Chart.js is loaded from a CDN by the app itself. The
   guide shows a banner and offers the recorded screen; the rest of the panel works.
 - **A snippet says the anchor was not found** — the app changed that line. Update

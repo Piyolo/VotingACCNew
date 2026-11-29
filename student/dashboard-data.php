@@ -31,7 +31,7 @@ header('Content-Type: application/json');
 $pdo = getDbConnection();
 syncElectionStatuses($pdo);
 
-$stmt = $pdo->prepare('SELECT id, name, department, year_level FROM users WHERE id = :id');
+$stmt = $pdo->prepare('SELECT id, student_id, name, department, year_level FROM users WHERE id = :id');
 $stmt->execute(['id' => $_SESSION['user_id']]);
 $user = $stmt->fetch();
 
@@ -49,22 +49,23 @@ $subStmt = $pdo->prepare('SELECT election_id FROM ballot_submissions WHERE user_
 $subStmt->execute(['uid' => $user['id']]);
 $votedElectionIds = array_map('intval', $subStmt->fetchAll(PDO::FETCH_COLUMN));
 
-// 'draft' elections aren't visible to students yet; 'archived' elections
-// are past cycles the admin has explicitly tucked away (same as they
-// disappear from the admin's own Elections list) — neither belongs on a
-// student's dashboard or vote picker.
 $rawElections = $pdo->query("
-    SELECT e.*, sy.label AS target_school_year_label
+    SELECT e.*, sy.label AS target_school_year_label,
+           sy.start_year AS target_school_year_start
     FROM elections e
     LEFT JOIN school_years sy ON sy.id = e.target_school_year_id
     WHERE e.status NOT IN ('draft', 'archived')
     ORDER BY e.start_date ASC
 ")->fetchAll();
 
-// Department filter first, then batch every per-election query across the
-// whole eligible set.
+// Keep only current-school-year elections. Department and position filters
+// apply after that cutoff so old ballots never enter the payload.
 $eligible = [];
+$currentSchoolYearStart = currentSchoolYearStartYear();
 foreach ($rawElections as $e) {
+    if (!studentDashboardElectionIsVisible($e, $currentSchoolYearStart)) {
+        continue;
+    }
     if ($e['type'] === 'DSG' && $e['department'] !== $user['department']) {
         continue; // not this student's department
     }
@@ -163,18 +164,30 @@ $elections = [];
 foreach ($eligible as $e) {
     $electionId = (int) $e['id'];
     $positions = $allowedPositionsByElection[$electionId] ?? [];
+    $resultsVisible = electionResultsVisible($e['results_visibility'], $e['status'], $e['end_date'], $e['target_school_year_start']);
 
     $positionsOut = [];
     foreach ($positions as $p) {
         $pid = (int) $p['position_id'];
+        $candidates = $candidatesByPosition[$pid] ?? [];
+        if (!$resultsVisible) {
+            foreach ($candidates as &$candidate) {
+                $candidate['vote_count'] = null;
+            }
+            unset($candidate);
+        }
 
         $positionsOut[] = [
             'position_id' => $pid,
             'title' => $p['title'],
             'winner_count' => (int) ($p['winner_count'] ?? 1),
             'year_restriction' => $p['year_restriction'] ?: null,
-            'candidates' => $candidatesByPosition[$pid] ?? [],
+            'results_final' => in_array($e['status'], ['closed', 'ended'], true),
+            'candidates' => $candidates,
         ];
+    }
+    if ($resultsVisible) {
+        $positionsOut = electionTieOutcome($positionsOut, $e['status'])['positions'];
     }
 
     $hasLogo = $e['type'] === 'SSG'
@@ -192,6 +205,7 @@ foreach ($eligible as $e) {
             'start_date' => $e['start_date'],
             'end_date' => $e['end_date'],
             'results_visibility' => $e['results_visibility'],
+            'results_visible' => $resultsVisible,
             'target_school_year_label' => $e['target_school_year_label'],
             'accent' => $e['type'] === 'SSG' ? '#3b82f6' : '#f97316',
             'icon_url' => $hasLogo ? 'icon.php?e=' . $electionId : null,
@@ -205,6 +219,7 @@ foreach ($eligible as $e) {
 
 echo json_encode([
     'user' => [
+        'student_id' => $user['student_id'],
         'name' => $user['name'],
         'department' => $user['department'],
         'year_level' => $user['year_level'],

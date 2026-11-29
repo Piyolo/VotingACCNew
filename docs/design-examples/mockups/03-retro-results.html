@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Retro Paper — Results</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--cream:#efe6d3;--cream2:#e6dcc4;--ink:#2b2620;--navy:#27384f;--oxblood:#7a2e1e;--olive:#5f6b3c;--line:#b9ac8f;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#d8ccb0;font-family:'Space Grotesk',sans-serif;color:var(--ink);}
+  .page{width:1440px;height:1060px;background:var(--cream);position:relative;overflow:hidden;display:flex;flex-direction:column;
+    background-image:radial-gradient(rgba(43,38,32,.045) 1px,transparent 1.4px);background-size:5px 5px;}
+  .page::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='3'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)' opacity='.13'/%3E%3C/svg%3E");}
+  .page::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
+    box-shadow:inset 0 0 120px rgba(90,70,40,.28);}
+  a{color:var(--navy);}
+
+  .topbar{border-bottom:4px double var(--ink);padding:16px 52px;display:flex;justify-content:space-between;
+    align-items:center;position:relative;z-index:2;background:var(--cream);}
+  .seal{display:flex;align-items:center;gap:14px;}
+  .seal .emblem{width:46px;height:46px;border:3px solid var(--navy);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-family:'Libre Baskerville',serif;
+    font-weight:700;font-size:13px;color:var(--navy);flex:none;
+    box-shadow:0 0 0 3px var(--cream),0 0 0 4.5px var(--navy);}
+  .seal .names .t{font-family:'Libre Baskerville',serif;font-weight:700;font-size:19px;color:var(--navy);line-height:1.1;}
+  .seal .names .s{font-family:'Courier Prime',monospace;font-size:9.5px;letter-spacing:.26em;
+    text-transform:uppercase;color:var(--oxblood);margin-top:3px;font-weight:700;}
+  .tabs{display:flex;border:2px solid var(--ink);background:var(--cream2);}
+  .tabs a{font-family:'Courier Prime',monospace;font-size:11px;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;text-decoration:none;color:var(--ink);padding:11px 16px;border-right:2px solid var(--ink);}
+  .tabs a:last-child{border-right:none;}
+  .tabs a.on{background:var(--navy);color:var(--cream);}
+
+  .band{background:var(--navy);color:var(--cream);padding:9px 52px;position:relative;z-index:2;
+    display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;
+    font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;}
+  .band b{color:#e8c66a;}
+
+  .main{flex:1;padding:34px 52px 0;position:relative;z-index:2;display:grid;
+    grid-template-columns:1fr 316px;gap:38px;align-items:start;}
+
+  /* HEADLINE CERTIFICATE */
+  .cert{grid-column:1/-1;border:3px solid var(--ink);background:var(--cream2);box-shadow:9px 9px 0 rgba(43,38,32,.22);
+    padding:28px 34px;display:grid;grid-template-columns:1fr auto;gap:36px;align-items:center;position:relative;}
+  .cert::before{content:'';position:absolute;inset:7px;border:1.5px dashed var(--line);pointer-events:none;}
+  .cert .ref{font-family:'Courier Prime',monospace;font-size:10.5px;letter-spacing:.2em;text-transform:uppercase;
+    color:#6a6152;margin-bottom:12px;}
+  .cert h2{font-family:'Libre Baskerville',serif;font-size:40px;line-height:1.22;color:var(--ink);}
+  .cert h2 em{font-style:italic;color:var(--oxblood);}
+  .cert .deck{font-family:'Libre Baskerville',serif;font-style:italic;font-size:15px;line-height:1.65;
+    color:#5a5348;margin-top:14px;max-width:700px;border-left:4px solid var(--oxblood);padding-left:16px;}
+  .turnout{border:3px solid var(--navy);background:var(--cream);padding:22px 28px;text-align:center;
+    position:relative;min-width:250px;box-shadow:5px 5px 0 rgba(43,38,32,.2);}
+  .turnout .big{font-family:'Libre Baskerville',serif;font-weight:700;font-size:54px;line-height:1;color:var(--navy);}
+  .turnout .lbl{font-family:'Courier Prime',monospace;font-size:10.5px;letter-spacing:.22em;
+    text-transform:uppercase;color:#6a6152;margin-top:8px;}
+  .turnout .rule{border-top:2.5px double var(--ink);margin:14px 0;}
+  .turnout .sm{font-family:'Courier Prime',monospace;font-size:11.5px;line-height:1.9;color:#4a443a;letter-spacing:.04em;}
+
+  /* RESULTS TABLE */
+  .rtab{margin-top:26px;border:3px solid var(--ink);background:var(--cream);box-shadow:7px 7px 0 rgba(43,38,32,.22);position:relative;}
+  .rtab .rh{background:var(--navy);color:var(--cream);padding:13px 22px;display:flex;justify-content:space-between;
+    align-items:center;font-family:'Libre Baskerville',serif;font-weight:700;font-size:17px;
+    text-transform:uppercase;letter-spacing:.06em;}
+  .rtab .rh span{font-family:'Courier Prime',monospace;font-size:10.5px;letter-spacing:.14em;color:#e8c66a;font-weight:400;}
+  table{width:100%;border-collapse:collapse;}
+  thead th{font-family:'Courier Prime',monospace;font-size:10px;font-weight:700;letter-spacing:.18em;
+    text-transform:uppercase;text-align:left;padding:10px 16px;background:var(--cream2);color:#4a443a;
+    border-bottom:2.5px solid var(--ink);border-right:1.5px solid var(--line);}
+  thead th:last-child{border-right:none;}
+  thead th.r{text-align:right;}
+  tbody td{padding:14px 16px;border-bottom:1.5px solid var(--line);border-right:1.5px solid var(--line);vertical-align:middle;}
+  tbody td:last-child{border-right:none;}
+  tbody tr:last-child td{border-bottom:none;}
+  tbody tr.win{background:rgba(227,234,212,.7);}
+  td .rk{font-family:'Libre Baskerville',serif;font-weight:700;font-size:17px;color:#9a8f78;}
+  tr.win td .rk{color:var(--oxblood);}
+  td .who .nm{font-family:'Libre Baskerville',serif;font-weight:700;font-size:16.5px;display:flex;gap:10px;align-items:center;}
+  td .who .nm .elected{font-family:'Courier Prime',monospace;font-size:9.5px;font-weight:700;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--cream);background:var(--olive);padding:4px 9px;border:2px solid var(--ink);transform:rotate(-2deg);}
+  td .who .sub{font-family:'Courier Prime',monospace;font-size:10px;letter-spacing:.1em;
+    text-transform:uppercase;color:#6a6152;margin-top:5px;}
+  td .barcell{min-width:300px;}
+  td .bar{height:16px;border:2.5px solid var(--ink);background:var(--cream2);position:relative;}
+  td .bar i{position:absolute;inset:0 auto 0 0;background:var(--navy);}
+  tr.win td .bar i{background:var(--oxblood);}
+  td .votes{font-family:'Courier Prime',monospace;font-size:14.5px;font-weight:700;text-align:right;letter-spacing:.04em;}
+  td .pct{font-family:'Libre Baskerville',serif;font-weight:700;font-size:19px;text-align:right;}
+  tr.win td .pct{color:var(--oxblood);}
+
+  /* DEPARTMENT RACES */
+  .dept{margin-top:26px;border:3px solid var(--ink);background:var(--cream2);box-shadow:7px 7px 0 rgba(43,38,32,.22);}
+  .dept .dh{background:var(--olive);color:var(--cream);padding:11px 22px;font-family:'Courier Prime',monospace;
+    font-size:11px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;display:flex;justify-content:space-between;}
+  .dept .dr{display:flex;justify-content:space-between;align-items:center;padding:12px 22px;
+    border-bottom:1.5px solid var(--line);font-size:14px;}
+  .dept .dr:last-child{border-bottom:none;}
+  .dept .dr .l{font-family:'Libre Baskerville',serif;font-weight:700;font-size:14.5px;}
+  .dept .dr .l span{font-family:'Courier Prime',monospace;font-weight:400;font-size:10px;letter-spacing:.14em;
+    text-transform:uppercase;color:#6a6152;margin-left:12px;}
+  .dept .dr .r{font-family:'Courier Prime',monospace;font-size:12.5px;letter-spacing:.04em;color:#4a443a;}
+  .dept .dr .r b{color:var(--oxblood);}
+
+  /* SIDE */
+  .side{display:flex;flex-direction:column;gap:18px;margin-top:26px;}
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:15px;}
+  .stat{border:3px solid var(--ink);background:var(--cream2);padding:16px 17px;position:relative;box-shadow:5px 5px 0 rgba(43,38,32,.2);}
+  .stat:nth-child(1){background:var(--navy);color:var(--cream);}
+  .stat:nth-child(3){background:#e3ead4;}
+  .stat b{font-family:'Libre Baskerville',serif;font-weight:700;font-size:26px;line-height:1;display:block;}
+  .stat span{font-family:'Courier Prime',monospace;font-size:9.5px;letter-spacing:.16em;text-transform:uppercase;
+    margin-top:7px;display:block;opacity:.85;}
+
+  .certified{border:3px solid var(--ink);background:var(--cream);padding:24px 22px;text-align:center;
+    position:relative;box-shadow:7px 7px 0 rgba(43,38,32,.22);}
+  .certified .ring{width:118px;height:118px;border:3.5px solid var(--oxblood);border-radius:50%;margin:0 auto 12px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--oxblood);
+    transform:rotate(-8deg);opacity:.85;font-family:'Courier Prime',monospace;font-weight:700;
+    font-size:12px;letter-spacing:.1em;line-height:1.5;background:rgba(239,230,211,.6);}
+  .certified .ring small{font-size:7.5px;letter-spacing:.22em;margin-top:4px;}
+  .certified .t{font-family:'Libre Baskerville',serif;font-weight:700;font-size:17px;text-transform:uppercase;letter-spacing:.05em;}
+  .certified .s{font-family:'Courier Prime',monospace;font-size:10.5px;line-height:1.8;color:#6a6152;
+    letter-spacing:.1em;text-transform:uppercase;margin-top:9px;}
+  .certified .s b{color:var(--oxblood);}
+
+  footer{border-top:4px double var(--ink);background:var(--cream2);padding:18px 52px;
+    display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2;margin-top:30px;
+    font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6a6152;}
+  footer .links{display:flex;gap:26px;}
+  footer a{color:var(--navy);text-decoration:none;border-bottom:1.5px solid var(--navy);}
+  footer .ox{color:var(--oxblood);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="topbar">
+    <div class="seal">
+      <div class="emblem">ACC</div>
+      <div class="names">
+        <div class="t">Aklan Catholic College</div>
+        <div class="s">Student Elections · Certified Returns</div>
+      </div>
+    </div>
+    <div class="tabs">
+      <a href="#">Ballot</a>
+      <a href="#">Elections</a>
+      <a href="#" class="on">Results</a>
+    </div>
+  </div>
+
+  <div class="band">
+    <span><b>Results posted</b> — Nov 25, 2025 · 6:12 PM</span>
+    <span>Certified by the Student Elections Committee</span>
+    <span>Contest window: 24 hours</span>
+  </div>
+
+  <div class="main">
+    <div class="cert">
+      <div>
+        <div class="ref">Certificate of Canvass · Form SSG-05 · SSG General Elections</div>
+        <h2>Santos elected SSG President <em>with 61% of valid votes</em></h2>
+        <div class="deck">Polls closed Tuesday at 5:00 PM. 1,284 of 1,940 registered voters cast a ballot — the highest turnout recorded in three school years.</div>
+      </div>
+      <div class="turnout">
+        <div class="big">66%</div>
+        <div class="lbl">Voter turnout</div>
+        <div class="rule"></div>
+        <div class="sm">1,940 registered<br>1,284 ballots cast<br>31 left blank</div>
+      </div>
+    </div>
+
+    <div>
+      <div class="rtab">
+        <div class="rh">President — SSG <span>1,253 valid votes canvassed</span></div>
+        <table>
+          <thead>
+            <tr><th style="width:6%;">Rank</th><th style="width:34%;">Candidate</th><th style="width:34%;">Votes distribution</th><th class="r" style="width:13%;">Votes</th><th class="r" style="width:13%;">Percent</th></tr>
+          </thead>
+          <tbody>
+            <tr class="win">
+              <td><span class="rk">1</span></td>
+              <td class="who"><div class="nm">Maria Santos <span class="elected">Elected ✓</span></div>
+                <div class="sub">Kabataan Alliance · BS Information Technology</div></td>
+              <td class="barcell"><div class="bar"><i style="width:61%;"></i></div></td>
+              <td class="votes">764</td><td class="pct">61.0%</td>
+            </tr>
+            <tr>
+              <td><span class="rk">2</span></td>
+              <td class="who"><div class="nm">Julian Reyes</div>
+                <div class="sub">Independent · BS Nursing</div></td>
+              <td class="barcell"><div class="bar"><i style="width:25%;"></i></div></td>
+              <td class="votes">313</td><td class="pct">25.0%</td>
+            </tr>
+            <tr>
+              <td><span class="rk">3</span></td>
+              <td class="who"><div class="nm">Anna Cruz</div>
+                <div class="sub">ACC Youth List · BS Criminology</div></td>
+              <td class="barcell"><div class="bar"><i style="width:14%;"></i></div></td>
+              <td class="votes">176</td><td class="pct">14.0%</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="dept">
+        <div class="dh"><span>§ Department Races — Winners Declared</span><span>Ref. §5</span></div>
+        <div class="dr"><div class="l">Vice President <span>SSG</span></div><div class="r"><b>Ramon Dela Cruz</b> · 702 votes · 56%</div></div>
+        <div class="dr"><div class="l">Senator <span>SSG · 8 seats</span></div><div class="r"><b>Full slate seated</b> · see candidate list</div></div>
+        <div class="dr"><div class="l">President <span>DSG · Nursing</span></div><div class="r"><b>Bea Villanueva</b> · 218 votes · 52%</div></div>
+        <div class="dr"><div class="l">President <span>DSG · Criminology</span></div><div class="r"><b>Paolo Magsino</b> · 197 votes · 49%</div></div>
+        <div class="dr"><div class="l">President <span>DSG · Information Technology</span></div><div class="r"><b>Kaye Bautista</b> · 241 votes · 58%</div></div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="stats">
+        <div class="stat"><b>451</b><span>Margin of victory</span></div>
+        <div class="stat"><b>IT</b><span>Highest turnout</span></div>
+        <div class="stat"><b>8:03 AM</b><span>First ballot</span></div>
+        <div class="stat"><b>4:58 PM</b><span>Last ballot</span></div>
+      </div>
+
+      <div class="certified">
+        <div class="ring">CERTIFIED<br>TRUE &amp; CORRECT<small>ACC 2025</small></div>
+        <div class="t">Canvass Complete</div>
+        <div class="s">Signed — Student Elections Committee<br><b>Nov 25, 2025 · 6:12 PM</b></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2025 Aklan Catholic College · <span class="ox">Every ballot counts</span> · Office of Student Affairs</span>
+    <div class="links"><a href="#">Full returns</a><a href="#">Contest a result</a><a href="#">Help</a></div>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -15,12 +15,11 @@
 --     migration_faculty_full_name.mysql.sql
 -- (The Postgres equivalents are the same names without .mysql.)
 --
--- Includes DEMO SEED DATA so a fresh install is immediately explorable:
---   4 faculties, 4 year levels, 5 school years
---   20 students - guided-tour demo login: 987654321 / password123 (Demo Account)
---   1 admin     - admin panel: admin / admin123
---   1 SSG election (ongoing), 1 DSG election (upcoming),
---   1 DSG election (ended, with tallies so Results has data)
+-- Includes a minimal DEMO SEED so a fresh install is immediately explorable:
+--   6 faculties, 12 listed programs, 4 year levels, current 2026-2027 school year
+--   1 demo student - guided-tour login: 987654321 / password123
+--   1 admin       - admin panel: admin / admin123
+-- database/demo_seed.php creates the optional full local election history.
 --
 -- Load it with:
 --   C:\xampp\mysql\bin\mysql.exe -u root < schema.mysql.sql
@@ -37,6 +36,7 @@ USE voting_app;
 -- ============================================================
 -- TABLE: activity_logs
 -- ============================================================
+DROP TABLE IF EXISTS election_day_drafts;
 DROP TABLE IF EXISTS activity_logs;
 CREATE TABLE activity_logs (
     id INT AUTO_INCREMENT PRIMARY KEY,
@@ -81,6 +81,21 @@ CREATE TABLE departments (
 
 
 -- ============================================================
+-- TABLE: programs  (student majors grouped under a faculty)
+-- ============================================================
+DROP TABLE IF EXISTS programs;
+CREATE TABLE programs (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    department_id INT NOT NULL,
+    name VARCHAR(150) NOT NULL,
+    sort_order INT NOT NULL DEFAULT 0,
+    UNIQUE KEY programs_department_name_key (department_id, name),
+    CONSTRAINT programs_department_id_fkey FOREIGN KEY (department_id)
+        REFERENCES departments(id) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ============================================================
 -- TABLE: positions
 -- ============================================================
 DROP TABLE IF EXISTS positions;
@@ -93,9 +108,9 @@ CREATE TABLE positions (
 -- ============================================================
 -- TABLE: school_years
 -- ============================================================
--- A school year runs roughly June -> the following May. Students point
--- at the year they STARTED (users.school_year_id) and their year level
--- is derived from it, so nobody hand-picks "3rd Year" any more.
+-- The start year is the current calendar year: during 2026 the label is
+-- 2026-2027, and January 1 advances it. Students point at the year they
+-- STARTED (users.school_year_id) and their year level is derived from it.
 --
 -- `active_guard` + its unique index enforce "at most one active school
 -- year" on engines with no partial indexes. Every inactive row
@@ -112,6 +127,28 @@ CREATE TABLE school_years (
     created_at DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
     active_guard TINYINT GENERATED ALWAYS AS (IF(is_active = 1, 1, NULL)) VIRTUAL,
     UNIQUE KEY school_years_one_active (active_guard)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+
+-- ============================================================
+-- TABLE: election_day_drafts
+-- ============================================================
+-- One incomplete Election Day setup per admin. The JSON state may contain
+-- partial ballots and an incomplete schedule; it never creates votable rows.
+DROP TABLE IF EXISTS election_day_drafts;
+CREATE TABLE election_day_drafts (
+    id INT AUTO_INCREMENT PRIMARY KEY,
+    title VARCHAR(120) NOT NULL,
+    target_school_year_id INT NOT NULL,
+    state LONGTEXT NOT NULL,
+    created_by INT NOT NULL,
+    created_at DATETIME NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY election_day_drafts_owner_updated (created_by, updated_at),
+    CONSTRAINT election_day_drafts_target_year_fkey FOREIGN KEY (target_school_year_id)
+        REFERENCES school_years(id),
+    CONSTRAINT election_day_drafts_created_by_fkey FOREIGN KEY (created_by)
+        REFERENCES admins(id) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 
@@ -134,6 +171,7 @@ CREATE TABLE users (
     name VARCHAR(100) NOT NULL,
     password VARCHAR(255) NULL,
     department VARCHAR(150) NULL,
+    program_id INT NULL,
     year_level VARCHAR(20) NULL,
     has_voted INT NOT NULL DEFAULT 0,
     registration_status VARCHAR(20) DEFAULT 'unregistered',
@@ -143,6 +181,9 @@ CREATE TABLE users (
     account_status VARCHAR(30) NOT NULL DEFAULT 'normal',
     password_reset_pending BOOLEAN NOT NULL DEFAULT 0,
     KEY users_school_year_id_idx (school_year_id),
+    KEY users_program_id_idx (program_id),
+    CONSTRAINT users_program_id_fkey FOREIGN KEY (program_id)
+        REFERENCES programs(id) ON DELETE RESTRICT,
     CONSTRAINT users_school_year_id_fkey FOREIGN KEY (school_year_id)
         REFERENCES school_years(id),
     CONSTRAINT users_account_status_check CHECK (account_status IN (
@@ -178,7 +219,7 @@ CREATE TABLE elections (
     CONSTRAINT elections_results_visibility_check
         CHECK (results_visibility IN ('always','after','never')),
     CONSTRAINT elections_status_check
-        CHECK (status IN ('draft','scheduled','ongoing','paused','closed','archived')),
+        CHECK (status IN ('draft','scheduled','upcoming','ongoing','paused','closed','ended','archived')),
     CONSTRAINT elections_type_check
         CHECK (type IN ('SSG','DSG'))
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
@@ -368,13 +409,28 @@ INSERT INTO admins (username, password_hash, email, role) VALUES
 -- Single-field model: the admin types the full name once and it is
 -- stored in BOTH `code` and `name`. The code is what users.department,
 -- elections.department and candidates.department reference.
--- Seeded with the school's actual degree programs.
-INSERT INTO departments (code, name, sort_order) VALUES
-('BS Information Technology', 'BS Information Technology', 1),
-('BS Nursing',                'BS Nursing',                2),
-('BS Teacher Education',      'BS Teacher Education',      3),
-('BS Criminology',            'BS Criminology',            4),
-('BS Liberal Arts',           'BS Liberal Arts',           5);
+-- Seeded with the six faculties and their twelve listed degree programs.
+INSERT INTO departments (id, code, name, sort_order) VALUES
+(1, 'Faculty of Business and Management Education', 'Faculty of Business and Management Education', 1),
+(2, 'Faculty of Criminology', 'Faculty of Criminology', 2),
+(3, 'Faculty of Information and Communication Technology', 'Faculty of Information and Communication Technology', 3),
+(4, 'Faculty of Nursing', 'Faculty of Nursing', 4),
+(5, 'Faculty of Teacher Education', 'Faculty of Teacher Education', 5),
+(6, 'Faculty of Liberal Arts', 'Faculty of Liberal Arts', 6);
+
+INSERT INTO programs (id, department_id, name, sort_order) VALUES
+(1, 1, 'BS Business Administration', 1),
+(2, 1, 'BS Accountancy', 2),
+(3, 1, 'BS Hospitality Management', 3),
+(4, 1, 'BS Tourism Management', 4),
+(5, 2, 'BS Criminology', 1),
+(6, 3, 'BS Computer Science', 1),
+(7, 3, 'BS Information Technology', 2),
+(8, 4, 'BS Nursing', 1),
+(9, 5, 'Bachelor of Secondary Education', 1),
+(10, 5, 'Bachelor of Elementary Education', 2),
+(11, 6, 'Bachelor of Arts in English Language', 1),
+(12, 6, 'Bachelor of Arts in Political Science', 2);
 
 -- `majors` is retired and intentionally left empty.
 
@@ -385,145 +441,32 @@ INSERT INTO year_levels (name, sort_order) VALUES
 ('3rd Year', 3),
 ('4th Year', 4);
 
--- ---- School years ------------------------------------------
--- Derived from today's date using the same June cutover as
--- currentSchoolYearStartYear() in includes/functions.php, so the
--- seed is always correct no matter when it is loaded. The current
--- school year is flagged active; the next one exists because
--- elections default to targeting it.
-SET @sy := YEAR(CURDATE()) - IF(MONTH(CURDATE()) < 6, 1, 0);
+-- ---- Current school year -----------------------------------
+-- Keep the fresh install minimal. The optional full local history is
+-- created separately by database/demo_seed.php --reset-demo.
+INSERT INTO school_years (id, label, start_year, is_active, sort_order, created_at) VALUES
+(1, '2026-2027', 2026, 1, 2026, '2026-06-01 00:00:00');
 
-INSERT INTO school_years (label, start_year, is_active, sort_order) VALUES
-(CONCAT(@sy - 3, '-', @sy - 2), @sy - 3, 0, @sy - 3),
-(CONCAT(@sy - 2, '-', @sy - 1), @sy - 2, 0, @sy - 2),
-(CONCAT(@sy - 1, '-', @sy    ), @sy - 1, 0, @sy - 1),
-(CONCAT(@sy,     '-', @sy + 1), @sy    , 1, @sy    ),
-(CONCAT(@sy + 1, '-', @sy + 2), @sy + 1, 0, @sy + 1);
+-- ---- Demo student --------------------------------------------
+-- Minimal fresh-install login: 987654321 / password123. The optional
+-- full local history is created by database/demo_seed.php --reset-demo.
+INSERT INTO users (
+    student_id, name, password, department, program_id, year_level, has_voted,
+    registration_status, academic_year, email, school_year_id, account_status
+) VALUES (
+    '987654321',
+    'Demo Account',
+    '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC',
+    'Faculty of Information and Communication Technology',
+    (SELECT id FROM programs WHERE name = 'BS Information Technology'),
+    '1st Year',
+    0,
+    'active',
+    '2026-2027',
+    'demo.account@acc.edu.ph',
+    (SELECT id FROM school_years WHERE start_year = 2026),
+    'normal'
+);
 
--- ---- Students -----------------------------------------------
--- All demo passwords are "password123". The first two accounts are
--- left "unregistered" so you can try the activation flow at
--- student/register.php with student IDs 20260001 / 20260002.
---
--- school_year_id and year_level are filled in by the backfill below
--- rather than hand-written, so the demo data can never drift out of
--- step with the year_levels table.
-INSERT INTO users (student_id, name, password, department, year_level, has_voted, registration_status, email) VALUES
-('20260001', 'Liza Bautista',   NULL, 'BS Information Technology', '1st Year', 0, 'unregistered', NULL),
-('20260002', 'Miguel Torres',   NULL, 'BS Nursing',                '1st Year', 0, 'unregistered', NULL),
-('987654321', 'Demo Account',   '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Information Technology', '2nd Year', 0, 'active', 'demo.account@acc.edu.ph'),
-('20230101', 'Maria Santos',    '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Information Technology', '3rd Year', 0, 'active', NULL),
-('20230102', 'Julian Reyes',    '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Information Technology', '4th Year', 0, 'active', NULL),
-('20230103', 'Anna Cruz',       '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Information Technology', '2nd Year', 0, 'active', NULL),
-('20230104', 'Carlo Mendoza',   '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Teacher Education',      '1st Year', 0, 'active', NULL),
-('20230105', 'Sophia Garcia',   '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Information Technology', '3rd Year', 0, 'active', NULL),
-('20230201', 'Rafael Lim',      '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Nursing',                '2nd Year', 0, 'active', NULL),
-('20230202', 'Bea Villanueva',  '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Nursing',                '3rd Year', 0, 'active', NULL),
-('20230203', 'Diego Ramos',     '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Teacher Education',      '1st Year', 0, 'active', NULL),
-('20230204', 'Karla Navarro',   '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Nursing',                '4th Year', 0, 'active', NULL),
-('20230301', 'Ella Domingo',    '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Liberal Arts',           '1st Year', 0, 'active', NULL),
-('20230302', 'Paolo Salazar',   '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Criminology',            '2nd Year', 0, 'active', NULL),
-('20230303', 'Rizza Fernandez', '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Teacher Education',      '3rd Year', 0, 'active', NULL),
-('20230304', 'Marco Aquino',    '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Criminology',            '4th Year', 0, 'active', NULL),
-('20230305', 'Trina Alvarado',  '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Liberal Arts',           '1st Year', 0, 'active', NULL),
-('20230401', 'Gabriel Ureta',   '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Nursing',     '2nd Year', 0, 'active', NULL),
-('20230402', 'Hannah Sibayan',  '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Nursing',     '3rd Year', 0, 'active', NULL),
-('20230403', 'Ivo Beltran',     '$2y$10$xWhLKxNXXmf.r.gJcS5JLOVMrLzipDcH2DV999/koNPFhFz2q2vNC', 'BS Criminology', '1st Year', 0, 'active', NULL);
-
--- Backfill each student's start year from their year level, using the
--- RANK of that level in year_levels (not the raw sort_order value, which
--- is not guaranteed to be 0-based). Same rule as computeYearLevel().
-UPDATE users u
-  JOIN (
-        SELECT name,
-               ROW_NUMBER() OVER (ORDER BY sort_order, name) AS pos
-          FROM year_levels
-       ) yl ON yl.name = u.year_level
-  JOIN school_years sy ON sy.start_year = @sy - (yl.pos - 1)
-   SET u.school_year_id = sy.id;
-
--- ############################################################
--- Elections use NOW()-relative dates so the demo stays valid:
---   Election 1 (SSG):   ongoing right now, ends in 4 days
---   Election 2 (DSG):   starts in 3 days (upcoming)
---   Election 3 (DSG):   ended 2 weeks ago (results visible)
--- All three target the UPCOMING school year, which is what
--- admin/api/elections.php now defaults to.
--- ############################################################
-
-INSERT INTO elections (name, type, department, status, start_date, end_date, results_visibility, parties_enabled, parties, target_school_year_id) VALUES
-('SSG General Elections 2026', 'SSG', NULL, 'ongoing',
- DATE_SUB(NOW(), INTERVAL 12 HOUR), DATE_ADD(NOW(), INTERVAL 4 DAY),
- 'always', 1, '["UNITY PARTY","PROGRESSIVE ALLIANCE"]',
- (SELECT id FROM school_years WHERE start_year = @sy + 1)),
-
-('FICT Department Student Council Election 2026', 'DSG',
- 'College of Information and Communications Technology', 'scheduled',
- DATE_ADD(NOW(), INTERVAL 3 DAY), DATE_ADD(NOW(), INTERVAL 6 DAY),
- 'after', 0, '[]',
- (SELECT id FROM school_years WHERE start_year = @sy + 1)),
-
-('CASED Student Council Election 2026', 'DSG',
- 'College of Arts, Sciences and Education', 'closed',
- DATE_SUB(NOW(), INTERVAL 16 DAY), DATE_SUB(NOW(), INTERVAL 14 DAY),
- 'always', 0, '[]',
- (SELECT id FROM school_years WHERE start_year = @sy + 1));
-
--- ---- Positions + candidates ---------------------------------
--- SSG election (election 1)
-INSERT INTO positions (title) VALUES ('President'),('Vice President'),('Secretary'),('Treasurer'),('Auditor');
-INSERT INTO election_positions (election_id, position_id, winner_count) VALUES
-(1, 1, 1),(1, 2, 1),(1, 3, 1),(1, 4, 1),(1, 5, 1);
-INSERT INTO candidates (position_id, name, course, candidate_year, platform, party, department) VALUES
-(1, 'Maria Santos',   'BS Computer Science',        '3rd Year', 'Transparent budget reports every quarter and open town halls each month.', 'UNITY PARTY',           'College of Information and Communications Technology'),
-(1, 'Julian Reyes',   'BS Information Technology',  '4th Year', 'A student-led innovation fund for club projects and research.',            'PROGRESSIVE ALLIANCE', 'College of Information and Communications Technology'),
-(1, 'Anna Cruz',      'AB English Language',        '4th Year', 'Stronger student welfare: study hubs, mental health desk, fair fees.',     'UNITY PARTY',           'College of Information and Communications Technology'),
-(2, 'Carlo Mendoza',  'BS Computer Science',        '1st Year', 'Digital suggestion box with published response times.',                    'PROGRESSIVE ALLIANCE', 'College of Information and Communications Technology'),
-(2, 'Sophia Garcia',  'BS Information Technology',  '3rd Year', 'Peer tutoring network covering all faculties.',                             'UNITY PARTY',           'College of Information and Communications Technology'),
-(3, 'Rafael Lim',     'BS Business Administration', '2nd Year', 'Clean, audited minutes released within 48 hours of every meeting.',        'UNITY PARTY',           'College of Business Management and Accountancy'),
-(3, 'Bea Villanueva', 'BS Accountancy',             '3rd Year', 'Paperless documentation and open records portal.',                         'PROGRESSIVE ALLIANCE', 'College of Business Management and Accountancy'),
-(4, 'Diego Ramos',    'BS Office Administration',   '1st Year', 'Itemized monthly financial summaries posted on every bulletin.',           'PROGRESSIVE ALLIANCE', 'College of Business Management and Accountancy'),
-(4, 'Karla Navarro',  'BS Business Administration', '4th Year', 'Zero-hidden-fees policy and student-funded scholarship top-ups.',          'UNITY PARTY',           'College of Business Management and Accountancy'),
-(5, 'Gabriel Ureta',  'BS Nursing',                 '2nd Year', 'Independent audit committee with rotating student members.',               'UNITY PARTY',           'College of Nursing'),
-(5, 'Hannah Sibayan', 'BS Nursing',                 '3rd Year', 'Publish event budgets before approval, not after.',                        'PROGRESSIVE ALLIANCE', 'College of Nursing');
-
--- FICT DSG election (election 2)
-INSERT INTO positions (title) VALUES ('Governor'),('Vice Governor');
-INSERT INTO election_positions (election_id, position_id, winner_count) VALUES
-(2, 6, 1),(2, 7, 1);
-INSERT INTO candidates (position_id, name, course, candidate_year, platform, party, department) VALUES
-(6, 'Marco Aquino',   'BS Information Technology', '4th Year', 'Hackathon lab hours extended to weekends and evenings.', 'No Party / Independent', 'College of Information and Communications Technology'),
-(6, 'Ivo Beltran',    'BS Computer Science',       '3rd Year', 'Free certification review sessions every semester.',     'No Party / Independent', 'College of Information and Communications Technology'),
-(7, 'Rizza Fernandez','BS Information Systems',    '2nd Year', 'Peer mentoring: every freshman paired with a senior.',   'No Party / Independent', 'College of Information and Communications Technology');
-
--- CASED DSG election (election 3, ended — tallies below)
-INSERT INTO positions (title) VALUES ('Governor'),('Vice Governor'),('Secretary');
-INSERT INTO election_positions (election_id, position_id, winner_count) VALUES
-(3, 8, 1),(3, 9, 1),(3, 10, 1);
-INSERT INTO candidates (position_id, name, course, candidate_year, platform, party, department) VALUES
-(8,  'Paolo Salazar',  'Bachelor of Secondary Education',   '2nd Year', 'Reading remediation program for partner schools.', 'No Party / Independent', 'College of Arts, Sciences and Education'),
-(8,  'Trina Alvarado', 'Bachelor of Elementary Education',  '1st Year', 'Annual inter-school teaching showcase.',           'No Party / Independent', 'College of Arts, Sciences and Education'),
-(9,  'Ella Domingo',   'Bachelor of Elementary Education',  '1st Year', 'Storybook donation drives every quarter.',         'No Party / Independent', 'College of Arts, Sciences and Education'),
-(9,  'Liza Bautista',  'AB English Language',                '3rd Year', 'Debate and public-speaking circuit for CASED.',    'No Party / Independent', 'College of Arts, Sciences and Education'),
-(10, 'Marco Aquino',   'Bachelor of Secondary Education',   '4th Year', 'Digital attendance and minutes for all councils.', 'No Party / Independent', 'College of Arts, Sciences and Education');
-
--- ---- Votes for the ENDED CASED election ----------------------
--- All 5 active CASED students "voted"; their tallies show up on the
--- public results page immediately. They're done voting in that
--- election either way since it's closed.
--- Candidate ids here: Governor = 15 (Paolo) / 16 (Trina),
--- Vice Governor = 17 (Ella) / 18 (Liza), Secretary = 19 (Marco).
-INSERT INTO votes (user_id, candidate_id, position_id) VALUES
-(13, 15, 8),(13, 17, 9),(13, 19, 10),
-(14, 16, 8),(14, 18, 9),(14, 19, 10),
-(15, 15, 8),(15, 17, 9),(15, 19, 10),
-(16, 16, 8),(16, 18, 9),(16, 19, 10),
-(17, 15, 8),(17, 17, 9),(17, 19, 10);
-
-UPDATE users SET has_voted = 1 WHERE id IN (13,14,15,16,17);
-
--- ---- Activity log seed ---------------------------------------
-INSERT INTO activity_logs (admin_username, action, created_at) VALUES
-('admin', 'Created election "SSG General Elections 2026"', DATE_SUB(NOW(), INTERVAL 5 DAY)),
-('admin', 'Created election "FICT Department Student Council Election 2026"', DATE_SUB(NOW(), INTERVAL 4 DAY)),
-('admin', 'Created election "CASED Student Council Election 2026"', DATE_SUB(NOW(), INTERVAL 18 DAY));
+-- No sample elections are seeded on a fresh install. Run
+-- database/demo_seed.php --reset-demo for the optional full local history.

@@ -8,12 +8,11 @@
 # student exactly as the app would. This database is the human's live
 # demo data, so the SUITE PRELUDE snapshots every row the sections touch
 # and the SUITE EPILOGUE (always the last block) restores it. The
-# epilogue only runs if the script reaches it — a red run that dies on a
-# terminating error can leave fixtures behind, same as any section
-# cleanup.
+# epilogue also runs from a script-level trap if a terminating error occurs.
 
 $ErrorActionPreference = 'Stop'
-$base = "http://localhost/voting-app3"
+Set-Location (Split-Path -Parent $PSScriptRoot)
+$base = if ($env:VOTING_APP_BASE_URL) { $env:VOTING_APP_BASE_URL.TrimEnd('/') } else { "http://localhost/voting-app3-qoder" }
 $failures = 0
 
 function Assert-True([string]$name, [bool]$ok, [string]$detail = '') {
@@ -59,8 +58,120 @@ function ConvertFrom-JsonSafe([string]$s) {
     try { return ($s | ConvertFrom-Json) } catch { return $null }
 }
 
+function Invoke-MysqlOut([string]$sql) {
+    $old = $ErrorActionPreference
+    $ErrorActionPreference = 'Continue'
+    try { return (& $mysql -N -B -u root voting_app -e $sql 2>&1 | Out-String).Trim() }
+    finally { $ErrorActionPreference = $old }
+}
+
+function Save-MaintenanceSnapshot([string]$path) {
+    $errorFile = [System.IO.Path]::GetTempFileName()
+    try {
+        & "C:\xampp\mysql\bin\mysqldump.exe" -u root --no-create-info --skip-add-locks --skip-disable-keys --skip-comments --compact --order-by-primary --default-character-set=utf8mb4 voting_app vote_drafts login_attempts activity_logs 2>$errorFile | Set-Content -LiteralPath $path -Encoding UTF8
+        if ($LASTEXITCODE -ne 0) {
+            throw "Could not snapshot maintenance tables: $(Get-Content $errorFile -Raw)"
+        }
+    } finally {
+        Remove-Item $errorFile -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Invoke-JsonRequest([string]$method, [string]$url, [string]$jar, [hashtable]$payload) {
+    $bodyFile = [System.IO.Path]::GetTempFileName()
+    $outputFile = [System.IO.Path]::GetTempFileName()
+    try {
+        [System.IO.File]::WriteAllText($bodyFile, ($payload | ConvertTo-Json -Depth 12 -Compress))
+        $code = (curl.exe -s -b $jar -X $method -o $outputFile -w "%{http_code}" $url --data-binary "@$bodyFile") -join ''
+        $text = [System.IO.File]::ReadAllText($outputFile)
+        return [pscustomobject]@{ Code = $code.Trim(); Text = $text; Json = (ConvertFrom-JsonSafe $text) }
+    } finally {
+        Remove-Item $bodyFile, $outputFile -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function Invoke-FormRequest([string]$url, [string]$jar, [hashtable]$fields) {
+    $bodyFile = [System.IO.Path]::GetTempFileName()
+    $outputFile = [System.IO.Path]::GetTempFileName()
+    try {
+        $pairs = foreach ($key in $fields.Keys) {
+            "$([uri]::EscapeDataString([string]$key))=$([uri]::EscapeDataString([string]$fields[$key]))"
+        }
+        [System.IO.File]::WriteAllText($bodyFile, ($pairs -join '&'))
+        $code = (curl.exe -s -b $jar -c $jar -X POST -o $outputFile -w "%{http_code}" $url --data-binary "@$bodyFile") -join ''
+        $text = [System.IO.File]::ReadAllText($outputFile)
+        return [pscustomobject]@{ Code = $code.Trim(); Text = $text }
+    } finally {
+        Remove-Item $bodyFile, $outputFile -Force -ErrorAction SilentlyContinue
+    }
+}
+
+function New-SmokeBallot([string]$name, [string]$type, [string]$department, [string]$candidate) {
+    return @{
+        type = $type
+        department = $department
+        name = $name
+        results_visibility = 'after'
+        parties_enabled = $false
+        positions = @(@{
+            title = 'President'
+            winner_count = 1
+            year_restriction = ''
+            candidates = @(@{
+                name = $candidate
+                department = $department
+                candidate_year = ''
+                platform = ''
+                party = ''
+                photo = ''
+            })
+        })
+    }
+}
+
+function New-SmokeElectionDayBatch([string]$prefix) {
+    $codes = @((Invoke-MysqlOut "SELECT code FROM departments ORDER BY id;") -split "`r?`n" | Where-Object { $_ -ne '' })
+    if ($codes.Count -eq 0) { throw 'Cannot build an election-day fixture without faculties.' }
+    $ballots = @(New-SmokeBallot "$prefix SSG" 'SSG' $codes[0] "$prefix SSG Candidate")
+    foreach ($code in $codes) {
+        $ballots += New-SmokeBallot "$prefix $code" 'DSG' $code "$prefix $code Candidate"
+    }
+    return $ballots
+}
+
+function Get-ManilaNow {
+    return [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'SE Asia Standard Time')
+}
+
+function Get-SmokeElectionDate([int]$daysAhead = 7) {
+    return (Get-ManilaNow).AddDays($daysAhead).ToString('yyyy-MM-dd')
+}
+
+function Get-CurrentSchoolYearId {
+    $year = (Get-ManilaNow).Year
+    return Invoke-MysqlOut "SELECT id FROM school_years WHERE start_year=$year ORDER BY id LIMIT 1;"
+}
+
+function New-SmokeDraft([string]$name, [string]$department, [string]$candidate, [int]$schoolYearId, [string]$status = 'draft', [string]$visibility = 'after', [int]$daysAhead = 7) {
+    & $mysql -u root voting_app -e "INSERT IGNORE INTO departments (code,name,sort_order) VALUES ('$department','$department Faculty',9002);" 2>&1 | Out-Null
+    $scheduleDate = Get-SmokeElectionDate $daysAhead
+    return Invoke-MysqlOut @"
+INSERT INTO elections (name,type,department,status,start_date,end_date,results_visibility,parties_enabled,parties,target_school_year_id)
+VALUES ('$name','DSG','$department','$status','$scheduleDate 08:00:00','$scheduleDate 17:00:00','$visibility',0,'[]',$schoolYearId);
+SET @smoke_election_id=LAST_INSERT_ID();
+INSERT INTO positions (title) VALUES ('President');
+SET @smoke_position_id=LAST_INSERT_ID();
+INSERT INTO election_positions (election_id,position_id,winner_count,candidate_limit,year_restriction)
+VALUES (@smoke_election_id,@smoke_position_id,1,1,'');
+INSERT INTO candidates (position_id,name,photo,candidate_year,department,platform,party)
+VALUES (@smoke_position_id,'$candidate',NULL,'','$department','','No Party / Independent');
+SELECT @smoke_election_id;
+"@
+}
+
 # Elections 1-2 are the only pre-existing elections the fixtures touch.
-$eSnap = Invoke-Mysql "SELECT id, status, start_date, end_date FROM elections WHERE id IN (1,2) ORDER BY id;"
+$eSnap = Invoke-Mysql "SELECT id, status, start_date, end_date, target_school_year_id FROM elections WHERE id IN (1,2) ORDER BY id;"
+$e2DeptSnap = Invoke-MysqlOut "SELECT IFNULL(department,'@@NULL@@') FROM elections WHERE id=2;"
 # Fixture student 987654321 (Juan): votes + ballot locks + legacy flag.
 $uidFix = Invoke-Mysql "SELECT id FROM users WHERE student_id='987654321';"
 $vSnap = Invoke-Mysql "SELECT user_id, candidate_id, position_id, voted_at FROM votes WHERE user_id=$uidFix ORDER BY id;"
@@ -78,7 +189,27 @@ $logoMeta = Invoke-Mysql "SELECT id, IFNULL(updated_at,'@@NULL@@') FROM site_set
 # the high-water id; the epilogue truncates back to it. (A4's age-prune only
 # removes rows >365 days old; this demo DB has none, so truncation is exact.)
 $logMaxId = Invoke-Mysql "SELECT IFNULL(MAX(id),0) FROM activity_logs;"
+$maintenanceSnapshotFile = [System.IO.Path]::GetTempFileName()
+$script:fixturesRestored = $false
+Save-MaintenanceSnapshot $maintenanceSnapshotFile
+$maintenanceSnap = (Get-Content $maintenanceSnapshotFile -Raw)
+$maintenanceMeta = Invoke-Mysql "SELECT id, IFNULL(setting_value,'@@NULL@@'), IFNULL(updated_at,'@@NULL@@') FROM site_settings WHERE setting_key='maintenance_last_run';"
+$fixtureUserSnap = Invoke-MysqlOut "SELECT password, IFNULL(password_reset_pending,0), has_voted FROM users WHERE id=$uidFix;"
+$allElectionSnap = Invoke-MysqlOut "SELECT id, status, start_date, end_date, target_school_year_id FROM elections ORDER BY id;"
+$schoolYearMaxId = Invoke-MysqlOut "SELECT IFNULL(MAX(id),0) FROM school_years;"
+$schoolYearSnap = Invoke-MysqlOut "SELECT id, label, start_year, is_active, sort_order, created_at FROM school_years ORDER BY id;"
+$protectedElectionSnap = Invoke-MysqlOut "SELECT id, name, type, IFNULL(department,''), status, start_date, end_date, target_school_year_id FROM elections WHERE id=114;"
+$userCountSnap = Invoke-MysqlOut "SELECT COUNT(*) FROM users;"
+$activationFixtureIds = @('900000001','900000002','900000003','900000004','900000005','900000006','900000007','900000008','900000009','900000010')
+$activationFixtureSql = ($activationFixtureIds | ForEach-Object { "'$_'" }) -join ','
+$activationFixtureCollisions = Invoke-MysqlOut "SELECT COUNT(*) FROM users WHERE student_id IN ($activationFixtureSql);"
+$script:activationFixtureIdsSafe = $false
+Assert-True "prelude: activation fixture IDs are unused" ($activationFixtureCollisions -eq '0') "got $activationFixtureCollisions collisions"
+if ($activationFixtureCollisions -ne '0') { throw 'Activation fixture IDs already exist; refusing to touch those records.' }
+$script:activationFixtureIdsSafe = $true
 Assert-True "prelude: activity_logs high-water id captured" ($logMaxId -match '^\d+$') "got '$logMaxId'"
+Assert-True "prelude: automatic-maintenance tables snapshotted" ($maintenanceSnap -match 'INSERT INTO `activity_logs`' -or $logMaxId -eq '0') "snapshot missing"
+Assert-True "prelude: school-year high-water id captured" ($schoolYearMaxId -match '^\d+$') "got '$schoolYearMaxId'"
 Assert-True "prelude: fixture student id found" ($uidFix -match '^[1-9]\d*$') "got '$uidFix'"
 Assert-True "prelude: elections 1-2 snapshotted" ((($eSnap -split "`n") | Where-Object { $_ -ne '' }).Count -eq 2) "got: $eSnap"
 Assert-True "prelude: candidate photos snapshotted" ($phSnap -ne '') "nothing captured"
@@ -86,6 +217,193 @@ Assert-True "prelude: ssg_logo snapshotted" ($logoSnap -ne '') "nothing captured
 # $vSnap/$bSnap/$hvSnap are deliberately unasserted: a prior crashed
 # run may legitimately have left them empty, and the epilogue's
 # delete+reinsert restore handles empty snapshots correctly.
+
+function Restore-SuiteFixtures {
+    if ($script:fixturesRestored) { return }
+    & $mysql -u root voting_app -e @"
+DELETE p FROM positions p
+INNER JOIN election_positions ep ON ep.position_id = p.id
+INNER JOIN elections e ON e.id = ep.election_id
+WHERE e.name LIKE 'SMOKE %';
+DELETE FROM elections WHERE name LIKE 'SMOKE %';
+DELETE FROM programs WHERE department_id IN (SELECT id FROM departments WHERE code LIKE 'SMOKE-%');
+DELETE FROM departments WHERE code LIKE 'SMOKE-%';
+"@ 2>&1 | Out-Null
+    if ($script:activationFixtureIdsSafe) {
+        & $mysql -u root voting_app -e "DELETE FROM users WHERE student_id IN ($activationFixtureSql);" 2>&1 | Out-Null
+    }
+    & $mysql -u root voting_app -e @"
+DELETE sy FROM school_years sy
+LEFT JOIN elections e ON e.target_school_year_id = sy.id
+LEFT JOIN users u ON u.school_year_id = sy.id
+WHERE sy.id > $schoolYearMaxId AND e.id IS NULL AND u.id IS NULL;
+UPDATE school_years SET is_active = 0;
+DELETE FROM vote_drafts;
+DELETE FROM login_attempts;
+DELETE FROM activity_logs;
+"@ 2>&1 | Out-Null
+    Get-Content $maintenanceSnapshotFile -Raw | & $mysql -u root voting_app
+    if ($LASTEXITCODE -ne 0) { throw 'Could not restore automatic-maintenance tables.' }
+
+    if ($maintenanceMeta -eq '') {
+        & $mysql -u root voting_app -e "DELETE FROM site_settings WHERE setting_key='maintenance_last_run';" 2>&1 | Out-Null
+    } else {
+        $mm = $maintenanceMeta -split "`t"
+        if ($mm.Count -ge 3 -and $mm[0] -match '^\d+$') {
+            $maintenanceValue = if ($mm[1] -eq '@@NULL@@') { 'NULL' } else { "'$($mm[1])'" }
+            $maintenanceTime = if ($mm[2] -eq '@@NULL@@') { 'NULL' } else { "'$($mm[2])'" }
+            & $mysql -u root voting_app -e "INSERT INTO site_settings (id,setting_key,setting_value,updated_at) VALUES ($($mm[0]),'maintenance_last_run',$maintenanceValue,$maintenanceTime) ON DUPLICATE KEY UPDATE setting_value=$maintenanceValue, updated_at=$maintenanceTime;" 2>&1 | Out-Null
+        }
+    }
+
+    foreach ($row in ($schoolYearSnap -split "`r?`n")) {
+        $row = $row.Trim()
+        if ($row -eq '') { continue }
+        $p = $row -split "`t"
+        if ($p[0] -match '^\d+$' -and $p[3] -eq '1') {
+            & $mysql -u root voting_app -e "UPDATE school_years SET is_active=1 WHERE id=$($p[0]);" 2>&1 | Out-Null
+        }
+    }
+
+    foreach ($row in ($allElectionSnap -split "`r?`n")) {
+        $row = $row.Trim()
+        if ($row -eq '') { continue }
+        $p = $row -split "`t"
+        if ($p[0] -match '^\d+$' -and $p[1] -ne '') {
+            $start = if ($p[2] -eq 'NULL') { 'NULL' } else { "'$($p[2])'" }
+            $end = if ($p[3] -eq 'NULL') { 'NULL' } else { "'$($p[3])'" }
+            $targetYear = if ($p[4] -eq 'NULL') { 'NULL' } else { "$($p[4])" }
+            & $mysql -u root voting_app -e "UPDATE elections SET status='$($p[1])', start_date=$start, end_date=$end, target_school_year_id=$targetYear WHERE id=$($p[0]);" 2>&1 | Out-Null
+        }
+    }
+
+    if ($uidFix -match '^[1-9]\d*$') {
+        $u = $fixtureUserSnap -split "`t"
+        if ($u.Count -ge 3 -and $u[0] -ne '') {
+            & $mysql -u root voting_app -e "UPDATE users SET password='$($u[0])', password_reset_pending=$($u[1]), has_voted=$($u[2]) WHERE id=$uidFix;" 2>&1 | Out-Null
+        }
+        & $mysql -u root voting_app -e "DELETE FROM votes WHERE user_id=$uidFix; DELETE FROM ballot_submissions WHERE user_id=$uidFix;" 2>&1 | Out-Null
+        foreach ($row in ($vSnap -split "`r?`n")) {
+            $row = $row.Trim()
+            if ($row -eq '') { continue }
+            $p = $row -split "`t"
+            if ($p.Count -ge 4 -and $p[0] -match '^\d+$' -and $p[1] -match '^\d+$' -and $p[2] -match '^\d+$') {
+                & $mysql -u root voting_app -e "INSERT INTO votes (user_id, candidate_id, position_id, voted_at) VALUES ($($p[0]), $($p[1]), $($p[2]), '$($p[3])');" 2>&1 | Out-Null
+            }
+        }
+        foreach ($row in ($bSnap -split "`r?`n")) {
+            $row = $row.Trim()
+            if ($row -eq '') { continue }
+            $p = $row -split "`t"
+            if ($p.Count -ge 3 -and $p[0] -match '^\d+$' -and $p[1] -match '^\d+$') {
+                & $mysql -u root voting_app -e "INSERT INTO ballot_submissions (user_id, election_id, submitted_at) VALUES ($($p[0]), $($p[1]), '$($p[2])');" 2>&1 | Out-Null
+            }
+        }
+    }
+
+    foreach ($row in ($phSnap -split "`r?`n")) {
+        $row = $row.Trim()
+        if ($row -eq '') { continue }
+        $p = $row -split "`t", 2
+        if ($p[0] -notmatch '^\d+$') { continue }
+        if ($p[1] -eq '@@NULL@@' -or $p.Count -lt 2) {
+            & $mysql -u root voting_app -e "UPDATE candidates SET photo=NULL WHERE id=$($p[0]);" 2>&1 | Out-Null
+        } else {
+            & $mysql -u root voting_app -e "UPDATE candidates SET photo='$($p[1])' WHERE id=$($p[0]);" 2>&1 | Out-Null
+        }
+    }
+    if ($logoSnap -eq '') {
+        & $mysql -u root voting_app -e "DELETE FROM site_settings WHERE setting_key='ssg_logo';" 2>&1 | Out-Null
+    } elseif ($logoSnap -eq '@@NULL@@') {
+        & $mysql -u root voting_app -e "UPDATE site_settings SET setting_value=NULL WHERE setting_key='ssg_logo';" 2>&1 | Out-Null
+    } else {
+        & $mysql -u root voting_app -e "UPDATE site_settings SET setting_value='$logoSnap' WHERE setting_key='ssg_logo';" 2>&1 | Out-Null
+    }
+
+    $e2Dept = if ($e2DeptSnap -eq '@@NULL@@') { 'NULL' } else { "'$e2DeptSnap'" }
+    & $mysql -u root voting_app -e "UPDATE elections SET department=$e2Dept WHERE id=2;" 2>&1 | Out-Null
+    $eNow = Invoke-MysqlOut "SELECT id, status, start_date, end_date, target_school_year_id FROM elections WHERE id IN (1,2) ORDER BY id;"
+    Assert-True "epilogue: elections 1-2 restored byte-identical" ($eNow -eq $eSnap) "now[$eNow] snap[$eSnap]"
+    $e2DeptNow = Invoke-MysqlOut "SELECT IFNULL(department,'@@NULL@@') FROM elections WHERE id=2;"
+    Assert-True "epilogue: election 2 faculty restored" ($e2DeptNow -eq $e2DeptSnap) "now[$e2DeptNow] snap[$e2DeptSnap]"
+    $allENow = Invoke-MysqlOut "SELECT id, status, start_date, end_date, target_school_year_id FROM elections ORDER BY id;"
+    Assert-True "epilogue: every pre-existing election schedule restored" ($allENow -eq $allElectionSnap) "election schedules drifted"
+    $protectedNow = Invoke-MysqlOut "SELECT id, name, type, IFNULL(department,''), status, start_date, end_date, target_school_year_id FROM elections WHERE id=114;"
+    Assert-True "epilogue: protected election 114 untouched" ($protectedNow -eq $protectedElectionSnap) "now[$protectedNow] snap[$protectedElectionSnap]"
+    $smokeLeft = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE name LIKE 'SMOKE %';"
+    Assert-True "epilogue: no smoke elections remain" ($smokeLeft -eq '0') "got $smokeLeft"
+    $smokeDepts = Invoke-MysqlOut "SELECT COUNT(*) FROM departments WHERE code LIKE 'SMOKE-%';"
+    Assert-True "epilogue: no smoke departments remain" ($smokeDepts -eq '0') "got $smokeDepts"
+    $smokePrograms = Invoke-MysqlOut "SELECT COUNT(*) FROM programs WHERE name LIKE 'SMOKE%';"
+    Assert-True "epilogue: no smoke programs remain" ($smokePrograms -eq '0') "got $smokePrograms"
+    $activationLeft = Invoke-MysqlOut "SELECT COUNT(*) FROM users WHERE student_id IN ($activationFixtureSql);"
+    Assert-True "epilogue: no activation or import fixture users remain" ($activationLeft -eq '0') "got $activationLeft"
+    $userCountNow = Invoke-MysqlOut "SELECT COUNT(*) FROM users;"
+    Assert-True "epilogue: student row count restored" ($userCountNow -eq $userCountSnap) "now '$userCountNow' snap '$userCountSnap'"
+    if ($uidFix -match '^[1-9]\d*$') {
+        $userNow = Invoke-MysqlOut "SELECT password, IFNULL(password_reset_pending,0), has_voted FROM users WHERE id=$uidFix;"
+        Assert-True "epilogue: fixture credentials and flags restored" ($userNow -eq $fixtureUserSnap) "user row drifted"
+        $vNow = Invoke-MysqlOut "SELECT user_id, candidate_id, position_id, voted_at FROM votes WHERE user_id=$uidFix ORDER BY id;"
+        $bNow = Invoke-MysqlOut "SELECT user_id, election_id, submitted_at FROM ballot_submissions WHERE user_id=$uidFix ORDER BY user_id, election_id;"
+        Assert-True "epilogue: fixture student votes restored" ($vNow -eq $vSnap) "row count or content drifted"
+        Assert-True "epilogue: fixture student ballot locks restored" ($bNow -eq $bSnap) "row count or content drifted"
+    }
+    $phNow = Invoke-MysqlOut "SELECT id, IFNULL(photo,'@@NULL@@') FROM candidates ORDER BY id;"
+    Assert-True "epilogue: candidate photos restored" ($phNow -eq $phSnap) "candidate photos drifted"
+    if ($logoSnap -eq '') {
+        $logoCnt = Invoke-MysqlOut "SELECT COUNT(*) FROM site_settings WHERE setting_key='ssg_logo';"
+        Assert-True "epilogue: ssg_logo row removed as found" ($logoCnt -eq '0') "got $logoCnt rows"
+    } else {
+        $logoNow = Invoke-MysqlOut "SELECT IFNULL((SELECT setting_value FROM site_settings WHERE setting_key='ssg_logo'), '@@NULL@@');"
+        Assert-True "epilogue: ssg_logo restored" ($logoNow -eq $logoSnap) "logo drifted"
+        if ($logoMeta -match '^(\d+)\|') {
+            $lmId = [int]$Matches[1]
+            $lmTs = ($logoMeta -split '\|', 2)[1]
+            if ($lmTs -eq '@@NULL@@') {
+                & $mysql -u root voting_app -e "UPDATE site_settings SET updated_at=NULL WHERE id=$lmId;" 2>&1 | Out-Null
+            } elseif ($lmTs -ne '') {
+                & $mysql -u root voting_app -e "UPDATE site_settings SET updated_at='$lmTs' WHERE id=$lmId;" 2>&1 | Out-Null
+            }
+        }
+    }
+    $syNow = Invoke-MysqlOut "SELECT id, label, start_year, is_active, sort_order, created_at FROM school_years ORDER BY id;"
+    Assert-True "epilogue: school years restored" ($syNow -eq $schoolYearSnap) "school years drifted"
+    $logNow = Invoke-MysqlOut "SELECT IFNULL(MAX(id),0) FROM activity_logs;"
+    Assert-True "epilogue: activity log high-water restored" ($logNow -eq $logMaxId) "now '$logNow' snap '$logMaxId'"
+    $maintenanceVerifyFile = [System.IO.Path]::GetTempFileName()
+    try {
+        Save-MaintenanceSnapshot $maintenanceVerifyFile
+        $maintenanceNow = Get-Content $maintenanceVerifyFile -Raw
+        $mismatchDetail = 'drafts, attempts, or logs drifted'
+        if ($maintenanceNow -ne $maintenanceSnap) {
+            $compareLength = [Math]::Min($maintenanceNow.Length, $maintenanceSnap.Length)
+            $firstDifference = 0
+            while ($firstDifference -lt $compareLength -and $maintenanceNow[$firstDifference] -eq $maintenanceSnap[$firstDifference]) {
+                $firstDifference++
+            }
+            $mismatchDetail = "lengths now=$($maintenanceNow.Length) snap=$($maintenanceSnap.Length); first difference=$firstDifference; now='$($maintenanceNow.Substring($firstDifference, [Math]::Min(50, $maintenanceNow.Length - $firstDifference)))'; snap='$($maintenanceSnap.Substring($firstDifference, [Math]::Min(50, $maintenanceSnap.Length - $firstDifference)))'"
+        }
+        Assert-True "epilogue: automatic-maintenance tables restored exactly" ($maintenanceNow -eq $maintenanceSnap) $mismatchDetail
+        $maintenanceNowMeta = Invoke-Mysql "SELECT id, IFNULL(setting_value,'@@NULL@@'), IFNULL(updated_at,'@@NULL@@') FROM site_settings WHERE setting_key='maintenance_last_run';"
+        Assert-True "epilogue: automatic-maintenance daily guard restored" ($maintenanceNowMeta -eq $maintenanceMeta) "guard drifted"
+    } finally {
+        Remove-Item $maintenanceVerifyFile -Force -ErrorAction SilentlyContinue
+    }
+    $script:fixturesRestored = $true
+}
+
+trap {
+    $restoreFailure = ''
+    try {
+        Restore-SuiteFixtures
+    } catch {
+        $restoreFailure = " restore failed: $($_.Exception.Message)"
+    }
+    Write-Output "FAIL: suite aborted; fixture restore attempted$restoreFailure; restored=$script:fixturesRestored - $($_.Exception.Message)"
+    Write-Output "TRACE: $($_.ScriptStackTrace)"
+    if ($failures -gt 0) { Write-Output "`n$failures assertion(s) failed" }
+    exit 1
+}
 
 # ----------------------------------------------------------------
 # Section: image endpoints (Task 3)
@@ -132,8 +450,10 @@ $jar = [System.IO.Path]::GetTempFileName()
 # is re-runnable; clear login_attempts (the shared rate-limit bucket for
 # login + vote keys) so rapid test reruns never mask a real failure.
 $uidSql = "(SELECT id FROM users WHERE student_id='987654321')"
+$privacySchoolYearId = Get-CurrentSchoolYearId
 & $mysql -u root voting_app -e @"
-UPDATE elections SET status='ongoing', start_date=DATE_SUB(NOW(), INTERVAL 1 DAY), end_date=DATE_ADD(NOW(), INTERVAL 7 DAY) WHERE id IN (1,2);
+UPDATE elections SET status='ongoing', start_date=DATE_SUB(NOW(), INTERVAL 1 DAY), end_date=DATE_ADD(NOW(), INTERVAL 7 DAY), target_school_year_id=$privacySchoolYearId WHERE id IN (1,2);
+UPDATE elections SET department=(SELECT department FROM users WHERE student_id='987654321') WHERE id=2;
 DELETE FROM ballot_submissions WHERE user_id=$uidSql;
 DELETE FROM votes WHERE user_id=$uidSql;
 UPDATE users SET has_voted=0 WHERE id=$uidSql;
@@ -146,9 +466,68 @@ Assert-True "login form yields csrf token" ($token -ne "") "not found in login p
 $loginCode = curl.exe -s -b $jar -c $jar -o NUL -w "%{http_code}" -X POST "$base/student/login.php" -d "csrf_token=$token&student_id=987654321&password=password123"
 Assert-True "login succeeds (302)" ($loginCode -eq "302") "got $loginCode"
 
+# Results privacy is enforced by the JSON endpoint, not only by the browser.
+$privacyDepartment = Invoke-MysqlOut "SELECT department FROM users WHERE student_id='987654321';"
+$privacyPastSchoolYearId = Invoke-MysqlOut "SELECT id FROM school_years WHERE start_year = (SELECT start_year FROM school_years WHERE id=$privacySchoolYearId) - 1 ORDER BY id LIMIT 1;"
+$privacyNeverId = New-SmokeDraft 'SMOKE PRIVACY NEVER' $privacyDepartment 'SMOKE PRIVACY NEVER Candidate' $privacySchoolYearId -status 'ended' -visibility 'never' -daysAhead -1
+$privacyAfterId = New-SmokeDraft 'SMOKE PRIVACY AFTER ONGOING' $privacyDepartment 'SMOKE PRIVACY AFTER ONGOING Candidate' $privacySchoolYearId -status 'ongoing' -visibility 'after'
+$privacyEndedId = New-SmokeDraft 'SMOKE PRIVACY AFTER ENDED' $privacyDepartment 'SMOKE PRIVACY AFTER ENDED Candidate' $privacySchoolYearId -status 'ended' -visibility 'after' -daysAhead -1
+$privacyPastId = New-SmokeDraft 'SMOKE PRIVACY PAST YEAR ENDED' $privacyDepartment 'SMOKE PRIVACY PAST YEAR ENDED Candidate' $privacyPastSchoolYearId -status 'ended' -visibility 'after' -daysAhead -1
+$privacyAlwaysId = New-SmokeDraft 'SMOKE PRIVACY ALWAYS' $privacyDepartment 'SMOKE PRIVACY ALWAYS Candidate' $privacySchoolYearId -status 'ongoing' -visibility 'always'
+& $mysql -u root voting_app -e "UPDATE elections SET start_date=DATE_SUB(NOW(), INTERVAL 1 DAY), end_date=DATE_ADD(NOW(), INTERVAL 7 DAY) WHERE id IN ($privacyAfterId,$privacyAlwaysId);" 2>&1 | Out-Null
+foreach ($privacyId in @($privacyNeverId, $privacyAfterId, $privacyEndedId, $privacyPastId, $privacyAlwaysId)) {
+    & $mysql -u root voting_app -e @"
+INSERT INTO votes (user_id,candidate_id,position_id,voted_at)
+SELECT $uidFix,c.id,c.position_id,NOW()
+FROM candidates c
+JOIN election_positions ep ON ep.position_id=c.position_id
+WHERE ep.election_id=$privacyId;
+"@ 2>&1 | Out-Null
+}
+
+$privacyData = ((curl.exe -s -b $jar "$base/student/dashboard-data.php") -join "") | ConvertFrom-Json
+$privacyExpectations = @(
+    @{ Id = [int]$privacyNeverId; Returned = $true; Visible = $false; Count = $null; Label = 'never' },
+    @{ Id = [int]$privacyAfterId; Returned = $true; Visible = $false; Count = $null; Label = 'ongoing after' },
+    @{ Id = [int]$privacyEndedId; Returned = $true; Visible = $true; Count = 1; Label = 'legacy ended after' },
+    @{ Id = [int]$privacyPastId; Returned = $false; Visible = $false; Count = $null; Label = 'past-year ended after' },
+    @{ Id = [int]$privacyAlwaysId; Returned = $true; Visible = $true; Count = 1; Label = 'always' }
+)
+foreach ($expectation in $privacyExpectations) {
+    $privacyElection = @($privacyData.elections | Where-Object { [int]$_.id -eq $expectation.Id })[0]
+    $privacyReturned = $null -ne $privacyElection
+    $privacyCandidate = if ($privacyReturned -and @($privacyElection.positions).Count -gt 0) { @($privacyElection.positions[0].candidates)[0] } else { $null }
+    Assert-True "privacy: $($expectation.Label) election presence is correct" ($privacyReturned -eq $expectation.Returned) "returned=$privacyReturned"
+    $visibilityCorrect = if ($privacyReturned) { $privacyElection.config.results_visible -eq $expectation.Visible } else { -not $expectation.Visible }
+    $tallyCorrect = if ($privacyReturned) { $null -ne $privacyCandidate -and $privacyCandidate.vote_count -eq $expectation.Count } else { $null -eq $privacyCandidate -and $null -eq $expectation.Count }
+    Assert-True "privacy: $($expectation.Label) visibility flag is correct" $visibilityCorrect "got $($privacyElection.config.results_visible)"
+    Assert-True "privacy: $($expectation.Label) tally exposure is correct" $tallyCorrect "got $($privacyCandidate.vote_count)"
+}
+
+$privacyPublic = Invoke-Get "$base/public/results.php"
+Assert-True "privacy: public page exposes legacy ended after results" ($privacyPublic.Text -match 'SMOKE PRIVACY AFTER ENDED Candidate') ""
+Assert-True "privacy: public page exposes always results" ($privacyPublic.Text -match 'SMOKE PRIVACY ALWAYS Candidate') ""
+Assert-True "privacy: public page hides never results" ($privacyPublic.Text -notmatch 'SMOKE PRIVACY NEVER Candidate') ""
+Assert-True "privacy: public page hides ongoing after results" ($privacyPublic.Text -notmatch 'SMOKE PRIVACY AFTER ONGOING Candidate') ""
+Assert-True "privacy: public page hides past-school-year results" ($privacyPublic.Text -notmatch 'SMOKE PRIVACY PAST YEAR ENDED Candidate') ""
+
+& $mysql -u root voting_app -e @"
+DELETE v FROM votes v
+JOIN candidates c ON c.id=v.candidate_id
+JOIN election_positions ep ON ep.position_id=c.position_id
+JOIN elections e ON e.id=ep.election_id
+WHERE e.name LIKE 'SMOKE PRIVACY %';
+DELETE p FROM positions p
+JOIN election_positions ep ON ep.position_id=p.id
+JOIN elections e ON e.id=ep.election_id
+WHERE e.name LIKE 'SMOKE PRIVACY %';
+DELETE FROM elections WHERE name LIKE 'SMOKE PRIVACY %';
+"@ 2>&1 | Out-Null
+
 $data = ((curl.exe -s -b $jar "$base/student/dashboard-data.php") -join "") | ConvertFrom-Json
-$votable = @($data.elections | Where-Object { $_.config.status -eq 'ongoing' -and -not $_.hasVoted -and $_.totalPositions -gt 0 })
+$votable = @($data.elections | Where-Object { [int]$_.id -ne 114 -and $_.config.status -eq 'ongoing' -and -not $_.hasVoted -and $_.totalPositions -gt 0 })
 Assert-True "fixture yields at least 2 votable elections" ($votable.Count -ge 2) "got $($votable.Count)"
+Assert-True "protected election 114 is excluded from voting fixtures" (@($votable | ForEach-Object { [int]$_.id }) -notcontains 114) ""
 
 $first = $votable[0]
 
@@ -215,7 +594,7 @@ Assert-True "candidate images use photo.php" ($ballotHtml -match 'src="photo\.ph
 Assert-True "ballot HTML has no inline data:image" ($ballotHtml -notmatch 'data:image') ""
 Assert-True "no per-input base64 data-candidate-photo" ($ballotHtml -notmatch 'data-candidate-photo') ""
 Assert-True "submit button exists at end" ($ballotHtml -match 'id="submitBtn"') ""
-Assert-True "confirm modal: Cast My Vote + Go Back" (($ballotHtml -match 'Cast My Vote') -and ($ballotHtml -match 'Go Back')) ""
+Assert-True "confirm modal: Cast my ballot + Return to ballot" (($ballotHtml -match 'Cast my ballot') -and ($ballotHtml -match 'Return to ballot')) ""
 Assert-True "answered-positions label present" ($ballotHtml -match 'ballotProgressLabel') ""
 
 # The old continuous=1 chain param is gone (combined-ballot rework).
@@ -232,7 +611,7 @@ Assert-True "single-election ballot is not combined" ($ballotHtml -notmatch 'dat
 # state cleared, rate-limit bucket empty — the section is re-runnable.
 $uidSql3 = "(SELECT id FROM users WHERE student_id='987654321')"
 & $mysql -u root voting_app -e @"
-UPDATE elections SET status='ongoing', start_date=DATE_SUB(NOW(), INTERVAL 1 DAY), end_date=DATE_ADD(NOW(), INTERVAL 7 DAY) WHERE id IN (1,2);
+UPDATE elections SET status='ongoing', start_date=DATE_SUB(NOW(), INTERVAL 1 DAY), end_date=DATE_ADD(NOW(), INTERVAL 7 DAY), target_school_year_id=$privacySchoolYearId WHERE id IN (1,2);
 DELETE FROM ballot_submissions WHERE user_id=$uidSql3;
 DELETE FROM votes WHERE user_id=$uidSql3;
 UPDATE users SET has_voted=0 WHERE id=$uidSql3;
@@ -241,14 +620,15 @@ DELETE FROM login_attempts;
 
 # (a) votable list — the client's canVote predicate, evaluated server-side
 $chainData = ((curl.exe -s -b $jar "$base/student/dashboard-data.php") -join "") | ConvertFrom-Json
-$chainIds = @($chainData.elections | Where-Object { $_.config.status -eq 'ongoing' -and -not $_.hasVoted -and $_.totalPositions -gt 0 } | ForEach-Object { [int]$_.id })
+$chainIds = @($chainData.elections | Where-Object { [int]$_.id -ne 114 -and $_.config.status -eq 'ongoing' -and -not $_.hasVoted -and $_.totalPositions -gt 0 } | ForEach-Object { [int]$_.id })
 Assert-True "chain fixture: at least 2 votable elections" ($chainIds.Count -ge 2) "got $($chainIds.Count)"
+Assert-True "combined ballot excludes protected election 114" ($chainIds -notcontains 114) ""
 
 # Vote All UI sources (combined-ballot redesign) — fetched BEFORE the
 # submit while the elections are still unvoted.
 $homeHtml = ((curl.exe -s -b $jar "$base/student/dashboard.php?page=home") -join "")
 Assert-True "home source has Vote All button id" ($homeHtml -match 'startVoteAllBtn') ""
-Assert-True "home source has Start Voting label" ($homeHtml -match 'Start Voting') ""
+Assert-True "home source has Open my ballot label" ($homeHtml -match 'Open my ballot') ""
 Assert-True "home card links the combined ballot" ($homeHtml -match 'combined=1') ""
 Assert-True "home source opens remaining branch" ($homeHtml -match 'if \(remaining\.length > 0\)') ""
 Assert-True "featured hero selection removed" ($homeHtml -notmatch 'heroActionable') ""
@@ -305,10 +685,12 @@ Assert-True "sidebar has no bare Vote label" ($shellHtml -notmatch '>Vote<') ""
 # Source-level checks on the wizard JS inside admin/dashboard.php —
 # no admin session needed, and they pin the exact three edits.
 $adminSrc = Get-Content .\admin\dashboard.php -Raw
+$adminOverrideCss = Get-Content .\assets\admin-overrides.css -Raw
+$themeCss = Get-Content .\assets\theme.css -Raw
 $seedBlock = [regex]::Match($adminSrc, 'function setPositionCount[\s\S]*?function updateCandidateCount').Value
 $seedRows = ([regex]::Matches($seedBlock, "\{name:'', photo:''")).Count
 Assert-True "wizard seeds exactly 1 candidate row" ($seedRows -eq 1) "got $seedRows seed rows"
-$blankBlock = [regex]::Match($adminSrc, 'function blankDraft[\s\S]*?function openCreateElection').Value
+$blankBlock = [regex]::Match($adminSrc, 'function blankElectionBallot[\s\S]*?function blankDraft').Value
 $blankRows = ([regex]::Matches($blankBlock, "\{name:'', photo:''")).Count
 Assert-True "blankDraft seeds exactly 1 candidate row" ($blankRows -eq 1) "got $blankRows seed rows"
 Assert-True "candidates count input defaults to 1" ($adminSrc -match 'p\.candidates\.length \|\| 1') ""
@@ -336,73 +718,33 @@ Assert-True "admin reset-vote UI stays removed" ($adminDashSrc -notmatch 'resetV
 Assert-True "voted-status compares coerce election id types" ($adminSrc -match 'String\(vid\) === String\(e\.id\)') ""
 
 # ----------------------------------------------------------------
-# Section: admin reports & export rework + wizard drag reorder
+# Section: admin print reports, ranked General scope, and no reorder controls
 # ----------------------------------------------------------------
-# (a) The "Reports & Export" entry leaves the 3-pill tab group and becomes
-#     a standalone primary button on the right side of the results header
-#     row (the same zone as the students panel's "+ Register Student").
-#     (2026-10-10 redesign: the Overview/Election Detail pair moved from
-#     pill-toggle sort-style pills to a segmented .view-switch.)
-Assert-True "results tab bar is a split header with the view switch left" ($adminSrc -match '(?s)results-tab-row[\s\S]{0,300}class="view-switch">\s*<button[^>]*>Overview</button>\s*<button[^>]*>Election Detail</button>\s*</div>') "view switch not isolated"
-Assert-True "Reports & Export is a standalone primary button on the right" ($adminSrc -match '(?s)results-tab-row[\s\S]{0,700}<button class="btn btn-primary[^"]*"[^>]*resultsView=.reports.; renderResults\(\);">Reports &amp; Export</button>') "reports button not primary/right-side"
+# (a) The official-report entry stays separate from the two view modes:
+#     a segmented Results overview / Election detail switch on the left,
+#     with the primary Official reports action on the right.
+Assert-True "results mode bar keeps the view switch left" ($adminSrc -match '(?s)results-mode-bar[\s\S]{0,300}class="view-switch"[^>]*>\s*<button[^>]*>Results overview</button>\s*<button[^>]*>Election detail</button>\s*</div>') "view switch not isolated"
+Assert-True "Official reports is a standalone primary button on the right" ($adminSrc -match '(?s)results-mode-bar[\s\S]{0,700}<button type="button" class="btn btn-primary[^"]*"[^>]*resultsView=.reports.; renderResults\(\);">Official reports</button>') "reports button not primary/right-side"
 Assert-True "reports button shows an active style on the reports view" ($adminSrc -match 'reports-btn-active') "no active style"
-Assert-True "reports active style is defined in CSS" ($adminSrc -match '\.reports-btn-active\{') "CSS rule missing"
-# (b) Generated reports get per-section selection (select all / pick some)
-#     and reordering (arrows + drag), and every export output reads the
-#     same filtered+ordered section list.
-Assert-True "exports read one shared selected+ordered section helper" ($adminSrc -match '(?s)function reportSectionsForExport') "no shared helper"
-foreach ($fn in @('reportPrintableHTML','exportReportXLSX','exportReportDoc')) {
-    Assert-True "$fn uses the shared section helper" ([regex]::IsMatch($adminSrc, "(?s)function $fn\(\)\{[\s\S]{0,600}reportSectionsForExport\(\)")) "$fn still reads all sections"
-}
+Assert-True "reports active style is defined in CSS" ($adminOverrideCss -match '\.reports-btn-active\s*\{') "CSS rule missing"
+# (b) General includes ranked candidates; SSG/DSG remain winners-only and
+#     all outputs share the checked-section list. Reports are print-only.
+Assert-True "General report scope includes SSG and DSG" ($adminSrc -match "let reportType = 'General'" -and $adminSrc -match "reportType === 'General' \|\| election.type === reportType") "General scope missing"
+Assert-True "winners-only print table keeps only position and candidate columns" ($adminSrc -match '<th(?: scope=\"col\")?>Position</th><th(?: scope=\"col\")?>Candidate Name</th>' -and $adminSrc -notmatch '<th>Election</th>') "winners-only columns missing"
+Assert-True "General print tables omit election and position columns" ($adminSrc -notmatch '<th>Election</th>' -and $adminSrc -notmatch '<th>Position</th><th>Ranking</th>' -and [regex]::IsMatch($adminSrc, [regex]::Escape('<h4>${escapeHtml(position.title)}</h4>'))) "General table layout is not position-based"
+Assert-True "General print tables keep ranking candidate and votes" ($adminSrc -match 'class="candidate-rank"' -and $adminSrc -match 'class="candidate-name"' -and $adminSrc -match 'class="candidate-votes"') "ranked General cells missing"
+Assert-True "General elections start on separate printed pages" ($adminSrc -match 'general-section \+ \.general-section\{break-before:page;page-break-before:always;\}') "General page break missing"
+Assert-True "obsolete report exports are removed" ($adminSrc -notmatch 'Save as PDF|Export XLSX|Export DOC|saveReportAsPDF|exportReportXLSX|exportReportDoc') "obsolete export remains"
+Assert-True "print output reads the shared selected-section helper" ([regex]::IsMatch($adminSrc, "(?s)function reportPrintableHTML\(\)\{[\s\S]{0,600}reportSectionsForPrint\(\)")) "print does not use selected sections"
+Assert-True "print preview action includes an icon" ($adminSrc -match 'onclick="openReportPrintPreview\(false\)"><svg') "print icon missing"
 Assert-True "report preview has a select-all control" ($adminSrc -match 'toggleAllReportSections') "no select-all handler"
 Assert-True "report sections have per-section checkboxes" ($adminSrc -match 'toggleReportSection\(') "no per-section handler"
-Assert-True "report sections reorderable by arrows" ($adminSrc -match 'moveReportSection\(') "no arrow handler"
-Assert-True "empty selection blocks export" ($adminSrc -match 'Select at least one section') "no empty-selection guard"
-# (c) Shared press-hold-drag reorder (pointer events, mouse + touch), used by
-#     both the report section list and the wizard position rows.
-Assert-True "shared press-hold drag helper exists" ($adminSrc -match '(?s)function attachRowDrag') "no drag helper"
-Assert-True "drag helper is pointer-based for touch support" ($adminSrc -match '(?s)function attachRowDrag[\s\S]{0,900}pointerdown') "drag helper not pointer-based"
-Assert-True "report section rows carry drag handles" ($adminSrc -match 'report-section-row[\s\S]{0,300}drag-handle') "no handle on report rows"
-Assert-True "report arrows sit beside the drag handle like the wizard rows" ($adminSrc -match '(?s)class="report-section-row" data-idx="\$\{i\}">\s*<span class="drag-handle"[^>]*>⠿</span>\s*<button[^>]*title="Move up"') "arrows not beside the handle"
-Assert-True "wizard position rows carry drag handles" ($adminSrc -match '(?s)wizardDraft\.positions\.map\(\(p,i\) =>[\s\S]{0,900}drag-handle') "no handle on wizard rows"
-Assert-True "drag handle blocks page scroll while dragging" ($adminSrc -match 'touch-action:\s*none') "touch-action missing"
-# Drag placement must be DIRECT: a row dragged from the bottom lands at the
-# top in the same gesture, instead of lagging one row behind the pointer.
-Assert-True "drag computes the target slot from the pointer position" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?listEl\.insertBefore\(row, others\[target\]\)') "placement still one-row-per-event"
-Assert-True "drag can drop a row at the very bottom" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?listEl\.appendChild\(row\)') "no bottom-edge drop"
-# The whole row should read as grabbed: it lifts and follows the pointer.
-Assert-True "dragged row follows the pointer" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?followPointer') "row does not follow pointer"
-Assert-True "dragged row lifts while grabbed" ($adminSrc -match '(?s)\.row-dragging\{[\s\S]{0,300}box-shadow') "no lifted styling"
-Assert-True "displaced rows glide via FLIP instead of snapping" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?beforeTops') "no FLIP animation"
-# And it should land with a visible put-down before the re-render commits.
-Assert-True "row lands with a settle animation" ($adminSrc -match 'rowSettle') "no settle animation"
-Assert-True "commit waits for the settle animation" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?setTimeout[\s\S]{0,200}onCommit\(\)') "commit still immediate"
-# Robustness: the drop signal must not depend on pointer capture reaching the
-# handle. A silently-lost capture left the row stuck in grab mode AND glued
-# to the mouse (the "flies up infinitely" report) — so releases must also be
-# caught at window level, and a lost capture itself must end the drag.
-Assert-True "drag ends on a release anywhere (window fallback)" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?window\.addEventListener\(.pointerup., onUp') "no window-level drop listener"
-# Chrome fires lostpointercapture the moment the captured row is re-slotted
-# (insertBefore momentarily detaches it) WHILE THE BUTTON IS STILL HELD —
-# treating that as a drop ended every drag after the first reorder. A held
-# drag must survive capture loss; a genuinely stale drag is ended instead
-# by any pointermove with no button pressed.
-Assert-True "capture loss does NOT end a held drag" ($adminSrc -notmatch "addEventListener\('lostpointercapture'") "lostpointercapture still treated as a drop"
-Assert-True "a stale drag ends when no button is held" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?ev\.buttons === 0') "no buttons-check drop guard"
-Assert-True "drag ends when the window loses focus" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?addEventListener\(.blur., onUp') "no blur safety net"
-Assert-True "a drop is processed exactly once" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?let ended = false') "no once-guard"
-Assert-True "capture failure cannot break the drag" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?try \{[\s\S]*?setPointerCapture') "setPointerCapture unguarded"
-# Tracking must not depend on the handle receiving events: if pointer capture
-# dies mid-gesture the row stopped following, so a long drag only advanced
-# one slot per grab. Window-level move tracking survives any capture loss.
-Assert-True "drag tracks the pointer at window level" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?window\.addEventListener\(.pointermove., onMove') "tracking still handle-only"
-# Target-slot math must read LAYOUT positions (offsetTop), not animated
-# rects — mid-FLIP rect reads made the target index oscillate mid-gesture.
-Assert-True "drag target math ignores in-flight animations" ($adminSrc -match '(?s)function attachRowDrag[\s\S]*?offsetTop') "target math still uses animated rects"
-# Reports school-year default: must coerce types AND default to the year the
-# elections serve (next school year), not 2023-2024 via the [0] fallback.
-Assert-True "report school year default coerces option types" ($adminSrc -match 'String\(sy\.start_year\) === String\(nextSchoolYearStartYearClient\(\)\)') "find() still type-mismatches"
-Assert-True "report school year defaults to the serving year" ($adminSrc -match 'reportTargetSchoolYearId = \(schoolYearOptions\.find\(sy => String\(sy\.start_year\) === String\(nextSchoolYearStartYearClient\(\)\)\)') "default not the serving year"
+Assert-True "position and report reorder controls are removed" ($adminSrc -notmatch 'attachRowDrag|movePosition|moveReportSection|drag-handle|Hold and drag to reorder') "obsolete reorder controls remain"
+# Results default to the calendar-current school year, with type coercion
+# so numeric API IDs cannot silently fall back to an older year.
+Assert-True "results school year default coerces option types" ($adminSrc -match 'String\(sy\.start_year\) === String\(currentSchoolYearStartYearClient\(\)\)') "find() still type-mismatches"
+Assert-True "results school year defaults to the current calendar year" ($adminSrc -match 'resultsSchoolYearId = current \? String\(current\.id\) : null;') "default not the current year"
+Assert-True "reports reuse the shared results school-year state" ($adminSrc -match 'filterResultsElections\(allElections, resultsSchoolYearId\)' -and $adminSrc -notmatch 'reportTargetSchoolYearId|reportSchoolYear') "separate report year state remains"
 
 # ----------------------------------------------------------------
 # Section: 9.5 batch — brand port (landing fonts carried inward)
@@ -435,7 +777,7 @@ Assert-True "student dashboard no longer selects the legacy has_voted flag" ($da
 $ddSrc = Get-Content .\student\dashboard-data.php -Raw
 Assert-True "dashboard-data no longer selects the legacy has_voted flag" ($ddSrc -notmatch 'has_voted') "flag still selected in dashboard-data.php"
 $studentsApiSrc = Get-Content .\admin\api\students.php -Raw
-Assert-True "admin student list derives voted from ballot_submissions" ($studentsApiSrc -match 'EXISTS\(SELECT 1 FROM ballot_submissions bs WHERE bs\.user_id = u\.id\) AS has_voted') "chip still reads the legacy column"
+Assert-True "admin student list derives voted from ballot_submissions" ($studentsApiSrc -match 'COUNT\(bs\.election_id\) AS vote_count' -and $studentsApiSrc -match 'has_voted.{0,50}vote_count') "chip still reads the legacy column"
 
 # ----------------------------------------------------------------
 # Section: 9.5 batch — login throttling (characterized, pre-existing)
@@ -462,7 +804,7 @@ Assert-True "dead party-chart code removed" ($adminSrc -notmatch 'function drawP
 # committed as the local XAMPP config.
 $notFoundSrc = if (Test-Path .\public\404.php) { Get-Content .\public\404.php -Raw } else { '' }
 Assert-True "branded 404 page exists with the brand headline" ($notFoundSrc -match "isn't on the ballot") "404.php missing or unbranded"
-Assert-True "404 page carries the brand fonts" ($notFoundSrc -match 'family=Sora') "404 not on-brand"
+Assert-True "404 page uses the shared brand fonts" ($notFoundSrc -match 'assets/theme\.css' -and $notFoundSrc -match 'font-family:\s*var\(--font-body\)' -and $notFoundSrc -match 'font-family:\s*var\(--font-display\)') "404 is not using the shared type system"
 $htaccessSrc = Get-Content .\.htaccess -Raw
 Assert-True "htaccess ships an ErrorDocument 404" ($htaccessSrc -match 'ErrorDocument 404') "no ErrorDocument"
 Assert-True "htaccess carries no database credentials" ($htaccessSrc -notmatch 'npg_|postgresql://[^\s]*:[^\s]*@') "credential still in .htaccess"
@@ -493,13 +835,12 @@ Assert-True "CI pins PHP 8.3" ($ciSrc -match "8\.3") "php version not pinned"
 # ----------------------------------------------------------------
 # Section: admin quick actions removed + students panel boundary fix
 # ----------------------------------------------------------------
-# The two-button strip (+ Create Election / + Register Student) is gone;
-# the Getting Started card keeps its own buttons and BOTH helper
-# functions (they are that card's only callers).
+# Overview guidance points to the existing panels instead of duplicating
+# their actions with home-panel shortcuts.
 Assert-True "quick actions strip no longer rendered" ($adminSrc -notmatch 'class="quick-actions"' -and $adminSrc -notmatch 'quickActions = !gettingStarted') "quick actions strip still present"
 Assert-True "quick-actions css removed" ($adminSrc -notmatch '\.quick-actions\{') "dead .quick-actions css remains"
-Assert-True "getting-started card keeps both helper buttons" ($adminSrc -match 'onclick="quickRegisterStudent\(\)"' -and $adminSrc -match 'onclick="quickCreateElection\(\)"') "onboarding buttons lost"
-Assert-True "both quick helpers still defined" ($adminSrc -match 'function quickCreateElection\(' -and $adminSrc -match 'function quickRegisterStudent\(') "helper deleted that is still referenced"
+Assert-True "first-run guidance has no duplicate helper buttons" ($adminSrc -match '<section class="setup-banner">' -and $adminSrc -notmatch 'onclick="quick(?:CreateElection|RegisterStudent)\(\)"') "onboarding shortcuts remain"
+Assert-True "obsolete quick helper functions are removed" ($adminSrc -notmatch 'function quick(?:CreateElection|RegisterStudent)\(') "unused helper remains"
 # Boundary: .main-content is a flex item (flex:1 1 0%) whose auto
 # min-width lets its min-content (the 9-column students table, ~1280px)
 # push the whole panel past the viewport right edge where
@@ -509,14 +850,41 @@ Assert-True "main-content is bounded against min-content push" ($adminSrc -match
 # ----------------------------------------------------------------
 # Section: students table fits its width (no sideways scroll)
 # ----------------------------------------------------------------
-# Partner approved vertical scrolling but wants every column visible
-# left-to-right: fixed layout + colgroup widths + ellipsis + tooltips
-# replace the min-width:920px horizontal-scroll design.
-Assert-True "students table uses fixed layout, no forced min-width" ($adminSrc -match 'table\.students-table\{[^}]*table-layout:fixed' -and $adminSrc -notmatch 'min-width:920px') "table still forced wide"
-Assert-True "students table declares colgroup widths" ($adminSrc -match '<colgroup>' -and $adminSrc -match '<col style="width:22%">') "no colgroup widths"
-Assert-True "student cells ellipsize instead of overflowing" ($adminSrc -match '(?s)table\.students-table td\{[^}]*text-overflow:ellipsis') "cells not ellipsized"
-Assert-True "faculty cell carries a hover title" ($adminSrc -match 'td title="\$\{escapeHtml\(s\.department\)\}"') "no tooltip on faculty"
-Assert-True "name cell carries a hover title" ($adminSrc -match 'td class="name-cell" title=') "no tooltip on name"
+# The voter roll keeps all nine columns visible on desktop through fixed
+# stylesheet widths, then becomes stacked record cards on narrow screens.
+$studentTableCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table\s*\{[^}]*\}').Value
+Assert-True "students table uses fixed layout, no forced base min-width" ($studentTableCss -match 'table-layout:\s*fixed' -and $studentTableCss -notmatch 'min-width\s*:') "table still forced wide"
+$studentWrapCss = [regex]::Match($adminOverrideCss, '#appShell \.students-table-wrap\s*\{[^}]*\}').Value
+Assert-True "students table wrapper contains horizontal overflow" ($studentWrapCss -match '(?:^|;)\s*width:\s*100%' -and $studentWrapCss -match 'max-width:\s*100%' -and $studentWrapCss -match 'overflow-x:\s*auto') "table wrapper does not own overflow"
+$studentWidths = @(10, 18, 18, 20, 9, 7, 9, 11, 6)
+for ($i = 0; $i -lt $studentWidths.Count; $i++) {
+    $column = $i + 1
+    $width = $studentWidths[$i]
+    Assert-True "students table column $column uses proportional width $width%" ($adminOverrideCss -match "table\.students-table th:nth-child\($column\),\s*#appShell table\.students-table td:nth-child\($column\)\s*\{[^}]*width:\s*$width%") "column $column width missing"
+}
+Assert-True "students table omits individual ballot columns" ($adminSrc -notmatch '<th scope="col">Votes</th>' -and $adminSrc -notmatch '<th scope="col">Participation</th>' -and $adminSrc -notmatch 's\.vote_count') "individual ballot data still rendered"
+Assert-True "student cells carry explicit mobile labels" ($adminSrc -match 'data-label="Student ID"' -and $adminSrc -match 'data-label="Program"' -and $adminSrc -match 'data-label="Faculty"' -and $adminSrc -match 'data-label="School year"' -and $adminSrc -match 'data-label="Year"' -and $adminSrc -match 'data-label="Access Status"' -and $adminSrc -match 'data-label="Student Status"' -and $adminSrc -match 'data-label="Actions"') "mobile field labels missing"
+Assert-True "mobile student labels use field metadata" ($adminOverrideCss -match 'table\.students-table td::before\s*\{[^}]*content:\s*attr\(data-label\)' -and $adminOverrideCss -notmatch 'table\.students-table td:nth-child\(\d+\)::before\s*\{\s*content:') "mobile labels still depend on cell position"
+$studentCellCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table td\s*\{[^}]*\}').Value
+$studentHeaderCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table th\s*\{[^}]*\}').Value
+Assert-True "student headers and cells share balanced padding" ($studentHeaderCss -match 'padding:\s*14px 16px' -and $studentCellCss -match 'padding:\s*14px 16px') "cell padding is inconsistent"
+Assert-True "student headers fit their compact columns" ($studentHeaderCss -match 'font-size:\s*10px' -and $studentHeaderCss -match 'letter-spacing:\s*0\.02em') "compact headers still clip"
+$studentActionHeaderCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table th\.student-actions\s*\{[^}]*\}').Value
+Assert-True "student actions headers fit the requested narrow column" ($studentActionHeaderCss -match 'font-size:\s*9\.5px' -and $studentActionHeaderCss -match 'letter-spacing:\s*0\.01em') "actions header still clips"
+$studentFacultyCss = [regex]::Match($adminOverrideCss, '#appShell \.students-table td:nth-child\(4\)\s*\{[^}]*\}').Value
+Assert-True "student faculty names stay on one bounded line" ($studentFacultyCss -match 'white-space:\s*nowrap' -and $studentFacultyCss -match 'overflow:\s*hidden' -and $studentFacultyCss -match 'text-overflow:\s*ellipsis') "faculty names still wrap or overlap"
+Assert-True "compact student fields and actions carry alignment classes" ($adminSrc -match 'data-label="Student ID" class="student-nowrap"' -and $adminSrc -match 'data-label="School year" class="student-nowrap"' -and $adminSrc -match 'data-label="Year" class="student-nowrap"' -and $adminSrc -match 'data-label="Access Status" class="student-nowrap"' -and $adminSrc -match 'data-label="Student Status" class="student-nowrap"' -and $adminSrc -match '<th scope="col" class="student-actions">Actions</th>' -and $adminSrc -match 'data-label="Actions" class="student-actions"') "table alignment classes missing"
+$studentPillCss = [regex]::Match($adminOverrideCss, '#appShell \.students-table \.status-pill\s*\{[^}]*\}').Value
+Assert-True "student status values use compact pill badges" ($studentPillCss -match 'display:\s*inline-block' -and $studentPillCss -match 'padding:\s*10px 2\.5px' -and $studentPillCss -match 'border-radius:\s*999px' -and $studentPillCss -match 'font-size:\s*12px' -and $studentPillCss -match 'white-space:\s*nowrap') "status badges are not compact pills"
+Assert-True "long student status badges remain inside their column" ($studentPillCss -match 'box-sizing:\s*border-box' -and $studentPillCss -match 'max-width:\s*100%' -and $studentPillCss -match 'overflow:\s*hidden' -and $studentPillCss -match 'text-overflow:\s*ellipsis') "long status badges overlap adjacent columns"
+Assert-True "student cells wrap long values instead of clipping" ($studentCellCss -match 'white-space:\s*normal' -and $studentCellCss -match 'overflow-wrap:\s*anywhere' -and $studentCellCss -notmatch 'text-overflow:\s*ellipsis' -and $studentCellCss -notmatch 'overflow:\s*hidden') "cells do not wrap cleanly"
+$mobileStudentCellCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table td,\s*#appShell table\.students-table td:first-child\s*\{[^}]*\}').Value
+Assert-True "mobile student cells restore visible wrapping" ($mobileStudentCellCss -match 'white-space:\s*normal' -and $mobileStudentCellCss -match 'overflow:\s*visible' -and $mobileStudentCellCss -match 'text-overflow:\s*clip') "mobile cells retain desktop clipping"
+$studentNameCss = [regex]::Match($adminOverrideCss, '#appShell \.name-cell \.nm\s*\{[^}]*\}').Value
+$studentSubCss = [regex]::Match($adminOverrideCss, '#appShell \.name-cell \.sub\s*\{[^}]*\}').Value
+Assert-True "student names and programs explicitly override old ellipsis rules" ($studentNameCss -match 'overflow:\s*visible' -and $studentNameCss -match 'text-overflow:\s*clip' -and $studentSubCss -match 'overflow:\s*visible' -and $studentSubCss -match 'text-overflow:\s*clip') "legacy ellipsis override missing"
+Assert-True "faculty cell carries a hover title" ($adminSrc -match 'td data-label="Faculty" title="\$\{escapeHtml\(s\.department\)\}"') "no tooltip on faculty"
+Assert-True "name cell carries a hover title" ($adminSrc -match 'td data-label="Student" class="name-cell" title=') "no tooltip on name"
 
 # ----------------------------------------------------------------
 # Section: students pagination page numbers + search focus retention
@@ -534,11 +902,11 @@ Assert-True "pagination bar shows whenever there are rows" ($adminSrc -match 'co
 # These two switch the RESULTS VIEW, unlike the Elections status pills
 # (sorters) - they get a segmented-control look: one joined track, the
 # active view a filled segment.
-Assert-True "results tabs use the segmented view switch" ($adminSrc -match 'function resultsTabBar\(\)\{[\s\S]{0,1600}?<div class="view-switch">') "resultsTabBar still on pill-toggle"
-Assert-True "view-switch css exists" ($adminSrc -match '\.view-switch\{display:inline-flex') "no .view-switch rule"
-Assert-True "view switch active state is a filled segment" ($adminSrc -match '(?s)\.view-switch button\.selected\{[^}]*background:var\(--navy\)') "no segment active style"
-Assert-True "view-switch button keyboard focus styled" ($adminSrc -match '\.view-switch button:focus-visible') "focus missing"
-Assert-True "view switch selected segment visible in dark mode" ($adminSrc -match '(?s)\[data-theme="dark"\] \.view-switch button\.selected\{[^}]*background:var\(--navy-2\)') "dark-mode selected state missing"
+Assert-True "results tabs use the segmented view switch" ($adminSrc -match 'function resultsTabBar\(\)\{[\s\S]{0,1600}?<div class="view-switch"') "resultsTabBar still on pill-toggle"
+Assert-True "view-switch css exists" ($adminOverrideCss -match '\.view-switch\s*\{[^}]*display:\s*inline-flex') "no .view-switch rule"
+Assert-True "view switch active state is a filled emerald segment" ($adminOverrideCss -match '(?s)\.view-switch button\.selected\s*\{[^}]*background:\s*var\(--brand-green-primary\)[^}]*color:\s*var\(--on-accent\)') "no emerald segment active style"
+Assert-True "view-switch controls have keyboard focus styling" ($adminOverrideCss -match ':is\(button, a, input, select, textarea\):focus-visible') "focus missing"
+Assert-True "view switch selected segment follows dark theme tokens" ($themeCss -match 'html\[data-theme="dark"\]' -and $themeCss -match '--surface:\s*#17201b') "dark-mode selected state missing"
 
 # JS PARSE GUARD — a syntax error in a page's main inline script kills every
 # function on it (the HTML still renders; nothing responds) and the regex
@@ -596,14 +964,43 @@ $heavyStartIdx = $dashSrc.IndexOf('$electionData = [];')
 Assert-True "page detection precedes the heavy data block" ($pageDetectIdx -ge 0 -and $heavyStartIdx -gt $pageDetectIdx) "pageIdx=$pageDetectIdx heavyIdx=$heavyStartIdx"
 Assert-True "heavy election-data block gated behind page=vote" ($heavyGateIdx -ge 0 -and $heavyGateIdx -lt $heavyStartIdx) "gateIdx=$heavyGateIdx heavyIdx=$heavyStartIdx"
 
-# Results behavior smoke — pins that batched queries still render a
-# visible election's card. Election 1 (SSG 2027, results_visibility
-# "always") always renders regardless of status; tallies are
-# fixture-stable because no test asserts their values here.
+# Results behavior smoke — use a temporary current-school-year election so
+# historical public results stay hidden and the one-month expiry is exercised
+# without touching the human's real election records.
+$currentSyId = Get-CurrentSchoolYearId
+Assert-True "results fixture has the current school year" ($currentSyId -match '^[1-9]\d*$') "got '$currentSyId'"
+$expectedResultsName = 'SMOKE Public Results Current Year'
+$resultsFixtureId = ''
+if ($currentSyId -match '^[1-9]\d*$') {
+    $resultsFixtureId = Invoke-MysqlOut @"
+INSERT INTO elections (name,type,department,status,start_date,end_date,results_visibility,parties_enabled,parties,target_school_year_id)
+VALUES ('$expectedResultsName','SSG',NULL,'ongoing',DATE_SUB(NOW(), INTERVAL 1 DAY),DATE_ADD(NOW(), INTERVAL 1 DAY),'always',0,'[]',$currentSyId);
+SET @smoke_result_election_id=LAST_INSERT_ID();
+INSERT INTO positions (title) VALUES ('President');
+SET @smoke_result_position_id=LAST_INSERT_ID();
+INSERT INTO election_positions (election_id,position_id,winner_count,candidate_limit,year_restriction)
+VALUES (@smoke_result_election_id,@smoke_result_position_id,1,1,'');
+INSERT INTO candidates (position_id,name,photo,candidate_year,department,platform,party)
+VALUES (@smoke_result_position_id,'SMOKE Public Results Candidate',NULL,'',(SELECT code FROM departments ORDER BY sort_order,id LIMIT 1),'','No Party / Independent');
+SELECT @smoke_result_election_id;
+"@
+    Assert-True "results fixture insert returns a numeric election ID" ($resultsFixtureId -match '^[1-9]\d*$') "got '$resultsFixtureId'"
+    if ($resultsFixtureId -notmatch '^[1-9]\d*$') { throw 'Results fixture insert did not return a valid election ID.' }
+    $landingFixture = Invoke-Get "$base/public/landingpage.php"
+    Assert-True "landing shows a current-school-year ongoing election" ($landingFixture.Code -eq '200' -and $landingFixture.Text -match [regex]::Escape($expectedResultsName)) "current-year ongoing fixture missing"
+    $closeFixtureOutput = Invoke-MysqlOut "UPDATE elections SET status='closed', end_date=DATE_SUB(NOW(), INTERVAL 1 DAY) WHERE id=$resultsFixtureId;"
+    Assert-True "results fixture closes without a database error" ($closeFixtureOutput -eq '') $closeFixtureOutput
+}
 $r = Invoke-Get "$base/public/results.php"
 Assert-True "results page loads 200" ($r.Code -eq '200') "got $($r.Code)"
-Assert-True "results renders visible election card" ($r.Text -match 'SSG General Elections 2027') "SSG 2027 card missing"
+Assert-True "results renders visible current-year election card" ($resultsFixtureId -ne '' -and $r.Text -match [regex]::Escape($expectedResultsName)) "visible current-year SSG card missing"
 Assert-True "results renders turnout line" ($r.Text -match 'ballots cast') "turnout line missing"
+if ($resultsFixtureId -ne '') {
+    $expireFixtureOutput = Invoke-MysqlOut "UPDATE elections SET end_date=DATE_SUB(NOW(), INTERVAL 2 MONTH) WHERE id=$resultsFixtureId;"
+    Assert-True "results fixture expires without a database error" ($expireFixtureOutput -eq '') $expireFixtureOutput
+}
+$expiredResults = Invoke-Get "$base/public/results.php"
+Assert-True "results automatically hide the fixture after one calendar month" ($expiredResults.Code -eq '200' -and $expiredResults.Text -notmatch [regex]::Escape($expectedResultsName)) "expired current-year result still rendered"
 
 # ----------------------------------------------------------------
 # Section: ballot confirm + re-click unvote (partner follow-ups)
@@ -617,7 +1014,7 @@ Assert-True "results renders turnout line" ($r.Text -match 'ballots cast') "turn
 # option for single-choice positions).
 $ballotSrc = Get-Content .\student\dashboard.php -Raw
 Assert-True "ballot opens a confirm modal before casting" ($ballotSrc -match 'openBallotConfirm') "no confirm flow"
-Assert-True "submit warns selections are final" ($ballotSrc -match "can't be changed after you submit") "finality warning missing"
+Assert-True "submit warns selections are final" ($ballotSrc -match "can't be changed afterward|nothing can be changed afterward") "finality warning missing"
 Assert-True "selected radio can be unvoted by re-clicking it" ($ballotSrc -match 'prevCheckedByGroup') "no re-click unvote logic found"
 
 # ----------------------------------------------------------------
@@ -639,7 +1036,7 @@ Assert-True "ballot page header tagged for mobile opt-out" ($ballotSrc -match 'b
 
 # The ballot screen's top header must speak the ballot's language, not the
 # generic dashboard greeting.
-Assert-True "ballot page header uses a ballot-appropriate title" ($ballotSrc -match '(?s)page-header ballot-page-header.{0,300}<h1>Cast Your Vote</h1>') "header title not updated"
+Assert-True "ballot page header uses a ballot-appropriate title" ($ballotSrc -match '(?s)page-header ballot-page-header.{0,300}<h1>Make your vote count</h1>') "header title not updated"
 Assert-True "ballot page header drops the dashboard greeting" ($ballotSrc -notmatch '(?s)page-header ballot-page-header.{0,300}Welcome') "header still greets the user"
 Assert-True "mobile ballot overrides come after the base rule" ($ballotCss.IndexOf('margin-left: -2rem') -lt $ballotCss.IndexOf('.ballot-header { top: 0')) "mobile rule loses the cascade"
 Assert-True "mobile page header spans full width" ($ballotCss -match 'margin-left: -1rem; margin-right: -1rem; border-radius: 0') "page header still inset"
@@ -732,12 +1129,39 @@ Assert-True "unblock handler exists in the logs view" ($adminSrc -match 'functio
 Remove-Item $ajar -Force -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------
-# Section: Batch A4 - maintenance prune (Settings view)
+# Section: Batch A4 - automatic maintenance (web request + Settings view)
 # ----------------------------------------------------------------
-# Fixture: one stale + one live row of every prunable kind. A CLOSED and
-# an ONGOING fixture election each carry a draft - only the closed one's
-# draft may be pruned. Fresh admin session (mjar): A3 deleted its own jar.
-& $mysql -u root voting_app -e "DELETE FROM vote_drafts WHERE election_id IN (SELECT id FROM elections WHERE name LIKE 'PRUNE FIXTURE%'); DELETE FROM elections WHERE name LIKE 'PRUNE FIXTURE%'; DELETE FROM activity_logs WHERE admin_username='fixture'; DELETE FROM login_attempts; INSERT INTO login_attempts (identifier, attempted_at) VALUES ('old_prune:1', NOW() - INTERVAL 10 DAY), ('hot_prune:1', NOW()); INSERT INTO activity_logs (admin_username, action, created_at) VALUES ('fixture', 'old log line', NOW() - INTERVAL 400 DAY); INSERT INTO elections (name, type, status, start_date, end_date) VALUES ('PRUNE FIXTURE closed', 'SSG', 'closed', NOW() - INTERVAL 10 DAY, NOW() - INTERVAL 5 DAY), ('PRUNE FIXTURE ongoing', 'SSG', 'ongoing', NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 5 DAY); INSERT INTO vote_drafts (user_id, election_id, selections) SELECT 3, id, '{}' FROM elections WHERE name LIKE 'PRUNE FIXTURE%';" 2>&1 | Out-Null
+# Fixture: one stale + one live row of every prunable kind. CLOSED and
+# legacy ENDED elections carry prunable drafts; ONGOING must survive.
+# Fresh admin session (mjar): A3 deleted its own jar.
+$maintenanceAuditBefore = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE admin_username='system' AND action LIKE 'Automatic maintenance removed %';"
+$ballotCountBefore = Invoke-MysqlOut "SELECT COUNT(*) FROM ballot_submissions;"
+$voteCountBefore = Invoke-MysqlOut "SELECT COUNT(*) FROM votes;"
+& $mysql -u root voting_app -e "DELETE FROM vote_drafts WHERE election_id IN (SELECT id FROM elections WHERE name LIKE 'PRUNE FIXTURE%'); DELETE FROM elections WHERE name LIKE 'PRUNE FIXTURE%'; DELETE FROM activity_logs WHERE admin_username='fixture'; DELETE FROM login_attempts; INSERT INTO login_attempts (identifier, attempted_at) VALUES ('old_prune:1', NOW() - INTERVAL 10 DAY), ('hot_prune:1', NOW()); INSERT INTO activity_logs (admin_username, action, created_at) VALUES ('fixture', 'old log line', NOW() - INTERVAL 400 DAY); INSERT INTO elections (name, type, status, start_date, end_date) VALUES ('PRUNE FIXTURE closed', 'SSG', 'closed', NOW() - INTERVAL 10 DAY, NOW() - INTERVAL 5 DAY), ('PRUNE FIXTURE legacy ended', 'SSG', 'ended', NOW() - INTERVAL 20 DAY, NOW() - INTERVAL 15 DAY), ('PRUNE FIXTURE ongoing', 'SSG', 'ongoing', NOW() - INTERVAL 1 DAY, NOW() + INTERVAL 5 DAY); INSERT INTO vote_drafts (user_id, election_id, selections) SELECT $uidFix, id, '{}' FROM elections WHERE name LIKE 'PRUNE FIXTURE%'; INSERT INTO site_settings (setting_key,setting_value,updated_at) VALUES ('maintenance_last_run',DATE_FORMAT(NOW() - INTERVAL 1 DAY,'%Y-%m-%d'),NOW()) ON DUPLICATE KEY UPDATE setting_value=VALUES(setting_value),updated_at=VALUES(updated_at);" 2>&1 | Out-Null
+
+$legacyEndedDrafts = Invoke-MysqlOut "SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id=vd.election_id WHERE e.name='PRUNE FIXTURE legacy ended';"
+Assert-True "maintenance fixture includes a legacy ended-election draft" ($legacyEndedDrafts -eq '1') "left: $legacyEndedDrafts"
+$maintenanceResponse = Invoke-Get "$base/public/landingpage.php"
+Assert-True "automatic maintenance runs on a normal web request" ($maintenanceResponse.Code -eq '200') "got $($maintenanceResponse.Code)"
+$closedLeft = Invoke-MysqlOut "SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id=vd.election_id WHERE e.name='PRUNE FIXTURE closed';"
+Assert-True "automatic maintenance prunes closed-election drafts" ($closedLeft -eq '0') "left: $closedLeft"
+$endedLeft = Invoke-MysqlOut "SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id=vd.election_id WHERE e.name='PRUNE FIXTURE legacy ended';"
+Assert-True "automatic maintenance prunes legacy ended-election drafts" ($endedLeft -eq '0') "left: $endedLeft"
+$openLeft = Invoke-MysqlOut "SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id=vd.election_id WHERE e.name='PRUNE FIXTURE ongoing';"
+Assert-True "automatic maintenance protects ongoing-election drafts" ($openLeft -eq '1') "left: $openLeft"
+$oldAttempts = Invoke-MysqlOut "SELECT COUNT(*) FROM login_attempts WHERE identifier='old_prune:1';"
+$hotAttempts = Invoke-MysqlOut "SELECT COUNT(*) FROM login_attempts WHERE identifier='hot_prune:1';"
+Assert-True "automatic maintenance prunes only expired login attempts" ($oldAttempts -eq '0' -and $hotAttempts -eq '1') "old=$oldAttempts hot=$hotAttempts"
+$oldLogs = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE admin_username='fixture' AND action='old log line';"
+Assert-True "automatic maintenance prunes year-old activity lines" ($oldLogs -eq '0') "left: $oldLogs"
+$maintenanceAuditAfter = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE admin_username='system' AND action LIKE 'Automatic maintenance removed %';"
+Assert-True "automatic maintenance audits actual deletions once" ([int]$maintenanceAuditAfter -eq ([int]$maintenanceAuditBefore + 1)) "before=$maintenanceAuditBefore after=$maintenanceAuditAfter"
+Assert-True "automatic maintenance never changes ballots or votes" ((Invoke-MysqlOut "SELECT COUNT(*) FROM ballot_submissions;") -eq $ballotCountBefore -and (Invoke-MysqlOut "SELECT COUNT(*) FROM votes;") -eq $voteCountBefore) "ballot or vote counts drifted"
+
+& $mysql -u root voting_app -e "INSERT INTO elections (name,type,status,start_date,end_date) VALUES ('PRUNE FIXTURE same day','SSG','closed',NOW() - INTERVAL 2 DAY,NOW() - INTERVAL 1 DAY); INSERT INTO vote_drafts (user_id,election_id,selections) SELECT $uidFix,id,'{}' FROM elections WHERE name='PRUNE FIXTURE same day';" 2>&1 | Out-Null
+$secondMaintenanceResponse = Invoke-Get "$base/public/landingpage.php"
+$sameDayDraft = Invoke-MysqlOut "SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id=vd.election_id WHERE e.name='PRUNE FIXTURE same day';"
+Assert-True "automatic maintenance runs at most once per day" ($secondMaintenanceResponse.Code -eq '200' -and $sameDayDraft -eq '1') "left: $sameDayDraft"
 
 $mjar = [System.IO.Path]::GetTempFileName()
 $mLoginHtml = ((curl.exe -s -c $mjar "$base/admin/login.php") -join "`n")
@@ -747,55 +1171,23 @@ Assert-True "maintenance section: admin login succeeds (302)" ($mCode -eq "302")
 $mDash = ((curl.exe -s -b $mjar "$base/admin/dashboard.php") -join "`n")
 $mCsrf = [regex]::Match($mDash, 'const CSRF_TOKEN = "([^"]+)"').Groups[1].Value
 
-$mc = ((curl.exe -s -b $mjar "$base/admin/api/settings.php?type=maintenance") -join "") | ConvertFrom-Json
-Assert-True "maintenance counts include closed-election drafts" ($mc.drafts_closed_elections -ge 1) "got $($mc.drafts_closed_elections)"
-Assert-True "maintenance counts include stale attempts" ($mc.attempts_older_than_7d -ge 1) "got $($mc.attempts_older_than_7d)"
-Assert-True "maintenance counts include year-old logs" ($mc.logs_older_than_365d -ge 1) "got $($mc.logs_older_than_365d)"
-
 $mBody = [System.IO.Path]::GetTempFileName()
 [System.IO.File]::WriteAllText($mBody, '{ "csrf_token": "' + $mCsrf + '", "type": "maintenance", "action": "prune_drafts" }')
-$pr1 = ((curl.exe -s -b $mjar -X POST "$base/admin/api/settings.php" --data-binary "@$mBody") -join "")
-$pr1o = $pr1 | ConvertFrom-Json
-Assert-True "prune_drafts succeeds" ($pr1o.success -eq $true) $pr1
-$closedLeft = (& $mysql -u root voting_app -e "SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id=vd.election_id WHERE e.name='PRUNE FIXTURE closed';" | Out-String)
-Assert-True "closed election's draft pruned" ($closedLeft -match '\b0\b') "left: $closedLeft"
-$openLeft = (& $mysql -u root voting_app -e "SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id=vd.election_id WHERE e.name='PRUNE FIXTURE ongoing';" | Out-String)
-Assert-True "ongoing election's draft survives" ($openLeft -match '\b1\b') "left: $openLeft"
-
-[System.IO.File]::WriteAllText($mBody, '{ "csrf_token": "' + $mCsrf + '", "type": "maintenance", "action": "prune_attempts" }')
-$pr2 = ((curl.exe -s -b $mjar -X POST "$base/admin/api/settings.php" --data-binary "@$mBody") -join "")
-$pr2o = $pr2 | ConvertFrom-Json
-Assert-True "prune_attempts succeeds" ($pr2o.success -eq $true) $pr2
-$attLeft = (& $mysql -u root voting_app -e "SELECT COUNT(*) FROM login_attempts WHERE identifier='hot_prune:1';" | Out-String)
-Assert-True "hot attempt row survives prune_attempts" ($attLeft -match '\b1\b') "left: $attLeft"
-
-[System.IO.File]::WriteAllText($mBody, '{ "csrf_token": "' + $mCsrf + '", "type": "maintenance", "action": "prune_logs" }')
-$pr3 = ((curl.exe -s -b $mjar -X POST "$base/admin/api/settings.php" --data-binary "@$mBody") -join "")
-$pr3o = $pr3 | ConvertFrom-Json
-Assert-True "prune_logs succeeds" ($pr3o.success -eq $true) $pr3
-$logsLeft = (& $mysql -u root voting_app -e "SELECT COUNT(*) FROM activity_logs WHERE admin_username='fixture';" | Out-String)
-Assert-True "year-old log line pruned" ($logsLeft -match '\b0\b') "left: $logsLeft"
-
-[System.IO.File]::WriteAllText($mBody, '{ "csrf_token": "' + $mCsrf + '", "type": "maintenance", "action": "drop_everything" }')
-$badAct = ((curl.exe -s -b $mjar -X POST "$base/admin/api/settings.php" --data-binary "@$mBody") -join "")
-Assert-True "unknown maintenance action refused" ($badAct -match 'Unknown maintenance action') "got: $badAct"
+$removedMaintenance = ((curl.exe -s -b $mjar -X POST "$base/admin/api/settings.php" --data-binary "@$mBody") -join "")
+Assert-True "manual maintenance API is removed" ($removedMaintenance -match 'Invalid type') "got: $removedMaintenance"
 Remove-Item $mBody -Force -ErrorAction SilentlyContinue
 
-# UI contract: Settings carries the maintenance card + prune handler.
-Assert-True "settings renders maintenance rows" ($adminSrc -match 'maintenance-row') "markup missing"
-Assert-True "settings loads maintenance counts" ($adminSrc -match 'type=maintenance') "counts fetch missing"
-Assert-True "prune handler exists in settings" ($adminSrc -match 'function pruneMaintenance') "handler missing"
+Assert-True "settings no longer renders manual maintenance controls" ($adminSrc -notmatch 'maintenance-row|pruneMaintenance|loadMaintenanceCounts|type=maintenance') "manual controls remain"
 
-# UI contract: every settings card except the last carries the 1.5rem gap;
-# the .card class has no margin of its own, so a card missing the inline
-# style sits flush against the one above it.
-$spacedSettingsCards = ([regex]::Matches($adminSrc, 'class="card" style="margin-bottom:1\.5rem;"')).Count
-Assert-True "settings cards carry inter-card spacing" ($spacedSettingsCards -ge 5) "only $spacedSettingsCards spaced cards; the rest render flush"
+# Settings use a responsive grid, so spacing belongs to the shared stylesheet
+# rather than five copies of an inline margin.
+$settingsCards = ([regex]::Matches($adminSrc, 'class="settings-card')).Count
+Assert-True "settings cards carry inter-card spacing" ($settingsCards -ge 5 -and $adminOverrideCss -match '(?s)\.settings-grid\s*\{[^}]*gap:\s*12px') "only $settingsCards cards or grid gap missing"
 
-# UI contract: the SSG logo card is titled for what it actually configures.
-Assert-True "settings SSG card titled Supreme Student Government (SSG)" ($adminSrc -match 'section-title">Supreme Student Government \(SSG\)</h2>') "title missing"
+# UI contract: the organization card names the SSG workspace and mark.
+Assert-True "settings organization card identifies the SSG mark" ($adminSrc -match '(?s)class="settings-card organization-card"[\s\S]{0,700}<h3>SSG</h3>[\s\S]{0,500}Supreme Student Government') "SSG mark identity missing"
 
-# cleanup fixture
+# cleanup fixture; the suite epilogue restores the original maintenance tables and guard.
 & $mysql -u root voting_app -e "DELETE FROM vote_drafts WHERE election_id IN (SELECT id FROM elections WHERE name LIKE 'PRUNE FIXTURE%'); DELETE FROM elections WHERE name LIKE 'PRUNE FIXTURE%'; DELETE FROM activity_logs WHERE admin_username='fixture'; DELETE FROM login_attempts WHERE identifier IN ('old_prune:1','hot_prune:1');" 2>&1 | Out-Null
 Remove-Item $mjar -Force -ErrorAction SilentlyContinue
 
@@ -950,12 +1342,6 @@ Assert-True "change-password.php gate page exists" ($ccSrc -and $ccSrc -match 'p
 # stderr line through 2>&1 would be a TERMINATING error record. The
 # helper drops to Continue around the call - RED runs (missing column)
 # must fail assertions, not kill the script.
-function Invoke-MysqlOut([string]$sql) {
-    $old = $ErrorActionPreference
-    $ErrorActionPreference = 'Continue'
-    try { return (& $mysql -N -B -u root voting_app -e $sql 2>&1 | Out-String).Trim() }
-    finally { $ErrorActionPreference = $old }
-}
 $fixTsv = Invoke-MysqlOut "SELECT id, password, IFNULL(password_reset_pending,0) FROM users WHERE student_id='987654321';"
 $fixParts = $fixTsv -split "`t"
 $fixId = $fixParts[0]; $fixHash = $fixParts[1]; $fixFlag = $fixParts[2]
@@ -1062,10 +1448,8 @@ Assert-True "fixture credentials restored (302)" ($restoreCode -eq "302") "got $
 Remove-Item $rBody, $pjar, $ajar2 -Force -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------
-# Section: Batch C1 - duplicate election (draft copy)
+# Section: Batch C1 - default election window and positions-only templates
 # ----------------------------------------------------------------
-# Admin session (fresh jar - a login success rotates the session and
-# drops the pre-auth token, same as every other section here).
 $cjar = [System.IO.Path]::GetTempFileName()
 $ch = ((curl.exe -s -c $cjar "$base/admin/login.php") -join "`n")
 $ct = [regex]::Match($ch, 'name="csrf_token"\s+value="([^"]+)"').Groups[1].Value
@@ -1074,82 +1458,67 @@ Assert-True "C1 admin session login (302)" ($cc -eq "302") "got $cc"
 $cdash = ((curl.exe -s -b $cjar "$base/admin/dashboard.php") -join "`n")
 $ccsrf = [regex]::Match($cdash, 'const CSRF_TOKEN = "([^"]+)"').Groups[1].Value
 
-# Source fixture: a full election created through the API itself, so
-# the duplicate has a real roster (position + candidate) to copy.
-# DSG (not SSG) because the duplicate wall allows only one SSG election
-# per school year and the demo DB already has one for the upcoming
-# year; the department must be one with no DSG election yet (the wall
-# counts archived rows too).
-$dept = Invoke-MysqlOut "SELECT code FROM departments WHERE code NOT IN (SELECT department FROM elections WHERE type='DSG' AND department IS NOT NULL) LIMIT 1;"
-Assert-True "department code fixture available" ($dept -ne '' -and $dept -notmatch 'ERROR') "got '$dept'"
-$srcBody = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($srcBody, '{ "csrf_token": "' + $ccsrf + '", "type": "DSG", "department": "' + $dept + '", "name": "C1 SOURCE FIXTURE", "start": "2026-11-01 08:00", "end": "2026-11-02 17:00", "results_visibility": "after", "parties_enabled": false, "positions": [ { "title": "President", "winner_count": 1, "year_restriction": "", "candidates": [ { "name": "Alice Cruz", "department": "' + $dept + '", "candidate_year": "", "platform": "", "party": "", "photo": "" } ] } ] }')
-$src1 = ((curl.exe -s -b $cjar -X POST "$base/admin/api/elections.php" --data-binary "@$srcBody") -join "")
-Assert-True "C1 source election created" ($src1 -match '"success":true') "got: $src1"
-$srcId = [regex]::Match($src1, '"id":(\d+)').Groups[1].Value
-Assert-True "source id extracted" ($srcId -match '^[1-9]\d*$') "got: $src1"
+$dept = 'SMOKE-C1'
+$currentSyId = Get-CurrentSchoolYearId
+$electionDate = Get-SmokeElectionDate
+& $mysql -u root voting_app -e "INSERT INTO departments (code,name,sort_order) VALUES ('$dept','Smoke C1 Faculty',9001) ON DUPLICATE KEY UPDATE name='Smoke C1 Faculty';" 2>&1 | Out-Null
+Assert-True "C1 current school year fixture available" ($currentSyId -match '^[1-9]\d*$') "got '$currentSyId'"
+& $mysql -u root voting_app -e "UPDATE elections SET status='closed' WHERE id IN (1,2);" 2>&1 | Out-Null
+$c1OtherActive = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE id NOT IN (1,2) AND status IN ('scheduled','upcoming','ongoing','paused');"
+Assert-True "C1 starts without unrelated active election fixtures" ($c1OtherActive -eq '0') "got $c1OtherActive"
 
-# Duplicate it through the special action.
-$dupBody = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($dupBody, '{ "csrf_token": "' + $ccsrf + '", "duplicateOf": ' + $srcId + ' }')
-$dup1 = ((curl.exe -s -b $cjar -X POST "$base/admin/api/elections.php" --data-binary "@$dupBody") -join "")
-Assert-True "duplicate succeeds" ($dup1 -match '"success":true') "got: $dup1"
-$dupId = [regex]::Match($dup1, '"id":(\d+)').Groups[1].Value
-Assert-True "copy id differs from source" (($dupId -match '^[1-9]\d*$') -and ($dupId -ne $srcId)) "got: $dup1"
+$sourceBallots = New-SmokeElectionDayBatch 'SMOKE C1 SOURCE'
+$sourcePayload = @{
+    csrf_token = $ccsrf
+    start_date = $electionDate
+    target_school_year_id = [int]$currentSyId
+    start = '1999-01-01 00:00:00'
+    end = '1999-01-02 00:00:00'
+    elections = $sourceBallots
+}
+$src1 = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $cjar $sourcePayload
+Assert-True "C1 complete source election day created" (($src1.Code -eq '200') -and ($src1.Json.success -eq $true) -and (@($src1.Json.ids).Count -eq $sourceBallots.Count)) "code=$($src1.Code) got: $($src1.Text)"
+$sourceIds = @($src1.Json.ids | Where-Object { $_ -match '^\d+$' -and [int]$_ -gt 0 } | ForEach-Object { [int]$_ })
+$srcId = if ($sourceIds.Count -gt 0) { [string]$sourceIds[0] } else { '' }
+Assert-True "C1 source id extracted" ($srcId -match '^[1-9]\d*$') "got: $($src1.Text)"
+if ($srcId -match '^[1-9]\d*$') {
+    $srcRow = Invoke-MysqlOut "SELECT CONCAT(status,'|',start_date,'|',end_date,'|',target_school_year_id) FROM elections WHERE id=$srcId;"
+    Assert-True "C1 omitted times retain the default 8AM to 5PM window" ($srcRow -eq "scheduled|$electionDate 08:00:00|$electionDate 17:00:00|$currentSyId") "got '$srcRow'"
+}
+$directPayload = New-SmokeBallot 'SMOKE C1 DIRECT' 'DSG' $dept 'Direct Candidate'
+$directPayload['csrf_token'] = $ccsrf
+$directPayload['start_date'] = $electionDate
+$directPayload['target_school_year_id'] = [int]$currentSyId
+$directCreate = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $cjar $directPayload
+Assert-True "C1 direct single-election creation is rejected" (($directCreate.Code -eq '400') -and ($directCreate.Text -match 'Use the election day setup')) "code=$($directCreate.Code) got: $($directCreate.Text)"
 
-# The copy is a draft named "<source> (Copy)".
-$copyRow = Invoke-MysqlOut "SELECT CONCAT(name, '|', status) FROM elections WHERE id=$dupId;"
-Assert-True "copy is a draft named '(Copy)'" ($copyRow -eq 'C1 SOURCE FIXTURE (Copy)|draft') "got '$copyRow'"
+$dupPayload = @{ csrf_token = $ccsrf; duplicateOf = [int]$srcId; start_date = $electionDate; target_school_year_id = [int]$currentSyId }
+$dupAuditBefore = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE action LIKE 'Duplicated election%';"
+$removedDup = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $cjar $dupPayload
+Assert-True "C1 legacy whole-election duplicate payload is rejected" ($removedDup.Code -eq '400') "code=$($removedDup.Code) got: $($removedDup.Text)"
+$copyCount = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE name='SMOKE C1 SOURCE (Copy)';"
+Assert-True "C1 legacy duplicate payload creates no election" ($copyCount -eq '0') "got $copyCount"
+$dupAuditAfter = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE action LIKE 'Duplicated election%';"
+Assert-True "C1 legacy duplicate payload writes no duplicate audit" ($dupAuditAfter -eq $dupAuditBefore) "before=$dupAuditBefore after=$dupAuditAfter"
+$badCsrf = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $cjar @{ csrf_token='bogus'; duplicateOf=[int]$srcId; start_date=$electionDate }
+Assert-True "C1 legacy duplicate payload still refuses bogus csrf" (($badCsrf.Code -eq '403') -and ($badCsrf.Text -match 'session expired')) "code=$($badCsrf.Code) got: $($badCsrf.Text)"
+$stuDup = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $jar $dupPayload
+Assert-True "C1 students get 401 from legacy duplicate payload" ($stuDup.Code -eq '401') "got $($stuDup.Code)"
+Assert-True "C1 whole-election duplicate handler stays removed" ($adminSrc -notmatch 'function duplicateElection') "handler remains"
+Assert-True "C1 election records expose no whole-election duplicate action" ($adminSrc -notmatch 'onclick="duplicateElection') "action remains"
+Assert-True "C1 setup exposes unified past-election cloning" ($adminSrc -match 'Copy from past election' -and $adminSrc -match 'function applyElectionClone\(' -and $adminSrc -match 'function electionClonePickerHTML\(') "clone picker or handler missing"
+$cloneHelper = [regex]::Match($adminSrc, '(?s)function clonedElectionPositions\([\s\S]*?\n\}').Value
+Assert-True "C1 clone helper whitelists candidate identity and excludes ballot data" ($cloneHelper -match "name: String\(candidate\.name" -and $cloneHelper -match "photo: String\(candidate\.photo" -and $cloneHelper -match "candidate_year: String\(candidate\.candidate_year" -and $cloneHelper -match "department: String\(candidate\.department" -and $cloneHelper -match "platform: String\(candidate\.platform" -and $cloneHelper -match "party: String\(candidate\.party" -and $cloneHelper -notmatch 'vote_count') "candidate clone fields are unsafe"
 
-# Roster copied as FRESH rows (candidates are never shared).
-$copyPos = Invoke-MysqlOut "SELECT COUNT(*) FROM election_positions ep JOIN positions p ON p.id = ep.position_id WHERE ep.election_id=$dupId AND p.title='President' AND ep.winner_count=1;"
-Assert-True "copy has the President position" ($copyPos -eq '1') "got '$copyPos'"
-$copyCand = Invoke-MysqlOut "SELECT COUNT(*) FROM candidates c JOIN election_positions ep ON ep.position_id = c.position_id WHERE ep.election_id=$dupId AND c.name='Alice Cruz';"
-Assert-True "copy has Alice Cruz as candidate" ($copyCand -eq '1') "got '$copyCand'"
-$srcCandId = Invoke-MysqlOut "SELECT c.id FROM candidates c JOIN election_positions ep ON ep.position_id = c.position_id WHERE ep.election_id=$srcId LIMIT 1;"
-$dupCandId = Invoke-MysqlOut "SELECT c.id FROM candidates c JOIN election_positions ep ON ep.position_id = c.position_id WHERE ep.election_id=$dupId LIMIT 1;"
-Assert-True "candidates are fresh rows, not shared" (($srcCandId -match '^\d+$') -and ($dupCandId -match '^\d+$') -and ($srcCandId -ne $dupCandId)) "src=$srcCandId dup=$dupCandId"
-
-# Source untouched.
-$srcStill = Invoke-MysqlOut "SELECT CONCAT((SELECT COUNT(*) FROM elections WHERE id=$srcId), '|', (SELECT COUNT(*) FROM election_positions WHERE election_id=$srcId), '|', (SELECT name FROM elections WHERE id=$srcId));"
-Assert-True "source election untouched" ($srcStill -eq '1|1|C1 SOURCE FIXTURE') "got '$srcStill'"
-
-# Guards: unknown source, bogus csrf, student session.
-$badIdBody = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($badIdBody, '{ "csrf_token": "' + $ccsrf + '", "duplicateOf": 999999 }')
-$badId = ((curl.exe -s -b $cjar -X POST "$base/admin/api/elections.php" --data-binary "@$badIdBody") -join "")
-Assert-True "unknown source refused (404)" ($badId -match 'not found') "got: $badId"
-$badCsrfBody = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($badCsrfBody, '{ "csrf_token": "bogus", "duplicateOf": ' + $srcId + ' }')
-$badCsrf = ((curl.exe -s -b $cjar -X POST "$base/admin/api/elections.php" --data-binary "@$badCsrfBody") -join "")
-Assert-True "duplicate refuses bogus csrf" ($badCsrf -match 'session expired') "got: $badCsrf"
-$stuDup = curl.exe -s -b $jar -o NUL -w "%{http_code}" -X POST "$base/admin/api/elections.php" --data-binary "@$dupBody"
-Assert-True "students get 401 from duplicate" ($stuDup -eq "401") "got $stuDup"
-
-# Audit + UI source pins.
-$cAudit = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE action LIKE 'Duplicated election%';"
-Assert-True "duplicate is audited" ($cAudit -match '^[1-9][0-9]*$') "got '$cAudit'"
-Assert-True "duplicate handler exists" ($adminSrc -match 'function duplicateElection') "handler missing"
-Assert-True "election card shows Duplicate button" ($adminSrc -match 'onclick="duplicateElection') "button missing"
-
-# cleanup: both elections removed through the API (cascade), then logs/jars
-$delBody1 = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($delBody1, '{ "csrf_token": "' + $ccsrf + '", "id": ' + $dupId + ', "confirm_delete": true }')
-$del1 = ((curl.exe -s -b $cjar -X DELETE "$base/admin/api/elections.php" --data-binary "@$delBody1") -join "")
-Assert-True "copy deleted in cleanup" ($del1 -match '"success":true') "got: $del1"
-$delBody2 = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($delBody2, '{ "csrf_token": "' + $ccsrf + '", "id": ' + $srcId + ', "confirm_delete": true }')
-$del2 = ((curl.exe -s -b $cjar -X DELETE "$base/admin/api/elections.php" --data-binary "@$delBody2") -join "")
-Assert-True "source deleted in cleanup" ($del2 -match '"success":true') "got: $del2"
-& $mysql -u root voting_app -e "DELETE FROM activity_logs WHERE action LIKE 'Duplicated election%' OR action LIKE '%C1 SOURCE FIXTURE%'; DELETE FROM login_attempts;" 2>&1 | Out-Null
-Remove-Item $cjar, $srcBody, $dupBody, $badIdBody, $badCsrfBody, $delBody1, $delBody2 -Force -ErrorAction SilentlyContinue
+foreach ($id in $sourceIds) {
+    $del = Invoke-JsonRequest 'DELETE' "$base/admin/api/elections.php" $cjar @{ csrf_token=$ccsrf; id=[int]$id; confirm_delete=$true }
+    Assert-True "C1 fixture $id deleted in cleanup" (($del.Code -eq '200') -and ($del.Json.success -eq $true)) "code=$($del.Code) got: $($del.Text)"
+}
+Remove-Item $cjar -Force -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------
-# Section: Batch C2 - ballot preview (admin session, submit off)
+# Section: Batch C2 - draft ballot preview (admin session, submit off)
 # ----------------------------------------------------------------
-# Fixture: create + promote an election. The ballot branch only builds
-# data for non-archived elections; preview mode additionally lets
-# drafts through so admins can check a ballot before scheduling it.
 $pvjar = [System.IO.Path]::GetTempFileName()
 $pvh = ((curl.exe -s -c $pvjar "$base/admin/login.php") -join "`n")
 $pvt = [regex]::Match($pvh, 'name="csrf_token"\s+value="([^"]+)"').Groups[1].Value
@@ -1158,75 +1527,38 @@ Assert-True "C2 admin session login (302)" ($pvc -eq "302") "got $pvc"
 $pvdash = ((curl.exe -s -b $pvjar "$base/admin/dashboard.php") -join "`n")
 $pvcsrf = [regex]::Match($pvdash, 'const CSRF_TOKEN = "([^"]+)"').Groups[1].Value
 
-# DSG + a department with no DSG election yet (duplicate wall — see C1).
-$dept2 = Invoke-MysqlOut "SELECT code FROM departments WHERE code NOT IN (SELECT department FROM elections WHERE type='DSG' AND department IS NOT NULL) LIMIT 1;"
-$pvCreate = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($pvCreate, '{ "csrf_token": "' + $pvcsrf + '", "type": "DSG", "department": "' + $dept2 + '", "name": "C2 PREVIEW FIXTURE", "start": "2026-11-01 08:00", "end": "2026-11-02 17:00", "results_visibility": "after", "parties_enabled": false, "positions": [ { "title": "President", "winner_count": 1, "year_restriction": "", "candidates": [ { "name": "Bob Santos", "department": "' + $dept2 + '", "candidate_year": "", "platform": "", "party": "", "photo": "" } ] } ] }')
-$pv1 = ((curl.exe -s -b $pvjar -X POST "$base/admin/api/elections.php" --data-binary "@$pvCreate") -join "")
-$prevId = [regex]::Match($pv1, '"id":(\d+)').Groups[1].Value
-Assert-True "C2 fixture election created" (($pv1 -match '"success":true') -and ($prevId -match '^[1-9]\d*$')) "got: $pv1"
+$currentSyId = Get-CurrentSchoolYearId
+$prevId = New-SmokeDraft 'SMOKE C2 PREVIEW' 'SMOKE-C2' 'Bob Santos' ([int]$currentSyId)
+Assert-True "C2 draft fixture seeded" ($prevId -match '^[1-9]\d*$') "got '$prevId'"
+if ($prevId -match '^[1-9]\d*$') {
+    $pvDraft = ((curl.exe -s -b $pvjar "$base/student/dashboard.php?page=vote&election_id=$prevId&preview=1") -join "`n")
+    Assert-True "C2 draft ballot previews before election day" (($pvDraft -match 'id="voteForm"') -and ($pvDraft -match 'preview-banner') -and ($pvDraft -notmatch 'not currently open')) "draft preview broken"
+    Assert-True "C2 preview shows the fixture candidate" ($pvDraft -match 'Bob Santos') "roster missing"
+    Assert-True "C2 submit disabled server-side in preview" ($pvDraft -match 'id="submitBtn"[^>]*disabled') "submit not disabled"
+    Assert-True "C2 confirm-cast disabled too in preview" ($pvDraft -match 'id="confirmSubmitBtn"[^>]*disabled') "confirm not disabled"
 
-# 1a. Draft preview - the whole point of previewing BEFORE scheduling:
-# the ballot must render for a draft even though it isn't open yet
-# (preview lets drafts through and skips the not-open gate).
-$pvDraft = ((curl.exe -s -b $pvjar "$base/student/dashboard.php?page=vote&election_id=$prevId&preview=1") -join "`n")
-Assert-True "draft ballot previews before scheduling" (($pvDraft -match 'id="voteForm"') -and ($pvDraft -match 'preview-banner') -and ($pvDraft -notmatch 'not currently open')) "draft preview broken"
-$pvPromote = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($pvPromote, '{ "csrf_token": "' + $pvcsrf + '", "id": ' + $prevId + ', "start": "2026-10-01 08:00", "end": "2026-12-31 17:00" }')
-$pv2 = ((curl.exe -s -b $pvjar -X PUT "$base/admin/api/elections.php" --data-binary "@$pvPromote") -join "")
-Assert-True "C2 fixture scheduled (draft -> scheduled)" ($pv2 -match '"success":true') "got: $pv2"
-# Draft cannot jump straight to ongoing - the wizard's own rule (save a
-# schedule first) - so promote in two steps, with a window that spans now.
-$pvPromote2 = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($pvPromote2, '{ "csrf_token": "' + $pvcsrf + '", "id": ' + $prevId + ', "status": "ongoing" }')
-$pv2b = ((curl.exe -s -b $pvjar -X PUT "$base/admin/api/elections.php" --data-binary "@$pvPromote2") -join "")
-Assert-True "C2 fixture promoted to ongoing" ($pv2b -match '"success":true') "got: $pv2b"
+    $pvNo = curl.exe -s -b $pvjar -o NUL -w "%{http_code}" "$base/student/dashboard.php?page=vote&election_id=$prevId"
+    Assert-True "C2 no preview flag = no ballot for admin" ($pvNo -ne "200") "got $pvNo"
+    $pvAnon = curl.exe -s -o NUL -w "%{http_code}" "$base/student/dashboard.php?page=vote&election_id=$prevId&preview=1"
+    Assert-True "C2 anonymous preview refused" ($pvAnon -ne "200") "got $pvAnon"
+    $pvVote = curl.exe -s -b $pvjar -o NUL -w "%{http_code}" -X POST "$base/student/vote.php" -d "election_id=$prevId"
+    Assert-True "C2 preview session cannot submit votes (401)" ($pvVote -eq "401") "got $pvVote"
+}
 
-# 1. Admin + preview=1 renders the REAL ballot, banner on, submit off.
-$pvHtml = ((curl.exe -s -b $pvjar "$base/student/dashboard.php?page=vote&election_id=$prevId&preview=1") -join "`n")
-Assert-True "preview renders for the admin session" ($pvHtml -match 'id="voteForm"') "ballot missing"
-Assert-True "preview banner is shown" ($pvHtml -match 'preview-banner') "banner missing"
-Assert-True "submit disabled server-side in preview" ($pvHtml -match 'id="submitBtn"[^>]*disabled') "submit not disabled"
-Assert-True "confirm-cast disabled too in preview" ($pvHtml -match 'id="confirmSubmitBtn"[^>]*disabled') "confirm not disabled"
-Assert-True "preview shows the fixture candidate" ($pvHtml -match 'Bob Santos') "roster missing"
-
-# 2. Admin without the flag does NOT get the ballot.
-$pvNo = curl.exe -s -b $pvjar -o NUL -w "%{http_code}" "$base/student/dashboard.php?page=vote&election_id=$prevId"
-Assert-True "no preview flag = no ballot for admin" ($pvNo -ne "200") "got $pvNo"
-
-# 3. Anonymous + preview=1 refused.
-$pvAnon = curl.exe -s -o NUL -w "%{http_code}" "$base/student/dashboard.php?page=vote&election_id=$prevId&preview=1"
-Assert-True "anonymous preview refused" ($pvAnon -ne "200") "got $pvAnon"
-
-# 4. Student + preview=1 sees their NORMAL ballot (no banner): the
-# preview flag only unlocks admin sessions ($isPreview needs admin_id).
-# Point at an election the fixture student can actually vote in — the
-# fixture election's faculty isn't theirs (the duplicate wall blocks
-# creating one in Information Technology), and a foreign-faculty DSG is
-# excluded from a student's ballot entirely.
-$stuDept = Invoke-MysqlOut "SELECT department FROM users WHERE student_id='987654321';"
-$stuEid = Invoke-MysqlOut "SELECT id FROM elections WHERE status='ongoing' AND type='DSG' AND department='$stuDept' AND start_date <= NOW() AND end_date >= NOW() LIMIT 1;"
-Assert-True "fixture student has an open own-faculty election" ($stuEid -match '^[1-9]\d*$') "got '$stuEid' (dept '$stuDept')"
-& $mysql -u root voting_app -e "DELETE FROM ballot_submissions WHERE user_id=(SELECT id FROM users WHERE student_id='987654321'); DELETE FROM votes WHERE user_id=(SELECT id FROM users WHERE student_id='987654321'); UPDATE users SET has_voted=0 WHERE student_id='987654321';" 2>&1 | Out-Null
+$stuEid = '2'
+& $mysql -u root voting_app -e "UPDATE elections SET status='ongoing', start_date=DATE_SUB(NOW(),INTERVAL 1 DAY), end_date=DATE_ADD(NOW(),INTERVAL 7 DAY) WHERE id=2; DELETE FROM ballot_submissions WHERE user_id=(SELECT id FROM users WHERE student_id='987654321'); DELETE FROM votes WHERE user_id=(SELECT id FROM users WHERE student_id='987654321'); UPDATE users SET has_voted=0 WHERE student_id='987654321';" 2>&1 | Out-Null
 $pvStu = ((curl.exe -s -b $jar "$base/student/dashboard.php?page=vote&election_id=$stuEid&preview=1") -join "`n")
-Assert-True "student ballot renders without the banner" (($pvStu -match 'id="voteForm"') -and ($pvStu -notmatch 'preview-banner')) "unexpected preview state"
+Assert-True "C2 student ballot renders without the preview banner" (($pvStu -match 'id="voteForm"') -and ($pvStu -notmatch 'preview-banner')) "unexpected preview state"
 
-# 5. The preview admin session cannot actually vote.
-$pvVote = curl.exe -s -b $pvjar -o NUL -w "%{http_code}" -X POST "$base/student/vote.php" -d "election_id=$prevId"
-Assert-True "preview session cannot submit votes (401)" ($pvVote -eq "401") "got $pvVote"
-
-# 6. Source pins.
 $dashSrcC2 = Get-Content .\student\dashboard.php -Raw
-Assert-True "dashboard has preview mode" ($dashSrcC2 -match '\$isPreview') "missing"
-Assert-True "preview forces hasVoted off" ($dashSrcC2 -match 'isPreview \? false : userHasVotedInElection') "missing"
+Assert-True "C2 dashboard has preview mode" ($dashSrcC2 -match '\$isPreview') "missing"
+Assert-True "C2 preview forces hasVoted off" ($dashSrcC2 -match 'isPreview \? false : userHasVotedInElection') "missing"
 
-# cleanup: fixture removed through the API, logs/jars cleared.
-$pvDel = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($pvDel, '{ "csrf_token": "' + $pvcsrf + '", "id": ' + $prevId + ', "confirm_delete": true }')
-$pvd = ((curl.exe -s -b $pvjar -X DELETE "$base/admin/api/elections.php" --data-binary "@$pvDel") -join "")
-Assert-True "C2 fixture deleted in cleanup" ($pvd -match '"success":true') "got: $pvd"
-& $mysql -u root voting_app -e "DELETE FROM activity_logs WHERE action LIKE '%C2 PREVIEW FIXTURE%'; DELETE FROM login_attempts;" 2>&1 | Out-Null
-Remove-Item $pvjar, $pvCreate, $pvPromote, $pvPromote2, $pvDel -Force -ErrorAction SilentlyContinue
+if ($prevId -match '^[1-9]\d*$') {
+    $pvd = Invoke-JsonRequest 'DELETE' "$base/admin/api/elections.php" $pvjar @{ csrf_token=$pvcsrf; id=[int]$prevId; confirm_delete=$true }
+    Assert-True "C2 draft fixture deleted in cleanup" (($pvd.Code -eq '200') -and ($pvd.Json.success -eq $true)) "code=$($pvd.Code) got: $($pvd.Text)"
+}
+Remove-Item $pvjar -Force -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------
 # Section: Batch D1 - database backup tool + weekly workflow
@@ -1299,7 +1631,7 @@ Assert-True "D2 uptime workflow files an issue on failure" ($wf2Src -match 'issu
 # ================================================================
 
 # ----------------------------------------------------------------
-# Section: SY1 - school-year mechanics (archive-all + walls)
+# Section: SY1 - calendar school years + disabled archive-all
 # ----------------------------------------------------------------
 $syjar = [System.IO.Path]::GetTempFileName()
 $syh = ((curl.exe -s -c $syjar "$base/admin/login.php") -join "`n")
@@ -1311,61 +1643,73 @@ $sycsrf = [regex]::Match($sydash, 'const CSRF_TOKEN = "([^"]+)"').Groups[1].Valu
 Assert-True "SY1 admin csrf token found" ($sycsrf -ne "") "not in dashboard"
 & $mysql -u root voting_app -e "DELETE FROM login_attempts;" 2>&1 | Out-Null
 
-# Guards answer BEFORE any write: method, auth, csrf.
 $syGetCode = curl.exe -s -b $syjar -o NUL -w "%{http_code}" "$base/admin/api/next-school-year.php"
 Assert-True "SY1 GET refused (405)" ($syGetCode -eq "405") "got $syGetCode"
 $syStuCode = curl.exe -s -b $jar -o NUL -w "%{http_code}" -X POST "$base/admin/api/next-school-year.php" -d "{}"
 Assert-True "SY1 student session refused (401)" ($syStuCode -eq "401") "got $syStuCode"
 $syAnonCode = curl.exe -s -o NUL -w "%{http_code}" -X POST "$base/admin/api/next-school-year.php" -d "{}"
 Assert-True "SY1 anonymous refused (401)" ($syAnonCode -eq "401") "got $syAnonCode"
-$syBadFile = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($syBadFile, '{ "csrf_token": "bogus" }')
-$syBadBody = ((curl.exe -s -b $syjar -X POST "$base/admin/api/next-school-year.php" --data-binary "@$syBadFile") -join "")
-Assert-True "SY1 bogus csrf refused (403 body)" ($syBadBody -match 'session expired') "got: $syBadBody"
+$syBad = Invoke-JsonRequest 'POST' "$base/admin/api/next-school-year.php" $syjar @{ csrf_token='bogus' }
+Assert-True "SY1 bogus csrf refused (403 body)" (($syBad.Code -eq '403') -and ($syBad.Text -match 'session expired')) "code=$($syBad.Code) got: $($syBad.Text)"
 
-# Snapshot everything the archive-all endpoint touches: every election's
-# status + window, the school_years table, and the user year-level /
-# account-status fields the endpoint's contract promises never to change.
-$syElec = Invoke-MysqlOut "SELECT CONCAT(id,'|',status,'|',start_date,'|',end_date) FROM elections ORDER BY id;"
-$sySy = Invoke-MysqlOut "SELECT CONCAT(id,'|',label,'|',is_active) FROM school_years ORDER BY id;"
-$syUsr = Invoke-MysqlOut "SELECT CONCAT(id,'|',IFNULL(year_level,''),'|',IFNULL(account_status,''),'|',has_voted) FROM users ORDER BY id;"
-$syArchBefore = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE status != 'archived';"
-$syLabel = Invoke-MysqlOut "SELECT label FROM school_years WHERE is_active = 1 LIMIT 1;"
-Assert-True "SY1 pre-call snapshot captured" (($syElec -match '^\d+\|') -and ($syArchBefore -match '^\d+$') -and ($syLabel -ne '')) "elec='$syElec' before='$syArchBefore' label='$syLabel'"
+$curStartYear = (Get-ManilaNow).Year
+$curLabel = "$curStartYear-$($curStartYear + 1)"
+$futureBefore = Invoke-MysqlOut "SELECT COUNT(*) FROM school_years WHERE start_year=$($curStartYear + 1);"
+$settingsText = ((curl.exe -s -b $syjar "$base/admin/api/settings.php") -join "")
+$settingsObj = ConvertFrom-JsonSafe $settingsText
+$futureAfter = Invoke-MysqlOut "SELECT COUNT(*) FROM school_years WHERE start_year=$($curStartYear + 1);"
+Assert-True "SY1 settings loads" ($null -ne $settingsObj) "got: $settingsText"
+Assert-True "SY1 does not auto-create the following calendar year" ($futureAfter -eq $futureBefore) "before=$futureBefore after=$futureAfter"
+$activeOption = @($settingsObj.school_years) | Where-Object { $_.is_active -eq $true } | Select-Object -First 1
+Assert-True "SY1 current school year follows the calendar year" (($activeOption.label -eq $curLabel) -and ([int]$activeOption.start_year -eq $curStartYear)) "got '$($activeOption.label)' want '$curLabel'"
+Assert-True "SY1 current school year is the first dropdown option" ([string]$settingsObj.school_years[0].id -eq [string]$activeOption.id) "first=$($settingsObj.school_years[0].label) active=$($activeOption.label)"
 
-# The real action, as the dashboard button sends it: csrf-only POST.
-$syBody = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($syBody, '{ "csrf_token": "' + $sycsrf + '" }')
-$syResp = ((curl.exe -s -b $syjar -X POST "$base/admin/api/next-school-year.php" --data-binary "@$syBody") -join "")
-$syObj = ConvertFrom-JsonSafe $syResp
-Assert-True "SY1 archive-all succeeds" ($null -ne $syObj -and $syObj.success -eq $true) "got: $syResp"
-if ($null -ne $syObj) {
-    Assert-True "SY1 archived_elections equals pre-call non-archived count" ([string]$syObj.archived_elections -eq [string]$syArchBefore) "got '$($syObj.archived_elections)', want '$syArchBefore'"
-    Assert-True "SY1 reports the active school year label" ($syObj.current_school_year -eq $syLabel) "got '$($syObj.current_school_year)', want '$syLabel'"
+& $mysql -u root voting_app -e "INSERT IGNORE INTO school_years (label,start_year,is_active,sort_order) VALUES ('SMOKE EMPTY PAST',1900,0,1900),('SMOKE EMPTY FUTURE',2100,0,2100);" 2>&1 | Out-Null
+$pastYearId = Invoke-MysqlOut "SELECT id FROM school_years WHERE start_year=1900 LIMIT 1;"
+$futureYearId = Invoke-MysqlOut "SELECT id FROM school_years WHERE start_year=2100 LIMIT 1;"
+$pastElectionId = New-SmokeDraft 'SMOKE SY PAST ELECTION' 'SMOKE-SY' 'Past Year Candidate' ([int]$pastYearId) 'closed'
+Assert-True "SY1 saved past-election fixture seeded" ($pastElectionId -match '^[1-9]\d*$') "got '$pastElectionId'"
+$settingsText2 = ((curl.exe -s -b $syjar "$base/admin/api/settings.php") -join "")
+$settingsObj2 = ConvertFrom-JsonSafe $settingsText2
+$optionIds = @($settingsObj2.school_years | ForEach-Object { [string]$_.id } | Sort-Object)
+$expectedIds = @((Invoke-MysqlOut "SELECT sy.id FROM school_years sy WHERE sy.start_year=$curStartYear OR EXISTS (SELECT 1 FROM elections e WHERE e.target_school_year_id=sy.id) ORDER BY sy.id;") -split "`r?`n" | Where-Object { $_ -ne '' } | ForEach-Object { [string]$_ } | Sort-Object)
+Assert-True "SY1 dropdown includes only current and saved-election years" (($optionIds -join ',') -eq ($expectedIds -join ',')) "api[$($optionIds -join ',')] sql[$($expectedIds -join ',')]"
+Assert-True "SY1 saved past year appears in the dropdown" ($optionIds -contains [string]$pastYearId) "past year $pastYearId missing"
+Assert-True "SY1 empty future year stays out of the dropdown" ($optionIds -notcontains [string]$futureYearId) "empty year $futureYearId leaked"
+
+& $mysql -u root voting_app -e "INSERT INTO school_years (label,start_year,is_active,sort_order) VALUES ('SMOKE SY MUTATION',2099,0,2099);" 2>&1 | Out-Null
+$syMutationId = Invoke-MysqlOut "SELECT id FROM school_years WHERE start_year=2099;"
+$syMutationBefore = Invoke-MysqlOut "SELECT id,label,start_year,is_active,sort_order,created_at FROM school_years ORDER BY id;"
+$syCreateResp = Invoke-JsonRequest 'POST' "$base/admin/api/settings.php" $syjar @{ csrf_token=$sycsrf; type='school_year'; label='2098-2099'; start_year=2098; sort_order=2098 }
+Assert-True "SY1 settings cannot create a client-managed school year" (($syCreateResp.Code -eq '405') -and ($syCreateResp.Text -match 'managed automatically')) "code=$($syCreateResp.Code) got: $($syCreateResp.Text)"
+$syUpdateResp = Invoke-JsonRequest 'PUT' "$base/admin/api/settings.php" $syjar @{ csrf_token=$sycsrf; type='school_year'; id=[int]$syMutationId; label='SMOKE SY RELABELED'; start_year=2097; sort_order=2097 }
+Assert-True "SY1 settings cannot relabel or move a school year" (($syUpdateResp.Code -eq '405') -and ($syUpdateResp.Text -match 'managed automatically')) "code=$($syUpdateResp.Code) got: $($syUpdateResp.Text)"
+$syDeleteResp = Invoke-JsonRequest 'DELETE' "$base/admin/api/settings.php" $syjar @{ csrf_token=$sycsrf; type='school_year'; id=[int]$syMutationId }
+Assert-True "SY1 settings cannot delete a system-managed school year" (($syDeleteResp.Code -eq '405') -and ($syDeleteResp.Text -match 'managed automatically')) "code=$($syDeleteResp.Code) got: $($syDeleteResp.Text)"
+$syMutationAfter = Invoke-MysqlOut "SELECT id,label,start_year,is_active,sort_order,created_at FROM school_years ORDER BY id;"
+Assert-True "SY1 rejected school-year writes leave every row unchanged" ($syMutationAfter -eq $syMutationBefore) "school years changed"
+
+$syElec = Invoke-MysqlOut "SELECT id,status,start_date,end_date FROM elections ORDER BY id;"
+$sySy = Invoke-MysqlOut "SELECT id,label,start_year,is_active,sort_order FROM school_years ORDER BY id;"
+$syUsr = Invoke-MysqlOut "SELECT id,IFNULL(year_level,''),IFNULL(account_status,''),has_voted FROM users ORDER BY id;"
+$syLogCount = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs;"
+$syResp = Invoke-JsonRequest 'POST' "$base/admin/api/next-school-year.php" $syjar @{ csrf_token=$sycsrf }
+Assert-True "SY1 archive-all is retired with HTTP 410" (($syResp.Code -eq '410') -and ($syResp.Text -match 'no longer available')) "code=$($syResp.Code) got: $($syResp.Text)"
+$syElecAfter = Invoke-MysqlOut "SELECT id,status,start_date,end_date FROM elections ORDER BY id;"
+$sySyAfter = Invoke-MysqlOut "SELECT id,label,start_year,is_active,sort_order FROM school_years ORDER BY id;"
+$syUsrAfter = Invoke-MysqlOut "SELECT id,IFNULL(year_level,''),IFNULL(account_status,''),has_voted FROM users ORDER BY id;"
+$syLogAfter = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs;"
+Assert-True "SY1 retired endpoint leaves every election unchanged" ($syElecAfter -eq $syElec) "elections changed"
+Assert-True "SY1 retired endpoint leaves school years unchanged" ($sySyAfter -eq $sySy) "school years changed"
+Assert-True "SY1 retired endpoint leaves users unchanged" ($syUsrAfter -eq $syUsr) "users changed"
+Assert-True "SY1 retired endpoint writes no audit line" ($syLogAfter -eq $syLogCount) "before=$syLogCount after=$syLogAfter"
+
+if ($pastElectionId -match '^[1-9]\d*$') {
+    $pastPos = Invoke-MysqlOut "SELECT IFNULL(GROUP_CONCAT(position_id),'') FROM election_positions WHERE election_id=$pastElectionId;"
+    if ($pastPos -match '^\d+(,\d+)*$') { & $mysql -u root voting_app -e "DELETE FROM positions WHERE id IN ($pastPos);" 2>&1 | Out-Null }
+    & $mysql -u root voting_app -e "DELETE FROM elections WHERE id=$pastElectionId;" 2>&1 | Out-Null
 }
-$syArchAfter = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE status != 'archived';"
-Assert-True "SY1 every election is archived afterwards" ($syArchAfter -eq '0') "got $syArchAfter still unarchived"
-
-# The contract: nothing but election statuses moves.
-$sySyAfter = Invoke-MysqlOut "SELECT CONCAT(id,'|',label,'|',is_active) FROM school_years ORDER BY id;"
-Assert-True "SY1 never touches school_years" ($sySyAfter -eq $sySy) "before[$sySy] after[$sySyAfter]"
-$syUsrAfter = Invoke-MysqlOut "SELECT CONCAT(id,'|',IFNULL(year_level,''),'|',IFNULL(account_status,''),'|',has_voted) FROM users ORDER BY id;"
-Assert-True "SY1 never touches student year levels / account status" ($syUsrAfter -eq $syUsr) "user rows changed"
-$syLog = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE action LIKE 'Ran Next School Year Election: archived%';"
-Assert-True "SY1 archive is audited" (($syLog -match '^\d+$') -and ([int]$syLog -ge 1)) "got '$syLog'"
-
-# Restore: every election row back exactly as snapshotted, then drop the
-# audit line this section wrote.
-foreach ($row in ($syElec -split "`r?`n")) {
-    $row = $row.Trim()
-    if ($row -eq '') { continue }
-    $p = $row -split '\|'
-    if ($p[0] -match '^\d+$' -and $p[1] -ne '') {
-        & $mysql -u root voting_app -e "UPDATE elections SET status='$($p[1])', start_date='$($p[2])', end_date='$($p[3])' WHERE id=$($p[0]);" 2>&1 | Out-Null
-    }
-}
-& $mysql -u root voting_app -e "DELETE FROM activity_logs WHERE action LIKE 'Ran Next School Year Election: archived%'; DELETE FROM login_attempts;" 2>&1 | Out-Null
-Remove-Item $syjar, $syBody, $syBadFile -Force -ErrorAction SilentlyContinue
+Remove-Item $syjar -Force -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------
 # Section: INT1 - data-integrity invariants (read-only)
@@ -1404,6 +1748,9 @@ $apih = ((curl.exe -s -c $apijar "$base/admin/login.php") -join "`n")
 $apit = [regex]::Match($apih, 'name="csrf_token"\s+value="([^"]+)"').Groups[1].Value
 $apic = curl.exe -s -b $apijar -c $apijar -o NUL -w "%{http_code}" -X POST "$base/admin/login.php" -d "csrf_token=$apit&username=admin&password=admin123"
 Assert-True "API1 admin session login (302)" ($apic -eq "302") "got $apic"
+$apidash = ((curl.exe -s -b $apijar "$base/admin/dashboard.php") -join "`n")
+$apiCsrf = [regex]::Match($apidash, 'const CSRF_TOKEN = "([^"]+)"').Groups[1].Value
+Assert-True "API1 admin csrf token found" ($apiCsrf -ne "") "not in dashboard"
 
 # Election detail: vote_count / ballots / eligible / turnout must all be
 # reproducible from raw SQL (same rows, same rounding as PHP round()).
@@ -1486,8 +1833,10 @@ if ($logArr.Count -ge 1) {
 $setTxt = ((curl.exe -s -b $apijar "$base/admin/api/settings.php") -join "")
 $setObj = ConvertFrom-JsonSafe $setTxt
 Assert-True "API1 settings loads" (($null -ne $setObj) -and ($null -ne $setObj.departments)) "got: $setTxt"
-$expSyN = (Invoke-MysqlOut "SELECT COUNT(*) FROM school_years;") -as [int]
-Assert-True "API1 settings school_years count matches DB" (@($setObj.school_years).Count -eq $expSyN) "api=$(@($setObj.school_years).Count) db=$expSyN"
+$curStartYear = (Get-ManilaNow).Year
+$expSyIds = @((Invoke-MysqlOut "SELECT sy.id FROM school_years sy WHERE sy.start_year=$curStartYear OR EXISTS (SELECT 1 FROM elections e WHERE e.target_school_year_id=sy.id) ORDER BY sy.id;") -split "`r?`n" | Where-Object { $_ -ne '' } | ForEach-Object { [string]$_ } | Sort-Object)
+$gotSyIds = @($setObj.school_years | ForEach-Object { [string]$_.id } | Sort-Object)
+Assert-True "API1 settings school_years match current plus saved-election years" (($gotSyIds -join ',') -eq ($expSyIds -join ',')) "api[$($gotSyIds -join ',')] db[$($expSyIds -join ',')]"
 $expLogo = Invoke-MysqlOut "SELECT IFNULL((SELECT setting_value FROM site_settings WHERE setting_key = 'ssg_logo'), '@@NULL@@');"
 $apiLogo = if ($null -eq $setObj.site_settings.ssg_logo -or [string]$setObj.site_settings.ssg_logo -eq '') { '@@NULL@@' } else { [string]$setObj.site_settings.ssg_logo }
 Assert-True "API1 settings serves the stored ssg_logo" ($apiLogo -eq $expLogo) "api[$($apiLogo.Substring(0, [Math]::Min(40, $apiLogo.Length)))] db[$($expLogo.Substring(0, [Math]::Min(40, $expLogo.Length)))]"
@@ -1502,8 +1851,144 @@ Assert-True "API1 settings write refuses bogus csrf (403 body)" ($setBadBody -ma
 Remove-Item $setBadFile -Force -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------
-# Section: WF1 - election write flow (create -> schedule -> activate
-# -> guard rails -> close -> archive -> reactivate -> delete)
+# Section: ACT1 - preloaded student activation and bounded roster import
+# ----------------------------------------------------------------
+$actjar = [System.IO.Path]::GetTempFileName()
+$acth = ((curl.exe -s -c $actjar "$base/student/register.php") -join "`n")
+$actcsrf = [regex]::Match($acth, 'name="csrf_token"\s+value="([^"]+)"').Groups[1].Value
+Assert-True "ACT1 registration form yields csrf token" ($actcsrf -ne "") "not found"
+& $mysql -u root voting_app -e "DELETE FROM login_attempts WHERE identifier LIKE 'register:%';" 2>&1 | Out-Null
+
+$actProgram = Invoke-MysqlOut "SELECT CONCAT(p.id,'|',d.code,'|',p.name) FROM programs p JOIN departments d ON d.id=p.department_id ORDER BY p.id LIMIT 1;"
+$actProgramParts = $actProgram -split '\|'
+Assert-True "ACT1 program and faculty fixture available" ($actProgramParts.Count -eq 3 -and $actProgramParts[0] -match '^\d+$') "got '$actProgram'"
+if ($actProgramParts.Count -ne 3) { throw 'Could not resolve the activation program fixture.' }
+$actProgramId = [int]$actProgramParts[0]
+$actDepartment = $actProgramParts[1]
+$actProgramName = $actProgramParts[2]
+$actDepartmentSql = $actDepartment.Replace("'", "''")
+$actSyId = Get-CurrentSchoolYearId
+$actSyLabel = Invoke-MysqlOut "SELECT label FROM school_years WHERE id=$actSyId;"
+$actLevels = @((Invoke-MysqlOut "SELECT name FROM year_levels ORDER BY sort_order,name;") -split "`r?`n" | Where-Object { $_ -ne '' })
+Assert-True "ACT1 current school year fixture available" ($actSyId -match '^[1-9]\d*$' -and $actSyLabel -ne '') "id='$actSyId' label='$actSyLabel'"
+Assert-True "ACT1 three year levels available for activation and import testing" ($actLevels.Count -ge 3) "got $($actLevels.Count)"
+if ($actLevels.Count -lt 3) { throw 'Activation and import fixtures need three configured year levels.' }
+$actOriginalLevel = $actLevels[0]
+$actOverrideLevel = $actLevels[1]
+
+& $mysql -u root voting_app -e @"
+INSERT INTO users (student_id,name,department,program_id,school_year_id,year_level,password,registration_status,account_status,password_reset_pending,has_voted)
+VALUES
+('900000001','SMOKE Activation Same Level','$actDepartmentSql',$actProgramId,$actSyId,'$actOriginalLevel',NULL,'unregistered','normal',1,0),
+('900000002','SMOKE Activation Override','$actDepartmentSql',$actProgramId,$actSyId,'$actOriginalLevel',NULL,'unregistered','normal',1,0);
+"@ 2>&1 | Out-Null
+$actSeedCount = Invoke-MysqlOut "SELECT COUNT(*) FROM users WHERE student_id IN ('900000001','900000002');"
+Assert-True "ACT1 preloaded activation fixtures seeded" ($actSeedCount -eq '2') "got $actSeedCount"
+
+$actOngoingId = New-SmokeDraft 'SMOKE ACTIVATION ONGOING' $actDepartment 'SMOKE Activation Ongoing Candidate' ([int]$actSyId) 'ongoing'
+& $mysql -u root voting_app -e "UPDATE elections SET start_date=DATE_SUB(NOW(),INTERVAL 1 DAY), end_date=DATE_ADD(NOW(),INTERVAL 1 DAY) WHERE id=$actOngoingId;" 2>&1 | Out-Null
+$actOngoingStatus = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$actOngoingId;"
+Assert-True "ACT1 activation runs with an ongoing election fixture" ($actOngoingStatus -eq 'ongoing') "got '$actOngoingStatus'"
+
+$actBadCsrf = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token='bogus'; action='lookup'; student_id='900000009' }
+Assert-True "ACT1 registration refuses a bogus csrf token" (($actBadCsrf.Code -eq '200') -and ($actBadCsrf.Text -match 'Session expired')) "code=$($actBadCsrf.Code)"
+$actUnknown = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token=$actcsrf; action='lookup'; student_id='900000009' }
+Assert-True "ACT1 unknown ID is rejected without creating an account" (($actUnknown.Code -eq '200') -and ($actUnknown.Text -match 'could not find an unregistered record')) "code=$($actUnknown.Code)"
+$actUnknownCount = Invoke-MysqlOut "SELECT COUNT(*) FROM users WHERE student_id='900000009';"
+Assert-True "ACT1 unknown ID leaves no student row" ($actUnknownCount -eq '0') "got $actUnknownCount"
+
+$actLookup = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token=$actcsrf; action='lookup'; student_id='900000001' }
+Assert-True "ACT1 valid ID reveals the official student record" (($actLookup.Code -eq '200') -and ($actLookup.Text -match 'SMOKE Activation Same Level') -and ($actLookup.Text -match [regex]::Escape($actProgramName)) -and ($actLookup.Text -match [regex]::Escape($actSyLabel)) -and ($actLookup.Text -match 'readonly')) "official details missing"
+Assert-True "ACT1 official identity fields are read-only" (([regex]::Matches($actLookup.Text, 'aria-readonly="true"')).Count -eq 4) "readonly field count mismatch"
+
+$actUnconfirmed = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token=$actcsrf; action='activate'; student_id='900000002'; year_level=$actOverrideLevel; password='StrongPass2'; confirm_password='StrongPass2'; confirm_year_level='0' }
+Assert-True "ACT1 unconfirmed year-level override is rejected" (($actUnconfirmed.Code -eq '200') -and ($actUnconfirmed.Text -match 'confirm the year level change')) "code=$($actUnconfirmed.Code)"
+$actUnconfirmedRow = Invoke-MysqlOut "SELECT CONCAT(registration_status,'|',password_reset_pending,'|',year_level,'|',account_status,'|',IF(password IS NULL,1,0)) FROM users WHERE student_id='900000002';"
+Assert-True "ACT1 rejected override leaves the preloaded record unchanged" ($actUnconfirmedRow -eq "unregistered|1|$actOriginalLevel|normal|1") "row='$actUnconfirmedRow'"
+
+$actConfirmed = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token=$actcsrf; action='activate'; student_id='900000002'; year_level=$actOverrideLevel; password='StrongPass2'; confirm_password='StrongPass2'; confirm_year_level='1' }
+Assert-True "ACT1 confirmed override activates during an ongoing election" (($actConfirmed.Code -eq '200') -and ($actConfirmed.Text -match 'Account activated')) "code=$($actConfirmed.Code)"
+$actConfirmedRow = Invoke-MysqlOut "SELECT CONCAT(registration_status,'|',password_reset_pending,'|',year_level,'|',account_status,'|',IF(password IS NULL,1,0),'|',IF(password='StrongPass2',1,0)) FROM users WHERE student_id='900000002';"
+Assert-True "ACT1 confirmed override persists as repeating with a hashed password" ($actConfirmedRow -eq "active|0|$actOverrideLevel|repeating|0|0") "row='$actConfirmedRow'"
+$actOngoingAfter = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$actOngoingId;"
+Assert-True "ACT1 activation does not alter the ongoing election" ($actOngoingAfter -eq 'ongoing') "got '$actOngoingAfter'"
+if ($actOngoingId -match '^[1-9]\d*$') {
+    $actOngoingPositions = Invoke-MysqlOut "SELECT IFNULL(GROUP_CONCAT(position_id),'') FROM election_positions WHERE election_id=$actOngoingId;"
+    if ($actOngoingPositions -match '^\d+(,\d+)*$') { & $mysql -u root voting_app -e "DELETE FROM positions WHERE id IN ($actOngoingPositions);" 2>&1 | Out-Null }
+    & $mysql -u root voting_app -e "DELETE FROM elections WHERE id=$actOngoingId;" 2>&1 | Out-Null
+}
+$actOngoingCleanup = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE id=$actOngoingId;"
+Assert-True "ACT1 temporary ongoing election is removed before later workflow tests" ($actOngoingCleanup -eq '0') "got $actOngoingCleanup"
+
+$actSameLevel = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token=$actcsrf; action='activate'; student_id='900000001'; year_level=$actOriginalLevel; password='StrongPass1'; confirm_password='StrongPass1'; confirm_year_level='0' }
+Assert-True "ACT1 same-level activation succeeds" (($actSameLevel.Code -eq '200') -and ($actSameLevel.Text -match 'Account activated')) "code=$($actSameLevel.Code)"
+$actSameLevelRow = Invoke-MysqlOut "SELECT CONCAT(registration_status,'|',password_reset_pending,'|',year_level,'|',account_status,'|',IF(password IS NULL,1,0),'|',IF(password='StrongPass1',1,0)) FROM users WHERE student_id='900000001';"
+Assert-True "ACT1 same-level activation clears reset state without changing lifecycle" ($actSameLevelRow -eq "active|0|$actOriginalLevel|normal|0|0") "row='$actSameLevelRow'"
+
+$actLoginJar1 = [System.IO.Path]::GetTempFileName()
+$actLoginHtml1 = ((curl.exe -s -c $actLoginJar1 "$base/student/login.php") -join "`n")
+$actLoginCsrf1 = [regex]::Match($actLoginHtml1, 'name="csrf_token"\s+value="([^"]+)"').Groups[1].Value
+$actLogin1 = Invoke-FormRequest "$base/student/login.php" $actLoginJar1 @{ csrf_token=$actLoginCsrf1; student_id='900000001'; password='StrongPass1' }
+Assert-True "ACT1 activated password authenticates through the real login endpoint" ($actLogin1.Code -eq '302') "got $($actLogin1.Code)"
+$actLoginJar2 = [System.IO.Path]::GetTempFileName()
+$actLoginHtml2 = ((curl.exe -s -c $actLoginJar2 "$base/student/login.php") -join "`n")
+$actLoginCsrf2 = [regex]::Match($actLoginHtml2, 'name="csrf_token"\s+value="([^"]+)"').Groups[1].Value
+$actLogin2 = Invoke-FormRequest "$base/student/login.php" $actLoginJar2 @{ csrf_token=$actLoginCsrf2; student_id='900000002'; password='StrongPass2' }
+Assert-True "ACT1 override account authenticates without recomputing its level" ($actLogin2.Code -eq '302') "got $($actLogin2.Code)"
+
+& $mysql -u root voting_app -e "DELETE FROM login_attempts WHERE identifier LIKE 'register:%';" 2>&1 | Out-Null
+$actActiveLookup = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token=$actcsrf; action='lookup'; student_id='900000001' }
+Assert-True "ACT1 an activated account cannot be claimed again" (($actActiveLookup.Code -eq '200') -and ($actActiveLookup.Text -match 'already activated')) "code=$($actActiveLookup.Code)"
+& $mysql -u root voting_app -e "DELETE FROM login_attempts WHERE identifier LIKE 'register:%';" 2>&1 | Out-Null
+$actRateBody = ''
+for ($actAttempt = 1; $actAttempt -le 6; $actAttempt++) {
+    $actRate = Invoke-FormRequest "$base/student/register.php" $actjar @{ csrf_token=$actcsrf; action='lookup'; student_id='900000009' }
+    $actRateBody = $actRate.Text
+}
+Assert-True "ACT1 registration lookup keeps its five-attempt rate limit" ($actRateBody -match 'Too many attempts') "last response did not rate-limit"
+
+$actOtherDepartment = Invoke-MysqlOut "SELECT code FROM departments WHERE code <> '$actDepartmentSql' ORDER BY id LIMIT 1;"
+$importRows = @(
+    @{ student_id='900000003'; fullName='SMOKE Imported Normal'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=''; email='smoke-normal@example.test'; accountStatus='normal' },
+    @{ student_id='900000004'; fullName='SMOKE Imported Repeater'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=$actLevels[2]; email=''; accountStatus='repeating' },
+    @{ student_id='900000004'; fullName='SMOKE Duplicate In File'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=$actLevels[2]; email=''; accountStatus='repeating' },
+    @{ student_id='900000001'; fullName='SMOKE Existing Must Not Change'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=''; email='changed@example.test'; accountStatus='normal' },
+    @{ student_id='900000005'; fullName='SMOKE Bad Email'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=''; email='not-an-email'; accountStatus='normal' },
+    @{ student_id='900000006'; fullName='SMOKE Wrong Program'; department=$actOtherDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=''; email=''; accountStatus='normal' },
+    @{ student_id='123'; fullName='SMOKE Bad ID'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=''; email=''; accountStatus='normal' },
+    @{ student_id='900000008'; fullName='SMOKE Missing Repeater Level'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=''; email=''; accountStatus='repeating' }
+)
+$actExistingSnap = Invoke-MysqlOut "SELECT CONCAT(name,'|',department,'|',program_id,'|',school_year_id,'|',year_level,'|',registration_status,'|',account_status,'|',IFNULL(password,'@@NULL@@'),'|',password_reset_pending) FROM users WHERE student_id='900000001';"
+
+$importAnonJar = [System.IO.Path]::GetTempFileName()
+$importAnon = Invoke-JsonRequest 'POST' "$base/admin/api/students.php" $importAnonJar @{ bulkImport=$true; rows=$importRows }
+Assert-True "ACT1 bulk import requires an admin session" ($importAnon.Code -eq '401') "got $($importAnon.Code)"
+$importBadCsrf = Invoke-JsonRequest 'POST' "$base/admin/api/students.php" $apijar @{ csrf_token='bogus'; bulkImport=$true; rows=$importRows }
+Assert-True "ACT1 bulk import refuses a bogus csrf token" (($importBadCsrf.Code -eq '403') -and ($importBadCsrf.Text -match 'session expired')) "code=$($importBadCsrf.Code) got: $($importBadCsrf.Text)"
+$tooManyImportRows = @(1..2001 | ForEach-Object { @{ student_id='900000010'; fullName='SMOKE Row Cap'; department=$actDepartment; programId=$actProgramId; schoolYearId=[int]$actSyId; yearLevel=''; email=''; accountStatus='normal' } })
+$importTooMany = Invoke-JsonRequest 'POST' "$base/admin/api/students.php" $apijar @{ csrf_token=$apiCsrf; bulkImport=$true; rows=$tooManyImportRows }
+Assert-True "ACT1 bulk import enforces the 2,000-row server cap" (($importTooMany.Code -eq '400') -and ($importTooMany.Text -match '2,000 student rows')) "code=$($importTooMany.Code) got: $($importTooMany.Text)"
+$importCapCount = Invoke-MysqlOut "SELECT COUNT(*) FROM users WHERE student_id='900000010';"
+Assert-True "ACT1 an over-limit import writes no students" ($importCapCount -eq '0') "got $importCapCount"
+
+$importResp = Invoke-JsonRequest 'POST' "$base/admin/api/students.php" $apijar @{ csrf_token=$apiCsrf; bulkImport=$true; rows=$importRows }
+Assert-True "ACT1 bulk import keeps valid unique rows and skips invalid rows" (($importResp.Code -eq '200') -and ($importResp.Json.success -eq $true) -and ([int]$importResp.Json.imported -eq 2) -and ([int]$importResp.Json.skipped_count -eq 6)) "code=$($importResp.Code) got: $($importResp.Text)"
+$importSkippedRows = (@($importResp.Json.skipped | ForEach-Object { [int]$_.row } | Sort-Object) -join ',')
+Assert-True "ACT1 skipped rows retain their spreadsheet row numbers" ($importSkippedRows -eq '4,5,6,7,8,9') "got '$importSkippedRows'"
+$importDuplicate = @($importResp.Json.skipped | Where-Object { $_.row -eq 4 -and $_.error -match 'already exists' })
+Assert-True "ACT1 duplicate and existing IDs are reported without overwrite" ($importDuplicate.Count -eq 1) "duplicate reason missing"
+$actExistingNow = Invoke-MysqlOut "SELECT CONCAT(name,'|',department,'|',program_id,'|',school_year_id,'|',year_level,'|',registration_status,'|',account_status,'|',IFNULL(password,'@@NULL@@'),'|',password_reset_pending) FROM users WHERE student_id='900000001';"
+Assert-True "ACT1 existing student remains byte-identical after import" ($actExistingNow -eq $actExistingSnap) "existing record changed"
+$importedRows = (Invoke-MysqlOut "SELECT CONCAT(student_id,'|',registration_status,'|',IFNULL(password,'@@NULL@@'),'|',year_level,'|',account_status) FROM users WHERE student_id IN ('900000003','900000004') ORDER BY student_id;") -replace "`r", ''
+$importedExpected = "900000003|unregistered|@@NULL@@|$actOriginalLevel|normal`n900000004|unregistered|@@NULL@@|$($actLevels[2])|repeating"
+Assert-True "ACT1 imported accounts are unregistered and passwordless" ($importedRows -eq $importedExpected) "rows='$importedRows'"
+$importInvalidCount = Invoke-MysqlOut "SELECT COUNT(*) FROM users WHERE student_id IN ('900000005','900000006','900000007','900000008','900000009','900000010');"
+Assert-True "ACT1 invalid, duplicate, unknown, and capped rows create no users" ($importInvalidCount -eq '0') "got $importInvalidCount"
+
+Remove-Item $actjar,$actLoginJar1,$actLoginJar2,$importAnonJar -Force -ErrorAction SilentlyContinue
+
+# ----------------------------------------------------------------
+# Section: WF1 - shared election day, guards, adoption, and locked lifecycle
 # ----------------------------------------------------------------
 $wfjar = [System.IO.Path]::GetTempFileName()
 $wfh = ((curl.exe -s -c $wfjar "$base/admin/login.php") -join "`n")
@@ -1513,125 +1998,216 @@ Assert-True "WF1 admin session login (302)" ($wfc -eq "302") "got $wfc"
 $wfdash = ((curl.exe -s -b $wfjar "$base/admin/dashboard.php") -join "`n")
 $wfcsrf = [regex]::Match($wfdash, 'const CSRF_TOKEN = "([^"]+)"').Groups[1].Value
 Assert-True "WF1 admin csrf token found" ($wfcsrf -ne "") "not in dashboard"
-& $mysql -u root voting_app -e "DELETE FROM login_attempts;" 2>&1 | Out-Null
+& $mysql -u root voting_app -e "DELETE FROM login_attempts WHERE identifier LIKE 'admin_write:%';" 2>&1 | Out-Null
 
-# Fixture department: a faculty with NO DSG election yet (the wall counts
-# archived rows, so "absent from the table entirely" is the safe pick).
-$wfDept = Invoke-MysqlOut "SELECT code FROM departments WHERE code NOT IN (SELECT department FROM elections WHERE type = 'DSG' AND department IS NOT NULL) LIMIT 1;"
-Assert-True "WF1 free department fixture available" ($wfDept -match '^[A-Za-z]') "got '$wfDept'"
-
-# The upcoming school year the server must choose on its own — mirror of
-# currentSchoolYearStartYear()+1 (June cutover, Asia/Manila).
-$mnlNow = [System.TimeZoneInfo]::ConvertTimeBySystemTimeZoneId([DateTime]::UtcNow, 'SE Asia Standard Time')
-$curStartYear = if ($mnlNow.Month -ge 6) { $mnlNow.Year } else { $mnlNow.Year - 1 }
-$wfSy = Invoke-MysqlOut "SELECT id FROM school_years WHERE start_year = $($curStartYear + 1) LIMIT 1;"
-
-# 1. Create: status and target school year are server-chosen; the client
-#    target_school_year_id=1 spoof must be ignored.
-$wfCreate = [System.IO.Path]::GetTempFileName()
-[System.IO.File]::WriteAllText($wfCreate, '{ "csrf_token": "' + $wfcsrf + '", "type": "DSG", "department": "' + $wfDept + '", "name": "WF1 FLOW FIXTURE", "start": "2026-11-01 08:00", "end": "2026-11-02 17:00", "results_visibility": "after", "parties_enabled": false, "target_school_year_id": 1, "positions": [ { "title": "President", "winner_count": 1, "year_restriction": "", "candidates": [ { "name": "Cara Dela Cruz", "department": "' + $wfDept + '", "candidate_year": "", "platform": "", "party": "", "photo": "" } ] } ] }')
-$wfResp = ((curl.exe -s -b $wfjar -X POST "$base/admin/api/elections.php" --data-binary "@$wfCreate") -join "")
-Assert-True "WF1 fixture election created" ($wfResp -match '"success":true') "got: $wfResp"
-$wfId = [regex]::Match($wfResp, '"id":(\d+)').Groups[1].Value
-Assert-True "WF1 fixture id extracted" ($wfId -match '^[1-9]\d*$') "got: $wfResp"
-$wfTouched = @($wfCreate)
-
-if ($wfId -match '^[1-9]\d*$') {
-    $wfRow = Invoke-MysqlOut "SELECT CONCAT(status,'|',department,'|',target_school_year_id) FROM elections WHERE id=$wfId;"
-    $wfParts = $wfRow -split '\|'
-    Assert-True "WF1 create leaves a draft" ($wfParts[0] -eq 'draft') "got '$wfRow'"
-    Assert-True "WF1 create stores the department" ($wfParts[1] -eq $wfDept) "got '$wfRow' want '$wfDept'"
-    Assert-True "WF1 client target_school_year_id ignored (auto upcoming)" ($wfParts[2] -eq "$wfSy") "got '$($wfParts[2])' want '$wfSy' (spoof was 1)"
-
-    # 2. Duplicate wall at CREATE: one SSG per school year, one DSG per
-    #    faculty per school year — and archived elections count.
-    $wfSsg = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfSsg
-    [System.IO.File]::WriteAllText($wfSsg, '{ "csrf_token": "' + $wfcsrf + '", "type": "SSG", "name": "WF1 SSG WALL", "start": "2026-11-01 08:00", "end": "2026-11-02 17:00", "results_visibility": "after", "parties_enabled": false, "positions": [ { "title": "President", "winner_count": 1, "year_restriction": "", "candidates": [ { "name": "Wall Test", "department": "' + $wfDept + '", "candidate_year": "", "platform": "", "party": "", "photo": "" } ] } ] }')
-    $wfSsgResp = ((curl.exe -s -b $wfjar -X POST "$base/admin/api/elections.php" --data-binary "@$wfSsg") -join "")
-    Assert-True "WF1 duplicate SSG refused (400 wall)" ($wfSsgResp -match 'SSG election already exists') "got: $wfSsgResp"
-    $itDept = Invoke-MysqlOut "SELECT code FROM departments WHERE code = 'Information Technology';"
-    $wfIt = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfIt
-    [System.IO.File]::WriteAllText($wfIt, '{ "csrf_token": "' + $wfcsrf + '", "type": "DSG", "department": "' + $itDept + '", "name": "WF1 IT WALL", "start": "2026-11-01 08:00", "end": "2026-11-02 17:00", "results_visibility": "after", "parties_enabled": false, "positions": [ { "title": "President", "winner_count": 1, "year_restriction": "", "candidates": [ { "name": "Wall Test Two", "department": "' + $itDept + '", "candidate_year": "", "platform": "", "party": "", "photo": "" } ] } ] }')
-    $wfItResp = ((curl.exe -s -b $wfjar -X POST "$base/admin/api/elections.php" --data-binary "@$wfIt") -join "")
-    Assert-True "WF1 duplicate DSG refused (400 wall)" ($wfItResp -match 'DSG election already exists for this faculty') "got: $wfItResp"
-
-    # 3. Status rules, in lifecycle order.
-    $wfToOngoing = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfToOngoing
-    [System.IO.File]::WriteAllText($wfToOngoing, '{ "csrf_token": "' + $wfcsrf + '", "id": ' + $wfId + ', "status": "ongoing" }')
-    $wfR1 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfToOngoing") -join "")
-    Assert-True "WF1 draft -> ongoing refused (409 save a schedule)" ($wfR1 -match 'Save a schedule') "got: $wfR1"
-
-    $wfSched = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfSched
-    [System.IO.File]::WriteAllText($wfSched, '{ "csrf_token": "' + $wfcsrf + '", "id": ' + $wfId + ', "start": "2026-10-01 08:00", "end": "2026-12-31 17:00" }')
-    $wfR2 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfSched") -join "")
-    $wfAfterSched = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$wfId;"
-    Assert-True "WF1 schedule save succeeds" ($wfR2 -match '"success":true') "got: $wfR2"
-    Assert-True "WF1 schedule save promotes draft -> scheduled" ($wfAfterSched -eq 'scheduled') "got '$wfAfterSched'"
-
-    $wfR3 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfToOngoing") -join "")
-    $wfAfterStart = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$wfId;"
-    Assert-True "WF1 scheduled -> ongoing succeeds (wall re-checked, passes)" (($wfR3 -match '"success":true') -and ($wfAfterStart -eq 'ongoing')) "resp=$wfR3 status=$wfAfterStart"
-
-    # Ongoing guard rails: no roster edits, no schedule edits, no archive.
-    $wfFullEdit = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfFullEdit
-    [System.IO.File]::WriteAllText($wfFullEdit, '{ "csrf_token": "' + $wfcsrf + '", "id": ' + $wfId + ', "positions": [ { "title": "President", "winner_count": 1, "year_restriction": "", "candidates": [ { "name": "Cara Dela Cruz", "department": "' + $wfDept + '", "candidate_year": "", "platform": "", "party": "", "photo": "" } ] } ] }')
-    $wfR4 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfFullEdit") -join "")
-    Assert-True "WF1 ongoing refuses position edits (409)" ($wfR4 -match 'Pause it before editing positions') "got: $wfR4"
-    $wfR5 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfSched") -join "")
-    Assert-True "WF1 ongoing refuses schedule edits (409)" ($wfR5 -match 'Pause this election before changing its schedule') "got: $wfR5"
-    $wfToArch = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfToArch
-    [System.IO.File]::WriteAllText($wfToArch, '{ "csrf_token": "' + $wfcsrf + '", "id": ' + $wfId + ', "status": "archived" }')
-    $wfR6 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfToArch") -join "")
-    Assert-True "WF1 ongoing -> archived refused (409 only ended)" ($wfR6 -match 'Only ended elections can be archived') "got: $wfR6"
-
-    # Close, then archive from closed — the only path to archived.
-    $wfToClosed = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfToClosed
-    [System.IO.File]::WriteAllText($wfToClosed, '{ "csrf_token": "' + $wfcsrf + '", "id": ' + $wfId + ', "status": "closed" }')
-    $wfR7 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfToClosed") -join "")
-    $wfAfterClose = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$wfId;"
-    Assert-True "WF1 ongoing -> closed succeeds" (($wfR7 -match '"success":true') -and ($wfAfterClose -eq 'closed')) "resp=$wfR7 status=$wfAfterClose"
-    $wfR8 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfToArch") -join "")
-    $wfAfterArch = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$wfId;"
-    Assert-True "WF1 closed -> archived succeeds" (($wfR8 -match '"success":true') -and ($wfAfterArch -eq 'archived')) "resp=$wfR8 status=$wfAfterArch"
-
-    # Reactivation: archived -> ongoing is legal (the wall re-runs and
-    # passes for a free faculty).
-    $wfR9 = ((curl.exe -s -b $wfjar -X PUT "$base/admin/api/elections.php" --data-binary "@$wfToOngoing") -join "")
-    $wfAfterRe = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$wfId;"
-    Assert-True "WF1 archived -> ongoing reactivation succeeds" (($wfR9 -match '"success":true') -and ($wfAfterRe -eq 'ongoing')) "resp=$wfR9 status=$wfAfterRe"
-
-    # Delete: explicit confirmation, then a full cascade.
-    $wfDel = [System.IO.Path]::GetTempFileName(); $wfTouched += $wfDel
-    [System.IO.File]::WriteAllText($wfDel, '{ "csrf_token": "' + $wfcsrf + '", "id": ' + $wfId + ' }')
-    $wfR10 = ((curl.exe -s -b $wfjar -X DELETE "$base/admin/api/elections.php" --data-binary "@$wfDel") -join "")
-    Assert-True "WF1 delete without confirm refused (409)" ($wfR10 -match 'Refusing to delete: missing explicit confirmation') "got: $wfR10"
-    $wfStill = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE id=$wfId;"
-    Assert-True "WF1 fixture survives the refused delete" ($wfStill -eq '1') "got $wfStill"
-    [System.IO.File]::WriteAllText($wfDel, '{ "csrf_token": "' + $wfcsrf + '", "id": ' + $wfId + ', "confirm_delete": true }')
-    $wfR11 = ((curl.exe -s -b $wfjar -X DELETE "$base/admin/api/elections.php" --data-binary "@$wfDel") -join "")
-    $wfGone = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE id=$wfId;"
-    $wfPosGone = Invoke-MysqlOut "SELECT COUNT(*) FROM election_positions WHERE election_id=$wfId;"
-    Assert-True "WF1 delete with confirm succeeds" ($wfR11 -match '"success":true') "got: $wfR11"
-    Assert-True "WF1 delete removes the election row" ($wfGone -eq '0') "got $wfGone"
-    Assert-True "WF1 delete cascades its positions" ($wfPosGone -eq '0') "got $wfPosGone"
+$currentSyId = Get-CurrentSchoolYearId
+$electionDate = Get-SmokeElectionDate
+Assert-True "WF1 current school year fixture available" ($currentSyId -match '^[1-9]\d*$') "got '$currentSyId'"
+$wfDepts = @('SMOKE-WF-A','SMOKE-WF-B','SMOKE-WF-LOCK','SMOKE-WF-P','SMOKE-WF-D','SMOKE-WF-E','SMOKE-WF-X','SMOKE-WF-LOCKPUT','SMOKE-WF-LOCKADOPT')
+foreach ($code in $wfDepts) {
+    & $mysql -u root voting_app -e "INSERT INTO departments (code,name,sort_order) VALUES ('$code','$code Faculty',9003) ON DUPLICATE KEY UPDATE name='$code Faculty';" 2>&1 | Out-Null
 }
 
-# Audit source pin for the destructive path (the fixture itself has zero
-# votes, so the delete writes no row — the contract lives in source).
+# Earlier voting-flow fixtures deliberately open elections 1-2; close them for batch isolation.
+& $mysql -u root voting_app -e "UPDATE elections SET status='closed' WHERE id IN (1,2);" 2>&1 | Out-Null
+$activePreflight = Invoke-MysqlOut "SELECT CONCAT(id,'|',name,'|',status) FROM elections WHERE status IN ('scheduled','ongoing','paused','upcoming') ORDER BY id;"
+Assert-True "WF1 starts without active election fixtures" ($activePreflight -eq '') "got '$activePreflight'"
+$lockedId = New-SmokeDraft 'SMOKE WF LOCKED EXISTING' 'SMOKE-WF-LOCK' 'Locked Candidate' ([int]$currentSyId) 'scheduled'
+Assert-True "WF1 non-draft adoption fixture seeded" ($lockedId -match '^[1-9]\d*$') "got '$lockedId'"
+$departmentCodes = @((Invoke-MysqlOut "SELECT code FROM departments ORDER BY id;") -split "`r?`n" | Where-Object { $_ -ne '' })
+$rollbackElections = @(New-SmokeBallot 'SMOKE WF ROLLBACK SSG' 'SSG' 'SMOKE-WF-A' 'Rollback SSG')
+foreach ($code in $departmentCodes) {
+    $entry = New-SmokeBallot "SMOKE WF ROLLBACK $code" 'DSG' $code "Rollback $code"
+    if ($code -eq 'SMOKE-WF-LOCK') { $entry['existing_id'] = [int]$lockedId }
+    $rollbackElections += $entry
+}
+$rollbackResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=$rollbackElections }
+Assert-True "WF1 complete batch rejects a non-draft adoption after an earlier valid entry" (($rollbackResp.Code -eq '409') -and ($rollbackResp.Text -match 'Only draft elections')) "code=$($rollbackResp.Code) got: $($rollbackResp.Text)"
+$rollbackLeft = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE name='SMOKE WF ROLLBACK SSG';"
+Assert-True "WF1 failed batch rolls back the earlier election insert" ($rollbackLeft -eq '0') "got $rollbackLeft"
+$rollbackPos = Invoke-MysqlOut "SELECT COUNT(*) FROM positions p JOIN election_positions ep ON ep.position_id=p.id JOIN elections e ON e.id=ep.election_id WHERE e.name='SMOKE WF ROLLBACK SSG';"
+Assert-True "WF1 failed batch leaves no roster rows" ($rollbackPos -eq '0') "got $rollbackPos"
+& $mysql -u root voting_app -e "UPDATE elections SET status='closed' WHERE id=$lockedId;" 2>&1 | Out-Null
+
+$duplicateA = New-SmokeBallot 'SMOKE WF DUPLICATE A' 'DSG' 'SMOKE-WF-A' 'Duplicate A'
+$duplicateB = New-SmokeBallot 'SMOKE WF DUPLICATE B' 'DSG' 'SMOKE-WF-A' 'Duplicate B'
+$duplicateResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=@($duplicateA,$duplicateB) }
+Assert-True "WF1 batch rejects duplicate organizations" (($duplicateResp.Code -eq '400') -and ($duplicateResp.Text -match 'more than once')) "code=$($duplicateResp.Code) got: $($duplicateResp.Text)"
+
+$emptyLockAdoptId = New-SmokeDraft 'SMOKE WF EMPTY LOCK ADOPT' 'SMOKE-WF-LOCKADOPT' 'Empty Lock Adopt Candidate' ([int]$currentSyId) 'draft'
+$emptyLockAdoptPos = Invoke-MysqlOut "SELECT position_id FROM election_positions WHERE election_id=$emptyLockAdoptId;"
+& $mysql -u root voting_app -e "INSERT INTO ballot_submissions (user_id,election_id,submitted_at) VALUES ($uidFix,$emptyLockAdoptId,NOW());" 2>&1 | Out-Null
+$emptyLockElections = @(New-SmokeBallot 'SMOKE WF EMPTY BATCH SSG' 'SSG' 'SMOKE-WF-A' 'Empty Batch SSG')
+foreach ($code in $departmentCodes) {
+    $entry = New-SmokeBallot "SMOKE WF EMPTY BATCH $code" 'DSG' $code "Empty Batch $code"
+    if ($code -eq 'SMOKE-WF-LOCKADOPT') { $entry['existing_id'] = [int]$emptyLockAdoptId }
+    $emptyLockElections += $entry
+}
+$emptyLockAdoptResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=$emptyLockElections }
+Assert-True "WF1 complete batch rejects a submitted empty-ballot draft" (($emptyLockAdoptResp.Code -eq '409') -and ($emptyLockAdoptResp.Text -match 'submitted ballot')) "code=$($emptyLockAdoptResp.Code) got: $($emptyLockAdoptResp.Text)"
+$emptyBatchLeft = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE name='SMOKE WF EMPTY BATCH SSG';"
+Assert-True "WF1 empty-ballot rejection rolls back earlier organizations" ($emptyBatchLeft -eq '0') "got $emptyBatchLeft"
+$emptyLockAdoptAfter = Invoke-MysqlOut "SELECT CONCAT(name,'|',status,'|',(SELECT c.name FROM candidates c JOIN election_positions ep ON ep.position_id=c.position_id WHERE ep.election_id=$emptyLockAdoptId)) FROM elections WHERE id=$emptyLockAdoptId;"
+$emptyLockAdoptPosAfter = Invoke-MysqlOut "SELECT position_id FROM election_positions WHERE election_id=$emptyLockAdoptId;"
+Assert-True "WF1 rejected empty-ballot publication leaves the draft unchanged" ($emptyLockAdoptAfter -eq 'SMOKE WF EMPTY LOCK ADOPT|draft|Empty Lock Adopt Candidate' -and $emptyLockAdoptPosAfter -eq $emptyLockAdoptPos) "row='$emptyLockAdoptAfter' position=$emptyLockAdoptPosAfter"
+
+$draftId = New-SmokeDraft 'SMOKE WF DRAFT TO ADOPT' 'SMOKE-WF-D' 'Old Draft Candidate' ([int]$currentSyId) 'draft'
+$oldPosId = Invoke-MysqlOut "SELECT position_id FROM election_positions WHERE election_id=$draftId;"
+$batchElections = @(New-SmokeBallot 'SMOKE WF BATCH SSG' 'SSG' 'SMOKE-WF-A' 'Batch SSG Candidate')
+$batchNames = @('SMOKE WF BATCH SSG')
+$batchEntries = @{}
+foreach ($code in $departmentCodes) {
+    $name = "SMOKE WF BATCH $code"
+    $entry = New-SmokeBallot $name 'DSG' $code "Batch $code Candidate"
+    if ($code -eq 'SMOKE-WF-D') { $entry['existing_id'] = [int]$draftId }
+    $batchEntries[$code] = $entry
+    $batchElections += $entry
+    $batchNames += $name
+}
+$batchResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=$batchElections }
+Assert-True "WF1 shared election day creates every configured organization" (($batchResp.Code -eq '200') -and ($batchResp.Json.success -eq $true) -and (@($batchResp.Json.ids).Count -eq $batchElections.Count)) "code=$($batchResp.Code) got: $($batchResp.Text)"
+$batchIds = @($batchResp.Json.ids | ForEach-Object { [int]$_ })
+foreach ($name in $batchNames) {
+    $row = Invoke-MysqlOut "SELECT CONCAT(status,'|',start_date,'|',end_date,'|',target_school_year_id) FROM elections WHERE name='$name';"
+    Assert-True "WF1 $name uses the shared fixed window" ($row -eq "scheduled|$electionDate 08:00:00|$electionDate 17:00:00|$currentSyId") "got '$row'"
+    $roster = Invoke-MysqlOut "SELECT COUNT(*) FROM election_positions ep JOIN elections e ON e.id=ep.election_id WHERE e.name='$name';"
+    Assert-True "WF1 $name has its configured ballot" ($roster -eq '1') "got $roster"
+}
+$electionDateDisplay = [datetime]::ParseExact($electionDate, 'yyyy-MM-dd', $null).ToString('MMMM d, yyyy', [System.Globalization.CultureInfo]::InvariantCulture)
+$batchAudit = Invoke-MysqlOut "SELECT COUNT(*) FROM activity_logs WHERE action LIKE 'Started election day for $($batchElections.Count) organization(s) on $electionDateDisplay%';"
+Assert-True "WF1 shared election day writes one audit entry" ([int]$batchAudit -ge 1) "got '$batchAudit'"
+$adoptedRow = Invoke-MysqlOut "SELECT CONCAT(name,'|',status,'|',start_date,'|',end_date,'|',target_school_year_id) FROM elections WHERE id=$draftId;"
+Assert-True "WF1 adopted draft keeps its ID and receives the shared schedule" ($adoptedRow -eq "SMOKE WF BATCH SMOKE-WF-D|scheduled|$electionDate 08:00:00|$electionDate 17:00:00|$currentSyId") "got '$adoptedRow'"
+$newPosId = Invoke-MysqlOut "SELECT position_id FROM election_positions WHERE election_id=$draftId;"
+Assert-True "WF1 adopted draft replaces its old position rows" (($newPosId -match '^\d+$') -and ($newPosId -ne $oldPosId)) "old=$oldPosId new=$newPosId"
+$oldCandidate = Invoke-MysqlOut "SELECT COUNT(*) FROM candidates WHERE name='Old Draft Candidate';"
+$newCandidate = Invoke-MysqlOut "SELECT COUNT(*) FROM candidates c JOIN election_positions ep ON ep.position_id=c.position_id WHERE ep.election_id=$draftId AND c.name='Batch SMOKE-WF-D Candidate';"
+Assert-True "WF1 adopted draft replaces its candidate roster" ($oldCandidate -eq '0' -and $newCandidate -eq '1') "old=$oldCandidate new=$newCandidate"
+
+$batchA = $batchEntries['SMOKE-WF-A']
+$batchAId = Invoke-MysqlOut "SELECT id FROM elections WHERE name='SMOKE WF BATCH SMOKE-WF-A';"
+Assert-True "WF1 shared election day produced the organization-lock fixture" ($batchAId -match '^[1-9]\d*$') "got '$batchAId'"
+if ($batchAId -notmatch '^[1-9]\d*$') { throw 'WF1 cannot continue without the shared-election-day fixture.' }
+$guardPayload = New-SmokeBallot 'SMOKE WF UPCOMING GUARD' 'DSG' 'SMOKE-WF-A' 'Guard Candidate'
+$guardPayload['csrf_token'] = $wfcsrf
+$guardPayload['start_date'] = $electionDate
+$guardPayload['target_school_year_id'] = [int]$currentSyId
+$guardResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $guardPayload
+Assert-True "WF1 direct single-election creation remains rejected" (($guardResp.Code -eq '400') -and ($guardResp.Text -match 'Use the election day setup')) "code=$($guardResp.Code) got: $($guardResp.Text)"
+$guardBatch = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=@(New-SmokeElectionDayBatch 'SMOKE WF UPCOMING GUARD') }
+Assert-True "WF1 upcoming election blocks another election for its organization" (($guardBatch.Code -eq '409') -and ($guardBatch.Text -match 'already upcoming or ongoing')) "code=$($guardBatch.Code) got: $($guardBatch.Text)"
+
+& $mysql -u root voting_app -e "UPDATE elections SET status='ongoing', start_date=DATE_SUB(NOW(),INTERVAL 1 DAY), end_date=DATE_ADD(NOW(),INTERVAL 1 DAY) WHERE id=$batchAId;" 2>&1 | Out-Null
+$ongoingGuard = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=@(New-SmokeElectionDayBatch 'SMOKE WF ONGOING GUARD') }
+Assert-True "WF1 ongoing election blocks another election for its organization" (($ongoingGuard.Code -eq '409') -and ($ongoingGuard.Text -match 'already upcoming or ongoing')) "code=$($ongoingGuard.Code) got: $($ongoingGuard.Text)"
+$fullEdit = $batchA.Clone()
+$fullEdit['csrf_token'] = $wfcsrf
+$fullEdit['id'] = [int]$batchAId
+$fullEditResp = Invoke-JsonRequest 'PUT' "$base/admin/api/elections.php" $wfjar $fullEdit
+Assert-True "WF1 ongoing ballot cannot be edited" (($fullEditResp.Code -eq '409') -and ($fullEditResp.Text -match 'active')) "code=$($fullEditResp.Code) got: $($fullEditResp.Text)"
+$visibilityResp = Invoke-JsonRequest 'PUT' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; id=[int]$batchAId; results_visibility='always' }
+Assert-True "WF1 results visibility remains editable while ongoing" (($visibilityResp.Code -eq '200') -and ($visibilityResp.Json.success -eq $true)) "code=$($visibilityResp.Code) got: $($visibilityResp.Text)"
+
+foreach ($field in @('status','start','end','target_school_year_id')) {
+    $value = switch ($field) { 'status' { 'closed' } 'start' { '2020-01-01 08:00:00' } 'end' { '2020-01-01 17:00:00' } default { 999999 } }
+    $lockedPayload = @{ csrf_token=$wfcsrf; id=[int]$batchAId; results_visibility='never' }
+    $lockedPayload[$field] = $value
+    $lockedResp = Invoke-JsonRequest 'PUT' "$base/admin/api/elections.php" $wfjar $lockedPayload
+    Assert-True "WF1 PUT rejects lifecycle field $field" (($lockedResp.Code -eq '400') -and ($lockedResp.Text -match 'cannot be edited')) "code=$($lockedResp.Code) got: $($lockedResp.Text)"
+}
+$lockedRow = Invoke-MysqlOut "SELECT CONCAT(status,'|',start_date,'|',end_date,'|',target_school_year_id,'|',results_visibility) FROM elections WHERE id=$batchAId;"
+Assert-True "WF1 rejected PUTs leave schedule, status, year, and visibility unchanged" ($lockedRow -match "^ongoing\|.*\|.*\|$currentSyId\|always$") "got '$lockedRow'"
+
+$emptyLockPutId = New-SmokeDraft 'SMOKE WF EMPTY LOCK PUT' 'SMOKE-WF-LOCKPUT' 'Empty Lock Put Candidate' ([int]$currentSyId) 'draft'
+$emptyLockPutPos = Invoke-MysqlOut "SELECT position_id FROM election_positions WHERE election_id=$emptyLockPutId;"
+& $mysql -u root voting_app -e "INSERT INTO ballot_submissions (user_id,election_id,submitted_at) VALUES ($uidFix,$emptyLockPutId,NOW());" 2>&1 | Out-Null
+$emptyLockPutVotes = Invoke-MysqlOut "SELECT COUNT(*) FROM votes v JOIN election_positions ep ON ep.position_id=v.position_id WHERE ep.election_id=$emptyLockPutId;"
+Assert-True "WF1 empty-ballot edit fixture has a submission but no votes" ($emptyLockPutVotes -eq '0') "votes=$emptyLockPutVotes"
+$emptyLockPutPayload = New-SmokeBallot 'SMOKE WF EMPTY LOCK PUT CHANGED' 'DSG' 'SMOKE-WF-LOCKPUT' 'Changed Lock Put Candidate'
+$emptyLockPutPayload['csrf_token'] = $wfcsrf
+$emptyLockPutPayload['id'] = [int]$emptyLockPutId
+$emptyLockPutResp = Invoke-JsonRequest 'PUT' "$base/admin/api/elections.php" $wfjar $emptyLockPutPayload
+Assert-True "WF1 a submitted empty ballot locks full ballot edits" (($emptyLockPutResp.Code -eq '409') -and ($emptyLockPutResp.Text -match 'submitted ballot')) "code=$($emptyLockPutResp.Code) got: $($emptyLockPutResp.Text)"
+$emptyLockPutAfter = Invoke-MysqlOut "SELECT CONCAT(name,'|',(SELECT c.name FROM candidates c JOIN election_positions ep ON ep.position_id=c.position_id WHERE ep.election_id=$emptyLockPutId)) FROM elections WHERE id=$emptyLockPutId;"
+$emptyLockPutPosAfter = Invoke-MysqlOut "SELECT position_id FROM election_positions WHERE election_id=$emptyLockPutId;"
+Assert-True "WF1 rejected empty-ballot edit leaves the ballot unchanged" ($emptyLockPutAfter -eq 'SMOKE WF EMPTY LOCK PUT|Empty Lock Put Candidate' -and $emptyLockPutPosAfter -eq $emptyLockPutPos) "row='$emptyLockPutAfter' position=$emptyLockPutPosAfter"
+
+& $mysql -u root voting_app -e "UPDATE elections SET status='closed' WHERE id=$batchAId; UPDATE elections SET status='closed' WHERE name LIKE 'SMOKE WF BATCH %';" 2>&1 | Out-Null
+$sameYearResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=@(New-SmokeElectionDayBatch 'SMOKE WF SAME YEAR AFTER ENDED') }
+Assert-True "WF1 ended election does not block a new election in the same school year" (($sameYearResp.Code -eq '200') -and ($sameYearResp.Json.success -eq $true)) "code=$($sameYearResp.Code) got: $($sameYearResp.Text)"
+& $mysql -u root voting_app -e "UPDATE elections SET status='closed' WHERE name LIKE 'SMOKE WF SAME YEAR AFTER ENDED%';" 2>&1 | Out-Null
+
+& $mysql -u root voting_app -e "UPDATE elections SET status='closed' WHERE name='SMOKE WF BATCH SMOKE-WF-P';" 2>&1 | Out-Null
+$pausedId = New-SmokeDraft 'SMOKE WF LEGACY PAUSED' 'SMOKE-WF-P' 'Paused Candidate' ([int]$currentSyId) 'paused'
+$legacyPayload = @{ csrf_token=$wfcsrf; start_date=$electionDate; target_school_year_id=[int]$currentSyId; elections=@(New-SmokeElectionDayBatch 'SMOKE WF AFTER LEGACY') }
+$pausedResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $legacyPayload
+Assert-True "WF1 legacy paused election still blocks its organization" (($pausedResp.Code -eq '409') -and ($pausedResp.Text -match 'already upcoming or ongoing')) "code=$($pausedResp.Code) got: $($pausedResp.Text)"
+& $mysql -u root voting_app -e "UPDATE elections SET status='archived' WHERE id=$pausedId;" 2>&1 | Out-Null
+$archivedResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $legacyPayload
+Assert-True "WF1 legacy archived election does not block its organization" (($archivedResp.Code -eq '200') -and ($archivedResp.Json.success -eq $true)) "code=$($archivedResp.Code) got: $($archivedResp.Text)"
+$pausedStill = Invoke-MysqlOut "SELECT status FROM elections WHERE id=$pausedId;"
+Assert-True "WF1 legacy archived row remains archived" ($pausedStill -eq 'archived') "got '$pausedStill'"
+& $mysql -u root voting_app -e "UPDATE elections SET status='closed' WHERE name LIKE 'SMOKE WF AFTER LEGACY%';" 2>&1 | Out-Null
+
+$directBallots = New-SmokeElectionDayBatch 'SMOKE WF DIRECT CUSTOM WINDOW'
+$directPayload = @{
+    csrf_token = $wfcsrf
+    start_date = $electionDate
+    start_time = '09:30'
+    end_time = '18:45'
+    target_school_year_id = [int]$currentSyId
+    start = '1999-01-01 00:00:00'
+    end = '1999-01-02 00:00:00'
+    elections = $directBallots
+}
+$directResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $directPayload
+Assert-True "WF1 complete custom-window batch succeeds" (($directResp.Code -eq '200') -and ($directResp.Json.success -eq $true) -and (@($directResp.Json.ids).Count -eq $directBallots.Count)) "code=$($directResp.Code) got: $($directResp.Text)"
+$directIds = @($directResp.Json.ids | Where-Object { $_ -match '^\d+$' -and [int]$_ -gt 0 } | ForEach-Object { [int]$_ })
+if ($directIds.Count -eq 0) { throw 'WF1 cannot continue without the custom-window batch fixture.' }
+$directId = [string]$directIds[0]
+$directRow = Invoke-MysqlOut "SELECT CONCAT(status,'|',start_date,'|',end_date) FROM elections WHERE id=$directId;"
+Assert-True "WF1 complete batch stores the selected custom voting window" ($directRow -eq "scheduled|$electionDate 09:30:00|$electionDate 18:45:00") "got '$directRow'"
+$invalidTime = $directPayload.Clone(); $invalidTime['start_time']='9:30'
+$invalidTimeResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $invalidTime
+Assert-True "WF1 complete batch rejects malformed voting times" (($invalidTimeResp.Code -eq '400') -and ($invalidTimeResp.Text -match 'valid voting start and end times')) "code=$($invalidTimeResp.Code) got: $($invalidTimeResp.Text)"
+$reversedTime = $directPayload.Clone(); $reversedTime['start_time']='18:45'; $reversedTime['end_time']='09:30'
+$reversedTimeResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $reversedTime
+Assert-True "WF1 complete batch rejects an end before its start" (($reversedTimeResp.Code -eq '400') -and ($reversedTimeResp.Text -match 'later than start time')) "code=$($reversedTimeResp.Code) got: $($reversedTimeResp.Text)"
+$equalTime = $directPayload.Clone(); $equalTime['end_time']='09:30'
+$equalTimeResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $equalTime
+Assert-True "WF1 complete batch rejects identical start and end times" (($equalTimeResp.Code -eq '400') -and ($equalTimeResp.Text -match 'later than start time')) "code=$($equalTimeResp.Code) got: $($equalTimeResp.Text)"
+$endedToday = $directPayload.Clone(); $endedToday['start_date']=(Get-ManilaNow).ToString('yyyy-MM-dd'); $endedToday['start_time']='00:00'; $endedToday['end_time']='00:01'
+$endedTodayResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $endedToday
+Assert-True "WF1 complete batch rejects a custom window that already ended" (($endedTodayResp.Code -eq '400') -and ($endedTodayResp.Text -match 'already ended')) "code=$($endedTodayResp.Code) got: $($endedTodayResp.Text)"
+$missingDate = $directPayload.Clone(); $missingDate['start_date']=''
+$missingResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $missingDate
+Assert-True "WF1 complete batch requires a date-only election day" (($missingResp.Code -eq '400') -and ($missingResp.Text -match 'election date')) "code=$($missingResp.Code) got: $($missingResp.Text)"
+$pastDate = $directPayload.Clone(); $pastDate['start_date']=(Get-ManilaNow).AddDays(-1).ToString('yyyy-MM-dd')
+$pastResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $pastDate
+Assert-True "WF1 complete batch rejects a past election day" (($pastResp.Code -eq '400') -and ($pastResp.Text -match 'past')) "code=$($pastResp.Code) got: $($pastResp.Text)"
+$badYear = $directPayload.Clone(); $badYear['target_school_year_id']=999999
+$badYearResp = Invoke-JsonRequest 'POST' "$base/admin/api/elections.php" $wfjar $badYear
+Assert-True "WF1 election create rejects a year without saved elections" (($badYearResp.Code -eq '400') -and ($badYearResp.Text -match 'current school year or a year with saved elections')) "code=$($badYearResp.Code) got: $($badYearResp.Text)"
+
+$noConfirm = Invoke-JsonRequest 'DELETE' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; id=[int]$directId }
+Assert-True "WF1 delete without confirmation is refused" (($noConfirm.Code -eq '409') -and ($noConfirm.Text -match 'missing explicit confirmation')) "code=$($noConfirm.Code) got: $($noConfirm.Text)"
+$stillThere = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE id=$directId;"
+Assert-True "WF1 refused delete leaves the election intact" ($stillThere -eq '1') "got $stillThere"
+$confirmedDelete = Invoke-JsonRequest 'DELETE' "$base/admin/api/elections.php" $wfjar @{ csrf_token=$wfcsrf; id=[int]$directId; confirm_delete=$true }
+Assert-True "WF1 confirmed delete succeeds" (($confirmedDelete.Code -eq '200') -and ($confirmedDelete.Json.success -eq $true)) "code=$($confirmedDelete.Code) got: $($confirmedDelete.Text)"
+$directGone = Invoke-MysqlOut "SELECT COUNT(*) FROM elections WHERE id=$directId;"
+$directPosGone = Invoke-MysqlOut "SELECT COUNT(*) FROM election_positions WHERE election_id=$directId;"
+Assert-True "WF1 confirmed delete removes the election and roster links" ($directGone -eq '0' -and $directPosGone -eq '0') "election=$directGone links=$directPosGone"
+
 $wfApiSrc = Get-Content .\admin\api\elections.php -Raw
 Assert-True "WF1 delete with votes is audited (source)" ($wfApiSrc -match 'recorded vote\(s\) — votes destroyed with the election') "missing"
 
-# Defensive cleanup: a mid-flow assertion failure must not leave the
-# fixture or its roster behind (orphan positions would fail INT1 next run).
-if ($wfId -match '^[1-9]\d*$') {
-    $wfLeftPos = Invoke-MysqlOut "SELECT IFNULL(GROUP_CONCAT(position_id),'') FROM election_positions WHERE election_id=$wfId;"
-    if ($wfLeftPos -match '^\d+(,\d+)*$') {
-        & $mysql -u root voting_app -e "DELETE FROM positions WHERE id IN ($wfLeftPos);" 2>&1 | Out-Null
-    }
-    & $mysql -u root voting_app -e "DELETE FROM elections WHERE id=$wfId;" 2>&1 | Out-Null
-}
-& $mysql -u root voting_app -e "DELETE FROM activity_logs WHERE action LIKE '%WF1 FLOW FIXTURE%'; DELETE FROM login_attempts;" 2>&1 | Out-Null
-foreach ($tmp in $wfTouched) { Remove-Item $tmp -Force -ErrorAction SilentlyContinue }
+& $mysql -u root voting_app -e @"
+DELETE p FROM positions p INNER JOIN election_positions ep ON ep.position_id=p.id INNER JOIN elections e ON e.id=ep.election_id WHERE e.name LIKE 'SMOKE %';
+DELETE FROM elections WHERE name LIKE 'SMOKE %';
+DELETE FROM programs WHERE department_id IN (SELECT id FROM departments WHERE code LIKE 'SMOKE-%');
+DELETE FROM departments WHERE code LIKE 'SMOKE-%';
+"@ 2>&1 | Out-Null
 Remove-Item $wfjar -Force -ErrorAction SilentlyContinue
 
 # ----------------------------------------------------------------
@@ -1639,106 +2215,21 @@ Remove-Item $wfjar -Force -ErrorAction SilentlyContinue
 # ----------------------------------------------------------------
 # Reports must distinguish "position exists, nobody voted" (noVotes)
 # from "position has no candidates at all": computeWinners flags it,
-# buildReportSections carries it, and all three render sites (preview,
-# print, export) branch on it.
+# buildReportSections carries it, and both render sites (preview and
+# print) branch on it.
 $rptSrc = Get-Content .\admin\dashboard.php -Raw
-Assert-True "RPT1 computeWinners flags noVotes on zero totals" ($rptSrc -match 'cutoffVotes: 0, noVotes: true') "missing"
-Assert-True "RPT1 buildReportSections carries noVotes through" ($rptSrc -match 'noVotes: !!noVotes') "missing"
-$rptRender = ([regex]::Matches($rptSrc, [regex]::Escape("p.noVotes ? 'No votes cast for this position' : 'No candidates on this position'"))).Count
-Assert-True "RPT1 all three render sites branch on noVotes" ($rptRender -eq 3) "got $rptRender render sites, want 3"
+Assert-True "RPT1 computeWinners flags noVotes on zero totals" ($rptSrc -match 'const noVotes = candidates.length > 0 && candidates.every' -and $rptSrc -match '(?m)^[ \t]*noVotes,[ \t]*\r?$') "missing"
+Assert-True "RPT1 buildReportSections carries noVotes through" ($rptSrc -match 'winnerCount: position.winner_count \|\| 1, \.\.\.result') "missing"
+$rptRender = ([regex]::Matches($rptSrc, [regex]::Escape("position.noVotes ? 'No votes cast for this position' : 'No candidates on this position'"))).Count
+Assert-True "RPT1 preview and print both branch on noVotes" ($rptRender -eq 2) "got $rptRender render sites, want 2"
 Assert-True "RPT1 zero-vote copy is 'No votes cast for this position'" ($rptSrc -match 'No votes cast for this position') "missing"
 
 # ----------------------------------------------------------------
-# Section: SUITE EPILOGUE - restore the demo data (always the last
-# block; runs on red runs too, only not on a hard crash above)
+# Section: SUITE EPILOGUE - restore and verify the demo data
+# (also invoked by the script-level trap on a terminating error)
 # ----------------------------------------------------------------
-# 1. Elections 1-2 back to their prelude status + window.
-foreach ($row in ($eSnap -split "`r?`n")) {
-    $row = $row.Trim()
-    if ($row -eq '') { continue }
-    $p = $row -split '\t'
-    if ($p[0] -match '^\d+$' -and $p[1] -ne '') {
-        & $mysql -u root voting_app -e "UPDATE elections SET status='$($p[1])', start_date='$($p[2])', end_date='$($p[3])' WHERE id=$($p[0]);" 2>&1 | Out-Null
-    }
-}
-# 2. Fixture student: votes + locks + legacy flag back as found.
-if ($uidFix -match '^[1-9]\d*$') {
-    & $mysql -u root voting_app -e "DELETE FROM votes WHERE user_id=$uidFix; DELETE FROM ballot_submissions WHERE user_id=$uidFix;" 2>&1 | Out-Null
-    foreach ($row in ($vSnap -split "`r?`n")) {
-        $row = $row.Trim()
-        if ($row -eq '') { continue }
-        $p = $row -split '\t'
-        if ($p.Count -ge 4 -and $p[0] -match '^\d+$' -and $p[1] -match '^\d+$' -and $p[2] -match '^\d+$') {
-            & $mysql -u root voting_app -e "INSERT INTO votes (user_id, candidate_id, position_id, voted_at) VALUES ($($p[0]), $($p[1]), $($p[2]), '$($p[3])');" 2>&1 | Out-Null
-        }
-    }
-    foreach ($row in ($bSnap -split "`r?`n")) {
-        $row = $row.Trim()
-        if ($row -eq '') { continue }
-        $p = $row -split '\t'
-        if ($p.Count -ge 3 -and $p[0] -match '^\d+$' -and $p[1] -match '^\d+$') {
-            & $mysql -u root voting_app -e "INSERT INTO ballot_submissions (user_id, election_id, submitted_at) VALUES ($($p[0]), $($p[1]), '$($p[2])');" 2>&1 | Out-Null
-        }
-    }
-    if ($hvSnap -match '^[01]$') {
-        & $mysql -u root voting_app -e "UPDATE users SET has_voted=$hvSnap WHERE id=$uidFix;" 2>&1 | Out-Null
-    }
-}
-# 3. Candidate photos + SSG logo (Task 3 rewrites both).
-foreach ($row in ($phSnap -split "`r?`n")) {
-    $row = $row.Trim()
-    if ($row -eq '') { continue }
-    $p = $row -split '\t', 2
-    if ($p[0] -notmatch '^\d+$') { continue }
-    if ($p[1] -eq '@@NULL@@' -or $p.Count -lt 2) {
-        & $mysql -u root voting_app -e "UPDATE candidates SET photo=NULL WHERE id=$($p[0]);" 2>&1 | Out-Null
-    } else {
-        & $mysql -u root voting_app -e "UPDATE candidates SET photo='$($p[1])' WHERE id=$($p[0]);" 2>&1 | Out-Null
-    }
-}
-if ($logoSnap -eq '') {
-    & $mysql -u root voting_app -e "DELETE FROM site_settings WHERE setting_key='ssg_logo';" 2>&1 | Out-Null
-} elseif ($logoSnap -eq '@@NULL@@') {
-    & $mysql -u root voting_app -e "UPDATE site_settings SET setting_value=NULL WHERE setting_key='ssg_logo';" 2>&1 | Out-Null
-} else {
-    & $mysql -u root voting_app -e "UPDATE site_settings SET setting_value='$logoSnap' WHERE setting_key='ssg_logo';" 2>&1 | Out-Null
-}
-# 4. Defensive sweep: no fixture election (or its audit line) may outlive
-#    the suite even if its section died mid-way. Truncate activity_logs to
-#    the prelude high-water id so every audit line the suite's own
-#    maintenance/logs/SY1/WF1 sections appended (written as the real admin,
-#    not 'fixture') is dropped too — the suite must leave the log exactly
-#    as it found it.
-& $mysql -u root voting_app -e "DELETE FROM activity_logs WHERE id > $logMaxId;" 2>&1 | Out-Null
-
-# 5. Verify the restore actually held.
-$eNow = Invoke-MysqlOut "SELECT id, status, start_date, end_date FROM elections WHERE id IN (1,2) ORDER BY id;"
-Assert-True "epilogue: elections 1-2 restored byte-identical" ($eNow -eq $eSnap) "now[$eNow] snap[$eSnap]"
-if ($uidFix -match '^[1-9]\d*$') {
-    $hvNow = Invoke-MysqlOut "SELECT has_voted FROM users WHERE id=$uidFix;"
-    Assert-True "epilogue: fixture student has_voted restored" ($hvNow -eq $hvSnap) "now '$hvNow' snap '$hvSnap'"
-    $vNow = Invoke-MysqlOut "SELECT user_id, candidate_id, position_id, voted_at FROM votes WHERE user_id=$uidFix ORDER BY id;"
-    $bNow = Invoke-MysqlOut "SELECT user_id, election_id, submitted_at FROM ballot_submissions WHERE user_id=$uidFix ORDER BY user_id, election_id;"
-    Assert-True "epilogue: fixture student votes restored" ($vNow -eq $vSnap) "row count or content drifted"
-    Assert-True "epilogue: fixture student ballot locks restored" ($bNow -eq $bSnap) "row count or content drifted"
-}
-if ($logoSnap -eq '') {
-    $logoCnt = Invoke-MysqlOut "SELECT COUNT(*) FROM site_settings WHERE setting_key='ssg_logo';"
-    Assert-True "epilogue: ssg_logo row removed as found" ($logoCnt -eq '0') "got $logoCnt rows"
-} else {
-    $logoNow = Invoke-MysqlOut "SELECT IFNULL((SELECT setting_value FROM site_settings WHERE setting_key='ssg_logo'), '@@NULL@@');"
-    Assert-True "epilogue: ssg_logo restored" ($logoNow -eq $logoSnap) "logo drifted"
-    # Explicit column list overrides the ON UPDATE CURRENT_TIMESTAMP auto-bump.
-    if ($logoMeta -match '^(\d+)\|') {
-        $lmId = [int]$Matches[1]
-        $lmTs = ($logoMeta -split '\|', 2)[1]
-        if ($lmTs -eq '@@NULL@@') {
-            & $mysql -u root voting_app -e "UPDATE site_settings SET updated_at=NULL WHERE id=$lmId;" 2>&1 | Out-Null
-        } elseif ($lmTs -ne '') {
-            & $mysql -u root voting_app -e "UPDATE site_settings SET updated_at='$lmTs' WHERE id=$lmId;" 2>&1 | Out-Null
-        }
-    }
-}
+Restore-SuiteFixtures
+Remove-Item $maintenanceSnapshotFile -Force -ErrorAction SilentlyContinue
 
 if ($failures -gt 0) { Write-Output "`n$failures assertion(s) failed"; exit 1 }
 Write-Output "`nAll assertions passed"

@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Retro Paper — Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--cream:#efe6d3;--cream2:#e6dcc4;--ink:#2b2620;--navy:#27384f;--oxblood:#7a2e1e;--olive:#5f6b3c;--line:#b9ac8f;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#d8ccb0;font-family:'Space Grotesk',sans-serif;color:var(--ink);}
+  .page{width:1440px;height:900px;background:var(--cream);position:relative;overflow:hidden;display:flex;flex-direction:column;
+    background-image:radial-gradient(rgba(43,38,32,.045) 1px,transparent 1.4px);background-size:5px 5px;}
+  .page::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='3'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)' opacity='.13'/%3E%3C/svg%3E");}
+  .page::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
+    box-shadow:inset 0 0 120px rgba(90,70,40,.28);}
+  a{color:var(--navy);}
+
+  /* top document bar */
+  .topbar{border-bottom:4px double var(--ink);padding:16px 52px;display:flex;justify-content:space-between;
+    align-items:center;position:relative;z-index:2;background:var(--cream);}
+  .seal{display:flex;align-items:center;gap:14px;}
+  .seal .emblem{width:46px;height:46px;border:3px solid var(--navy);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-family:'Libre Baskerville',serif;
+    font-weight:700;font-size:13px;color:var(--navy);flex:none;
+    box-shadow:0 0 0 3px var(--cream),0 0 0 4.5px var(--navy);}
+  .seal .names .t{font-family:'Libre Baskerville',serif;font-weight:700;font-size:19px;color:var(--navy);line-height:1.1;}
+  .seal .names .s{font-family:'Courier Prime',monospace;font-size:9.5px;letter-spacing:.26em;
+    text-transform:uppercase;color:var(--oxblood);margin-top:3px;font-weight:700;}
+  .tnav{display:flex;align-items:center;gap:18px;}
+  .tnav .tabs{display:flex;border:2px solid var(--ink);background:var(--cream2);}
+  .tnav .tabs a{font-family:'Courier Prime',monospace;font-size:11px;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;text-decoration:none;color:var(--ink);padding:11px 16px;border-right:2px solid var(--ink);}
+  .tnav .tabs a:last-child{border-right:none;}
+  .tnav .tabs a.on{background:var(--navy);color:var(--cream);}
+  .who{display:flex;align-items:center;gap:11px;border:2px solid var(--ink);background:var(--cream2);padding:8px 14px;}
+  .who .av{background:var(--navy);color:var(--cream);font-family:'Courier Prime',monospace;font-weight:700;
+    font-size:12px;padding:5px 9px;}
+  .who .nm{font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.06em;line-height:1.5;}
+  .who .nm small{display:block;color:#6a6152;font-size:9.5px;letter-spacing:.1em;text-transform:uppercase;}
+  .who .out{font-family:'Courier Prime',monospace;font-size:10.5px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;color:var(--oxblood);border-left:2px solid var(--line);padding-left:14px;text-decoration:none;}
+
+  .band{background:var(--navy);color:var(--cream);padding:8px 52px;position:relative;z-index:2;
+    display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;
+    font-size:11px;letter-spacing:.16em;text-transform:uppercase;}
+  .band b{color:#e8c66a;}
+  .band .live::before{content:'●';color:#9fd07a;margin-right:8px;}
+
+  .layout{flex:1;display:grid;grid-template-columns:1fr 296px;gap:34px;padding:34px 52px 0;position:relative;z-index:2;min-height:0;}
+
+  /* BALLOT FORM */
+  .bhead{border:3px solid var(--ink);background:var(--cream2);box-shadow:7px 7px 0 rgba(43,38,32,.22);
+    padding:18px 24px;display:flex;justify-content:space-between;align-items:center;position:relative;}
+  .bhead .t{font-family:'Libre Baskerville',serif;font-weight:700;font-size:24px;text-transform:uppercase;letter-spacing:.04em;color:var(--navy);}
+  .bhead .t small{display:block;font-family:'Courier Prime',monospace;font-weight:400;font-size:10.5px;
+    letter-spacing:.2em;color:#6a6152;margin-top:6px;text-transform:uppercase;}
+  .bhead .no{font-family:'Courier Prime',monospace;font-size:11px;text-align:right;line-height:1.8;
+    letter-spacing:.08em;text-transform:uppercase;color:#6a6152;}
+  .bhead .no b{color:var(--oxblood);}
+  .void{position:absolute;top:-15px;right:24px;background:var(--oxblood);color:var(--cream);
+    font-family:'Courier Prime',monospace;font-size:9.5px;font-weight:700;letter-spacing:.2em;
+    text-transform:uppercase;padding:6px 13px;transform:rotate(2deg);border:2px solid var(--ink);}
+
+  .progrow{display:flex;align-items:center;gap:16px;margin-top:18px;border:2.5px solid var(--ink);
+    background:var(--cream2);padding:12px 18px;}
+  .progrow .lbl{font-family:'Courier Prime',monospace;font-size:11px;font-weight:700;letter-spacing:.14em;
+    text-transform:uppercase;white-space:nowrap;}
+  .progrow .track{flex:1;height:16px;border:2.5px solid var(--ink);background:var(--cream);position:relative;}
+  .progrow .track i{position:absolute;inset:0;background:repeating-linear-gradient(-45deg,var(--olive),var(--olive) 6px,#4d5731 6px,#4d5731 12px);}
+  .progrow .pct{font-family:'Courier Prime',monospace;font-weight:700;font-size:13px;color:var(--olive);}
+
+  .possec{margin-top:24px;border:3px solid var(--ink);background:var(--cream);box-shadow:7px 7px 0 rgba(43,38,32,.22);position:relative;}
+  .possec::before{content:'';position:absolute;inset:6px;border:1.5px dashed var(--line);pointer-events:none;pointer-events:none;}
+  .psh{padding:15px 24px 13px;border-bottom:3px double var(--ink);display:flex;align-items:baseline;gap:16px;position:relative;}
+  .psh .num{font-family:'Libre Baskerville',serif;font-weight:700;font-size:20px;color:var(--oxblood);}
+  .psh h3{font-family:'Libre Baskerville',serif;font-weight:700;font-size:21px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink);}
+  .psh .instr{margin-left:auto;font-family:'Libre Baskerville',serif;font-style:italic;font-size:13px;color:#5a5348;}
+
+  .cand{display:flex;gap:15px;align-items:flex-start;padding:15px 24px;border-bottom:1.5px solid var(--line);position:relative;cursor:pointer;}
+  .cand:last-of-type{border-bottom:none;}
+  .cand.mark{background:rgba(227,234,212,.75);}
+  .mark-box{width:22px;height:22px;border:2.5px solid var(--ink);flex:none;margin-top:4px;background:var(--cream);
+    display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;color:var(--oxblood);line-height:1;}
+  .cand .body{flex:1;}
+  .cand .nm{font-family:'Libre Baskerville',serif;font-weight:700;font-size:17px;}
+  .cand .meta{font-family:'Courier Prime',monospace;font-size:10.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:#6a6152;margin-top:4px;}
+  .cand .pf{font-size:13px;color:#4a443a;margin-top:5px;line-height:1.55;}
+  .cand .pf b{font-family:'Courier Prime',monospace;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--oxblood);margin-right:7px;}
+  .cand .party{font-family:'Courier Prime',monospace;font-size:10px;font-weight:700;letter-spacing:.1em;
+    text-transform:uppercase;border:2px solid var(--ink);padding:7px 10px;background:var(--cream2);
+    align-self:center;white-space:nowrap;}
+  .cand .chosen{position:absolute;right:24px;top:12px;font-family:'Courier Prime',monospace;font-size:9px;
+    font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--olive);border:2px solid var(--olive);
+    padding:3px 8px;transform:rotate(-3deg);background:var(--cream);display:none;}
+  .cand.mark .chosen{display:block;}
+
+  .submitrow{display:flex;gap:24px;align-items:center;margin-top:24px;padding-bottom:30px;}
+  .btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.06em;
+    text-transform:uppercase;text-decoration:none;background:var(--oxblood);color:var(--cream);
+    padding:17px 36px;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);}
+  .fine{font-family:'Libre Baskerville',serif;font-style:italic;font-size:13px;line-height:1.6;color:#5a5348;max-width:460px;}
+  .fine b{font-style:normal;font-family:'Courier Prime',monospace;font-size:9.5px;letter-spacing:.16em;
+    text-transform:uppercase;color:var(--oxblood);margin-right:7px;}
+
+  /* SIDE */
+  .side{display:flex;flex-direction:column;gap:18px;padding-bottom:30px;}
+  .card{border:3px solid var(--ink);background:var(--cream2);position:relative;box-shadow:6px 6px 0 rgba(43,38,32,.22);}
+  .card .ch{background:var(--navy);color:var(--cream);padding:10px 17px;font-family:'Courier Prime',monospace;
+    font-size:10.5px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;display:flex;justify-content:space-between;}
+  .card .cb{padding:16px 18px;}
+  .card.olive .ch{background:var(--olive);}
+  .big{font-family:'Libre Baskerville',serif;font-weight:700;font-size:36px;line-height:1;color:var(--navy);}
+  .sm{font-size:12.5px;line-height:1.6;color:#5a5348;margin-top:7px;}
+  .sm b{color:var(--ink);}
+
+  .elig .er{display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;font-size:10.5px;
+    letter-spacing:.06em;text-transform:uppercase;padding:9px 0;border-bottom:1.5px dashed var(--line);}
+  .elig .er:last-child{border-bottom:none;padding-bottom:0;}
+  .elig .ok{color:#44512c;font-weight:700;}
+  .elig .no{color:#9a8f78;}
+
+  .stamp-round{width:110px;height:110px;border:3px solid var(--oxblood);border-radius:50%;margin:6px auto 4px;
+    display:flex;flex-direction:column;align-items:center;justify-content:center;color:var(--oxblood);
+    transform:rotate(-9deg);opacity:.8;font-family:'Courier Prime',monospace;font-weight:700;
+    font-size:11.5px;letter-spacing:.1em;text-align:center;line-height:1.4;background:rgba(239,230,211,.5);}
+  .stamp-round small{font-size:7.5px;letter-spacing:.2em;margin-top:4px;}
+
+  footer{border-top:4px double var(--ink);background:var(--cream2);padding:16px 52px;
+    display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2;
+    font-family:'Courier Prime',monospace;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:#6a6152;}
+  footer .links{display:flex;gap:24px;}
+  footer a{color:var(--navy);text-decoration:none;border-bottom:1.5px solid var(--navy);}
+  footer .ox{color:var(--oxblood);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="topbar">
+    <div class="seal">
+      <div class="emblem">ACC</div>
+      <div class="names">
+        <div class="t">Aklan Catholic College</div>
+        <div class="s">Student Elections · Official Ballot</div>
+      </div>
+    </div>
+    <div class="tnav">
+      <div class="tabs">
+        <a href="#" class="on">Ballot</a>
+        <a href="#">Elections</a>
+        <a href="#">Results</a>
+      </div>
+      <div class="who">
+        <span class="av">MS</span>
+        <span class="nm">Maria Santos<small>4th yr · BS Information Technology</small></span>
+        <a class="out" href="#">Log Out</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="band">
+    <span class="live"><b>Polls open</b> — SSG General Elections</span>
+    <span>Closes <b>Nov 25, 5:00 PM</b></span>
+    <span>Ballot No. 0427 · Confidential</span>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="bhead">
+        <span class="void">Sealed on submission</span>
+        <div class="t">Official Ballot<small>SSG General Elections · School Year 2025–2026</small></div>
+        <div class="no">Ballot No. <b>0427</b><br>Issued Nov 20, 2025<br>Position 1 of 1</div>
+      </div>
+
+      <div class="progrow">
+        <span class="lbl">1 of 1 positions answered</span>
+        <div class="track"><i style="right:0;"></i></div>
+        <span class="pct">100%</span>
+      </div>
+
+      <div class="possec">
+        <div class="psh">
+          <span class="num">I.</span>
+          <h3>President — SSG</h3>
+          <span class="instr">Mark one (1) candidate only.</span>
+        </div>
+
+        <div class="cand mark">
+          <span class="mark-box">✕</span>
+          <span class="chosen">Your mark</span>
+          <div class="body">
+            <div class="nm">Maria Santos</div>
+            <div class="meta">Kabataan Alliance · BS Information Technology · 4th Year</div>
+            <div class="pf"><b>Statement</b>Transparent SSG funds, faster campus Wi-Fi, longer library hours.</div>
+          </div>
+          <span class="party">Kabataan Alliance</span>
+        </div>
+
+        <div class="cand">
+          <span class="mark-box"></span>
+          <div class="body">
+            <div class="nm">Julian Reyes</div>
+            <div class="meta">Independent · BS Nursing · 3rd Year</div>
+            <div class="pf"><b>Statement</b>Cheaper photocopy rates and more student lounges.</div>
+          </div>
+          <span class="party">Independent</span>
+        </div>
+
+        <div class="cand">
+          <span class="mark-box"></span>
+          <div class="body">
+            <div class="nm">Anna Cruz</div>
+            <div class="meta">ACC Youth List · BS Criminology · 4th Year</div>
+            <div class="pf"><b>Statement</b>Mental-health days and a student feedback hotline.</div>
+          </div>
+          <span class="party">ACC Youth List</span>
+        </div>
+      </div>
+
+      <div class="submitrow">
+        <a href="#" class="btn">Submit My Ballot ▸</a>
+        <div class="fine"><b>Please note</b> Skipping any position is permitted — leave it blank if you'd rather not choose. Your selections cannot be changed after submission.</div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="card olive">
+        <div class="ch"><span>§ Ballot Status</span><span>Form SSG-03</span></div>
+        <div class="cb">
+          <div class="big">1 / 1</div>
+          <div class="sm"><b>positions answered.</b> Your ballot is complete and ready for submission.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span>§ Confidentiality</span><span>Art. 4</span></div>
+        <div class="cb">
+          <div class="sm">Your name is recorded separately from your selections. <b>No administrator can see how you voted.</b> Counts are verified by the elections committee.</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="ch"><span>§ Eligibility</span><span>Checked</span></div>
+        <div class="cb elig">
+          <div class="er"><span>SSG President</span><span class="ok">✓ Eligible</span></div>
+          <div class="er"><span>SSG Vice President</span><span class="ok">✓ Eligible</span></div>
+          <div class="er"><span>IT Department Rep</span><span class="ok">✓ Eligible</span></div>
+          <div class="er"><span>Nursing DSG</span><span class="no">— Not enrolled</span></div>
+        </div>
+      </div>
+
+      <div class="stamp-round">OFFICIAL<br>BALLOT<small>ACC 2025</small></div>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2025 Aklan Catholic College · <span class="ox">Every ballot counts</span> · Office of Student Affairs</span>
+    <div class="links"><a href="#">Help</a><a href="#">Privacy</a><a href="#">Results</a></div>
+  </footer>
+
+</div>
+</body>
+</html>

@@ -63,10 +63,10 @@ $csrfToken = csrfToken();
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Set a New Password | School Elections</title>
+    <title>accvote | Set a new password</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
     <style>
         :root { --navy:#101828; --lime:#84cc16; --ink:#0f172a; --muted:#64748b; --paper:#f5f7fb; --line:#e2e8f0; --err:#dc2626; }
         * { box-sizing: border-box; }
@@ -80,8 +80,8 @@ $csrfToken = csrfToken();
             max-width: 440px; width: 100%;
         }
         .eyebrow {
-            font-family: 'IBM Plex Mono', monospace; font-size: .72rem; font-weight: 600;
-            letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 0 0 .5rem;
+            font-family: 'IBM Plex Mono', monospace; font-size: .72rem; font-weight: 500;
+            letter-spacing: 0; text-transform: none; color: var(--muted); margin: 0 0 .5rem;
         }
         h1 { font-family: 'Sora', sans-serif; font-size: 1.5rem; margin: 0 0 .5rem; }
         .lede { color: var(--muted); font-size: .88rem; line-height: 1.55; margin: 0 0 1.5rem; }
@@ -104,9 +104,13 @@ $csrfToken = csrfToken();
         }
         .btn:hover { filter: brightness(1.05); }
     </style>
+<link rel="stylesheet" href="../assets/theme.css?v=20261129">
+<link rel="stylesheet" href="../assets/auth.css?v=20261124">
 </head>
 <body>
-    <main class="gate-card" id="pw-reset-gate">
+    <a class="skip-link" href="#main-content">Skip to main content</a>
+    <main id="main-content">
+        <div class="gate-card" id="pw-reset-gate">
         <p class="eyebrow">Account recovery</p>
         <h1>Set a new password</h1>
         <p class="lede">
@@ -126,6 +130,7 @@ $csrfToken = csrfToken();
             <input type="password" id="pw2" name="confirm" required maxlength="128">
             <button type="submit" class="btn">Save password and continue</button>
         </form>
+        </div>
     </main>
 </body>
 </html>

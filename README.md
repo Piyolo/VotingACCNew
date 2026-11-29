@@ -8,11 +8,11 @@ A secure, self-hosted voting platform for **SSG (Student Supreme Government)** a
 
 ## Highlights
 
-- **Complete election lifecycle** — draft → scheduled → ongoing ⇄ paused → closed → archived, with lazy status sync (no cron needed) and a one-SSG-per-school-year / one-DSG-per-faculty rule enforced at the database level.
+- **Shared election days** — configure every organization's ballot, choose one date, then start them together for a fixed 8:00 AM–5:00 PM window; the Elections register retains Draft, Upcoming, Ongoing, and Ended history.
 - **Real ballots** — single-choice and capped multi-select positions, abstention by skipping, per-election drafts, an explicit confirmation step, and one-time participation locks (`ballot_submissions`).
 - **Live results** — auto-refreshing public/student results with percentages, bars, tie-aware "Leading" badges, and per-election visibility rules (`always` / `after close` / `never`) enforced server-side.
 - **Ballot secrecy by design** — vote content is stored anonymously; administrators can see participation, never selections.
-- **School-year engine** — year levels derived from student IDs, a June 1 cutover, and a guided "Next School Year" rollover.
+- **School-year engine** — calendar-year labels (2026 means 2026-2027), year levels derived from student IDs, and a school-year Elections filter that omits empty future years.
 - **A built-in guided tour** — the [`guide/`](guide/) app is an interactive, 17-chapter walkthrough of the entire codebase with a defense-kit Q&A per screen.
 
 ## Security
@@ -55,7 +55,7 @@ mysql -u root voting_app < database\schema.mysql.sql
 powershell -ExecutionPolicy Bypass -File tests\verify-local-env.ps1
 ```
 
-Then open <http://localhost/voting-app3/public/landingpage.php> and log in with the seeded demo accounts:
+Then open <http://localhost/voting-app3-qoder/public/landingpage.php> and log in with the seeded demo accounts:
 
 | Role | ID / username | Password |
 |---|---|---|
@@ -68,7 +68,7 @@ Then open <http://localhost/voting-app3/public/landingpage.php> and log in with 
 
 The [`guide/`](guide/) directory contains an interactive documentation app — 17 chapters covering every screen of the system, with code references that stay anchored to the live source and a "defense kit" of short and deep security answers per topic.
 
-- Browse at <http://localhost/voting-app3/guide/>
+- Browse at <http://localhost/voting-app3-qoder/guide/>
 - Verify its integrity: `bash guide/tools/test.sh` · `node guide/tools/qa.mjs`
 - Regenerate its screenshots after UI changes: `node guide/tools/capture.mjs`
 

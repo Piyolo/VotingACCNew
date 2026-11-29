@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Broadsheet — Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500;1,700&family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#f4efe4;--ink:#191512;--oxblood:#8e2b21;--hair:rgba(25,21,18,.55);}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#e7e0d2;font-family:'Libre Franklin',sans-serif;color:var(--ink);}
+  .page{width:1440px;height:672px;background:var(--paper);position:relative;overflow:hidden;
+    background-image:radial-gradient(rgba(25,21,18,.05) 1px,transparent 1px);background-size:4px 4px;}
+  .page::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.35;z-index:6;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");}
+
+  /* top bar */
+  .topbar{display:flex;justify-content:space-between;align-items:center;padding:16px 48px;
+    border-bottom:3px double var(--ink);position:relative;z-index:2;background:var(--paper);}
+  .brand{font-family:'Playfair Display',serif;font-weight:900;font-size:22px;}
+  .brand em{font-style:italic;font-weight:500;font-size:.7em;color:#4a4136;}
+  .topnav{display:flex;align-items:center;gap:26px;font-family:'IBM Plex Mono',monospace;
+    font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;}
+  .topnav a{color:var(--ink);text-decoration:none;border-bottom:1px solid transparent;}
+  .topnav a.here{color:var(--oxblood);border-bottom:1.5px solid var(--oxblood);}
+  .who{display:flex;align-items:center;gap:10px;border-left:1px solid var(--hair);padding-left:22px;}
+  .who .av{width:30px;height:30px;background:var(--ink);color:var(--paper);display:flex;
+    align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-weight:700;font-size:13px;}
+  .who .nm{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.06em;}
+
+  .layout{display:grid;grid-template-columns:1fr 300px;gap:0;padding:28px 48px 0;position:relative;z-index:2;}
+
+  /* BALLOT */
+  .ballot-head{display:flex;justify-content:space-between;align-items:flex-end;
+    border-bottom:3px solid var(--ink);padding-bottom:12px;margin-bottom:6px;}
+  .ballot-head .kick{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.2em;
+    text-transform:uppercase;color:var(--oxblood);margin-bottom:6px;}
+  .ballot-head h1{font-family:'Playfair Display',serif;font-weight:900;font-size:40px;line-height:1;letter-spacing:-.01em;}
+  .ballot-head .meta{font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:#6b6157;text-align:right;line-height:1.7;}
+  .progress{display:flex;align-items:center;gap:14px;padding:11px 0;border-bottom:1px solid var(--hair);margin-bottom:4px;}
+  .progress .lbl{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.14em;text-transform:uppercase;white-space:nowrap;}
+  .progress .track{flex:1;height:9px;border:1.5px solid var(--ink);position:relative;background:#fff;}
+  .progress .fill{position:absolute;inset:1.5px;background:repeating-linear-gradient(45deg,var(--ink),var(--ink) 3px,#4a4136 3px,#4a4136 6px);}
+
+  .position{margin-top:22px;}
+  .pos-head{display:flex;align-items:baseline;gap:14px;border-bottom:1px solid var(--ink);padding-bottom:7px;margin-bottom:4px;}
+  .pos-head .no{font-family:'Playfair Display',serif;font-weight:900;font-size:26px;color:var(--oxblood);}
+  .pos-head h2{font-family:'Playfair Display',serif;font-weight:900;font-size:24px;text-transform:uppercase;letter-spacing:.02em;}
+  .pos-head .instr{font-family:'Playfair Display',serif;font-style:italic;font-size:13.5px;color:#4a4136;margin-left:auto;}
+
+  .cand-row{display:flex;align-items:center;gap:16px;padding:13px 6px;border-bottom:1px dashed var(--hair);cursor:pointer;}
+  .cand-row:hover{background:rgba(142,43,33,.04);}
+  .box{width:24px;height:24px;border:2.5px solid var(--ink);flex:none;position:relative;background:#fff;}
+  .box.x::before,.box.x::after{content:'';position:absolute;left:2px;right:2px;top:50%;height:3px;background:var(--oxblood);}
+  .box.x::before{transform:rotate(45deg);}
+  .box.x::after{transform:rotate(-45deg);}
+  .cand-row .pic{width:52px;height:52px;flex:none;position:relative;background:#ded4c0;overflow:hidden;}
+  .cand-row .pic svg{width:100%;height:100%;filter:sepia(.3) contrast(1.2);}
+  .cand-row .pic::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(25,21,18,.5) 1px,transparent 1.1px);background-size:4px 4px;mix-blend-mode:multiply;opacity:.6;}
+  .cand-row .body{flex:1;min-width:0;}
+  .cand-row .nm{font-family:'Playfair Display',serif;font-weight:700;font-size:17px;line-height:1.15;}
+  .cand-row .sub{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.1em;
+    text-transform:uppercase;color:#6b6157;margin-top:3px;}
+  .cand-row .plat{font-family:'Playfair Display',serif;font-style:italic;font-size:13px;color:#3a332c;margin-top:4px;}
+  .cand-row .plat b{font-style:normal;font-family:'Libre Franklin',sans-serif;font-size:10px;
+    letter-spacing:.1em;text-transform:uppercase;color:var(--oxblood);margin-right:6px;}
+  .cand-row .party{font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.08em;
+    text-transform:uppercase;color:var(--ink);border:1px solid var(--hair);padding:3px 8px;white-space:nowrap;align-self:center;}
+
+  .submit-block{margin-top:26px;border-top:3px double var(--ink);padding-top:18px;
+    display:flex;align-items:center;gap:24px;}
+  .btn{display:inline-block;background:var(--ink);color:var(--paper);text-decoration:none;
+    font-family:'IBM Plex Mono',monospace;font-size:12.5px;letter-spacing:.18em;text-transform:uppercase;
+    padding:16px 42px;border:2px solid var(--ink);}
+  .btn:hover{background:var(--oxblood);border-color:var(--oxblood);}
+  .fine{font-family:'Playfair Display',serif;font-style:italic;font-size:13px;color:#4a4136;max-width:430px;line-height:1.5;}
+  .fine b{font-style:normal;font-family:'IBM Plex Mono',monospace;font-size:9.5px;letter-spacing:.14em;
+    text-transform:uppercase;color:var(--oxblood);}
+
+  /* MARGIN NOTE COLUMN */
+  .margin{border-left:1px solid var(--hair);padding-left:26px;margin-left:30px;}
+  .mnote{border-top:3px solid var(--ink);padding-top:10px;margin-bottom:20px;}
+  .mnote h4{font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.18em;
+    text-transform:uppercase;color:#6b6157;margin-bottom:8px;}
+  .mnote .big{font-family:'Playfair Display',serif;font-weight:900;font-size:30px;line-height:1;}
+  .mnote .sm{font-size:12px;line-height:1.5;color:#453d35;margin-top:6px;}
+  .mnote .sm em{font-family:'Playfair Display',serif;}
+  .notice-box{border:1.5px solid var(--ink);padding:14px;background:rgba(255,255,255,.4);}
+  .notice-box .tag{display:inline-block;font-family:'IBM Plex Mono',monospace;font-size:9px;
+    letter-spacing:.18em;text-transform:uppercase;color:var(--oxblood);border:1.5px solid var(--oxblood);
+    padding:3px 8px;transform:rotate(-2deg);margin-bottom:9px;font-weight:600;}
+  .notice-box p{font-size:12px;line-height:1.55;}
+  .notice-box p strong{font-family:'Playfair Display',serif;}
+  .elig{margin-top:18px;}
+  .elig .row{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;
+    font-size:10px;letter-spacing:.06em;text-transform:uppercase;padding:7px 0;border-bottom:1px dashed var(--hair);}
+  .elig .row .ok{color:#3d6b2f;}
+  .stamp{margin-top:20px;transform:rotate(-5deg);border:2.5px solid var(--oxblood);color:var(--oxblood);
+    padding:8px 14px;font-family:'IBM Plex Mono',monospace;font-weight:600;font-size:11.5px;
+    letter-spacing:.16em;text-transform:uppercase;opacity:.85;border-radius:3px;text-align:center;}
+  .stamp small{display:block;font-size:8px;letter-spacing:.22em;margin-top:2px;}
+
+  .foot{position:absolute;bottom:0;left:0;right:0;z-index:2;background:var(--ink);color:#d9d2c4;
+    display:flex;justify-content:space-between;padding:13px 48px;
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;text-transform:uppercase;}
+  .foot a{color:#d9d2c4;text-decoration:none;margin-left:20px;border-bottom:1px solid #6b6157;}
+  .foot .accent{color:#e8b4ad;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="topbar">
+    <div class="brand">Aklan Catholic College <em>&mdash; The Ballot</em></div>
+    <nav class="topnav">
+      <a href="#" class="here">Ballot</a>
+      <a href="#">Elections</a>
+      <a href="#">Results</a>
+      <div class="who"><div class="av">MS</div><div class="nm">M. Santos &middot; 4th yr, IT</div></div>
+    </nav>
+  </div>
+
+  <div class="layout">
+    <div>
+      <div class="ballot-head">
+        <div>
+          <div class="kick">Official Ballot &middot; Confidential</div>
+          <h1>SSG General Elections</h1>
+        </div>
+        <div class="meta">School Year 2025&ndash;2026<br>Polling closes Nov 25, 5:00 PM<br>Ballot ID #0427</div>
+      </div>
+
+      <div class="progress">
+        <span class="lbl">1 of 1 positions answered</span>
+        <div class="track"><div class="fill" style="right:1.5px;"></div></div>
+        <span class="lbl">100%</span>
+      </div>
+
+      <div class="position">
+        <div class="pos-head">
+          <span class="no">I.</span>
+          <h2>President &mdash; SSG</h2>
+          <span class="instr">Select one candidate, then continue.</span>
+        </div>
+
+        <div class="cand-row">
+          <span class="box x"></span>
+          <div class="pic"><svg viewBox="0 0 52 52"><rect width="52" height="52" fill="#cfc4ad"/><circle cx="26" cy="19" r="10" fill="#8a7c66"/><path d="M8 52c2-13 10-19 18-19s16 6 18 19z" fill="#6e6250"/></svg></div>
+          <div class="body">
+            <div class="nm">Maria Santos</div>
+            <div class="sub">BS Information Technology &middot; 4th Year</div>
+            <div class="plat"><b>Platform</b>Transparent SSG funds, faster campus Wi-Fi, longer library hours.</div>
+          </div>
+          <span class="party">Kabataan Alliance</span>
+        </div>
+
+        <div class="cand-row">
+          <span class="box"></span>
+          <div class="pic"><svg viewBox="0 0 52 52"><rect width="52" height="52" fill="#c8bda6"/><circle cx="26" cy="20" r="10" fill="#756a56"/><path d="M8 52c2-13 10-19 18-19s16 6 18 19z" fill="#5c5142"/></svg></div>
+          <div class="body">
+            <div class="nm">Julian Reyes</div>
+            <div class="sub">BS Nursing &middot; 3rd Year</div>
+            <div class="plat"><b>Platform</b>Cheaper photocopy rates and more student lounges.</div>
+          </div>
+          <span class="party">Independent</span>
+        </div>
+
+        <div class="cand-row">
+          <span class="box"></span>
+          <div class="pic"><svg viewBox="0 0 52 52"><rect width="52" height="52" fill="#d3c8b1"/><circle cx="26" cy="19" r="10" fill="#94866e"/><path d="M8 52c2-13 10-19 18-19s16 6 18 19z" fill="#7a6d59"/></svg></div>
+          <div class="body">
+            <div class="nm">Anna Cruz</div>
+            <div class="sub">BS Criminology &middot; 4th Year</div>
+            <div class="plat"><b>Platform</b>Mental-health days and a student feedback hotline.</div>
+          </div>
+          <span class="party">ACC Youth List</span>
+        </div>
+      </div>
+
+      <div class="submit-block">
+        <a href="#" class="btn">Submit My Vote</a>
+        <div class="fine"><b>Please note</b> Skipping any position is allowed &mdash; leave it blank if you&rsquo;d rather not choose. Your selections can&rsquo;t be changed after you submit.</div>
+      </div>
+    </div>
+
+    <!-- margin column -->
+    <div class="margin">
+      <div class="mnote">
+        <h4>Your Ballot</h4>
+        <div class="big">1 of 1</div>
+        <div class="sm"><em>positions answered. You&rsquo;re ready to submit.</em></div>
+      </div>
+
+      <div class="notice-box">
+        <span class="tag">Election Notice</span>
+        <p><strong>Confidential by design.</strong> Your selections are stored without your name. Nobody &mdash; not even the admins &mdash; can see how you voted.</p>
+      </div>
+
+      <div class="elig">
+        <div class="mnote" style="border-top-width:3px;"><h4>Eligibility</h4></div>
+        <div class="row"><span>SSG Presidency</span><span class="ok">&#10003; Eligible</span></div>
+        <div class="row"><span>SSG Vice President</span><span class="ok">&#10003; Eligible</span></div>
+        <div class="row"><span>IT Department Rep</span><span class="ok">&#10003; Eligible</span></div>
+        <div class="row"><span>Nursing DSG</span><span>&mdash; Not enrolled</span></div>
+      </div>
+
+      <div class="stamp">Sealed on Submission<small>One ballot per election</small></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>&copy; 2025 Aklan Catholic College &middot; Student Elections</span>
+    <span><span class="accent">Every ballot counts.</span> <a href="#">Help</a><a href="#">Privacy</a><a href="#">Log Out</a></span>
+  </div>
+
+</div>
+</body>
+</html>

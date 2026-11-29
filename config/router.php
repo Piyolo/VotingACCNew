@@ -4,8 +4,18 @@
 // are served by the built-in server itself (return false); everything
 // else gets the branded 404, which php -S would otherwise answer with
 // its own bare error page.
+require_once __DIR__ . '/../includes/functions.php';
+
 $uri = $_SERVER['REQUEST_URI'] ?? '/';
 $path = urldecode((string) parse_url($uri, PHP_URL_PATH));
+$basePath = appBasePath();
+if ($basePath !== '') {
+    if ($path === $basePath) {
+        $path = '/';
+    } elseif (str_starts_with($path, $basePath . '/')) {
+        $path = substr($path, strlen($basePath));
+    }
+}
 
 // Security headers: php -S never reads .htaccess, so the production
 // runtime has to set the block itself. Keep in sync with .htaccess
@@ -42,7 +52,7 @@ $oldMap = [
 ];
 $query = (string) (parse_url($uri, PHP_URL_QUERY) ?? '');
 if (isset($oldMap[$path])) {
-    header('Location: ' . $oldMap[$path] . ($query !== '' ? '?' . $query : ''), true, 302);
+    header('Location: ' . appUrl($oldMap[$path]) . ($query !== '' ? '?' . $query : ''), true, 302);
     return true;
 }
 
@@ -52,30 +62,57 @@ if ($path === '' || $path === '/') {
     return true;
 }
 
-// Only serve files that really exist inside the app folder (blocks
-// traversal); returning false hands the request to php -S, which runs
-// PHP scripts normally. router.php lives in config/, so the app root
-// is one level up.
+// The built-in server has no .htaccess, so only delegate known runtime
+// files. Canonical paths keep traversal and Windows separators inside the
+// same allowlist as normal URLs.
 $appRoot = dirname(__DIR__);
-$file = realpath($appRoot . $path);
 $root = realpath($appRoot);
-if ($file && $root && str_starts_with($file, $root . DIRECTORY_SEPARATOR) && is_file($file)) {
+$file = $root && !str_contains($path, "\0") ? realpath($appRoot . $path) : false;
+$relative = '';
+if ($file && $root && str_starts_with($file, $root . DIRECTORY_SEPARATOR)) {
+    $relative = str_replace('\\', '/', substr($file, strlen($root) + 1));
+}
+
+$segments = $relative === '' ? [] : explode('/', $relative);
+$hiddenSegment = false;
+foreach ($segments as $segment) {
+    if (str_starts_with($segment, '.')) {
+        $hiddenSegment = true;
+        break;
+    }
+}
+
+$extension = strtolower(pathinfo($relative, PATHINFO_EXTENSION));
+$staticExtensions = ['css', 'js', 'png', 'jpg', 'jpeg', 'svg', 'webp', 'gif', 'ico', 'woff', 'woff2', 'ttf', 'otf'];
+$imageExtensions = ['png', 'jpg', 'jpeg', 'svg', 'webp', 'gif', 'ico'];
+$runtimeRoot = $segments[0] ?? '';
+$runtimeFile = false;
+if ($file && is_file($file) && !$hiddenSegment) {
+    if (in_array($runtimeRoot, ['public', 'student', 'admin'], true) && $extension === 'php') {
+        $runtimeFile = true;
+    } elseif ($runtimeRoot === 'assets' && in_array($extension, $staticExtensions, true)) {
+        $runtimeFile = true;
+    } elseif ($runtimeRoot === 'guide') {
+        $runtimeFile = $relative === 'guide/index.php'
+            || (str_starts_with($relative, 'guide/api/') && $extension === 'php')
+            || (str_starts_with($relative, 'guide/assets/') && in_array($extension, $staticExtensions, true))
+            || (str_starts_with($relative, 'guide/screens/') && in_array($extension, $imageExtensions, true));
+    }
+}
+if ($runtimeFile) {
     return false;
 }
-// Directory URLs (e.g. /guide/) resolve to their index.php, the way
-// Apache's mod_dir does locally. Requiring the file keeps the request
-// URI (and therefore relative asset URLs) pointing at the directory.
-// A directory URL without the trailing slash is 301-redirected to the
-// slash form first (mod_dir's DirectorySlash behavior) - otherwise the
-// page's relative asset URLs resolve one level too high (/guide +
-// assets/tour.js -> /assets/tour.js) and the page loads bare.
-if ($file && $root && str_starts_with($file, $root . DIRECTORY_SEPARATOR) && is_dir($file)) {
-    if ($path !== '/' && !str_ends_with($path, '/')) {
-        header('Location: ' . $path . '/' . ($query !== '' ? '?' . $query : ''), true, 301);
+
+// Directory URLs resolve only inside runtime roots; other directories
+// still receive the branded 404 instead of a listing or source download.
+if ($file && is_dir($file) && !$hiddenSegment && in_array($runtimeRoot, ['public', 'student', 'admin', 'guide'], true)) {
+    if (!str_ends_with($path, '/')) {
+        header('Location: ' . appUrl($relative . '/') . ($query !== '' ? '?' . $query : ''), true, 301);
         return true;
     }
-    if (is_file($file . DIRECTORY_SEPARATOR . 'index.php')) {
-        require $file . DIRECTORY_SEPARATOR . 'index.php';
+    $index = $file . DIRECTORY_SEPARATOR . 'index.php';
+    if (in_array($runtimeRoot, ['public', 'admin', 'guide'], true) && is_file($index)) {
+        require $index;
         return true;
     }
 }

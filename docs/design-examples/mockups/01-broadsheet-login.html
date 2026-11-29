@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Broadsheet — Login</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;0,900;1,500;1,700&family=Libre+Franklin:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#f4efe4;--ink:#191512;--oxblood:#8e2b21;--hair:rgba(25,21,18,.55);}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#e7e0d2;font-family:'Libre Franklin',sans-serif;color:var(--ink);}
+  .page{width:1440px;height:900px;background:var(--paper);position:relative;overflow:hidden;
+    background-image:radial-gradient(rgba(25,21,18,.05) 1px,transparent 1px);background-size:4px 4px;}
+  .page::after{content:'';position:absolute;inset:0;pointer-events:none;opacity:.35;z-index:5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='200' height='200'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='200' height='200' filter='url(%23n)' opacity='.16'/%3E%3C/svg%3E");}
+
+  .masthead{padding:24px 48px 0;position:relative;z-index:2;}
+  .mast-top{display:flex;justify-content:space-between;font-family:'IBM Plex Mono',monospace;
+    font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding-bottom:8px;border-bottom:1px solid var(--hair);}
+  .mast-name{font-family:'Playfair Display',serif;font-weight:900;font-size:44px;text-align:center;padding:12px 0 8px;line-height:1;}
+  .mast-name em{font-style:italic;font-weight:500;font-size:.55em;}
+  .mast-sub{display:flex;justify-content:space-between;border-top:3px solid var(--ink);border-bottom:1px solid var(--ink);
+    padding:6px 2px;font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.16em;text-transform:uppercase;}
+  .mast-sub a{color:var(--ink);text-decoration:none;margin-left:24px;}
+  .mast-sub a.here{color:var(--oxblood);border-bottom:1.5px solid var(--oxblood);}
+
+  .layout{display:grid;grid-template-columns:1.35fr .9fr;gap:0;padding:34px 48px 0;position:relative;z-index:2;}
+
+  /* COUPON */
+  .coupon{position:relative;border:1.5px solid var(--ink);padding:30px 36px 30px;margin-right:44px;
+    background:rgba(255,255,255,.4);}
+  .coupon::before{content:'';position:absolute;inset:8px;border:1.5px dashed var(--ink);pointer-events:none;}
+  .coupon-inner{position:relative;}
+  .clip{position:absolute;top:-14px;left:26px;background:var(--paper);padding:0 10px;
+    font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.2em;text-transform:uppercase;color:#6b6157;}
+  .coupon h1{font-family:'Playfair Display',serif;font-weight:900;font-size:34px;line-height:1.05;
+    text-transform:uppercase;letter-spacing:.01em;margin-bottom:6px;}
+  .coupon .rule-double{border-top:3px double var(--ink);margin:12px 0 18px;}
+  .coupon .lede{font-family:'Playfair Display',serif;font-style:italic;font-size:15.5px;color:#3a332c;margin-bottom:22px;max-width:520px;}
+
+  .field{margin-bottom:20px;}
+  .field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:10.5px;
+    letter-spacing:.18em;text-transform:uppercase;color:#4a4136;margin-bottom:6px;}
+  .field .blank{border-bottom:2px solid var(--ink);height:38px;position:relative;}
+  .field .blank span{position:absolute;left:2px;top:8px;font-family:'Playfair Display',serif;
+    font-style:italic;font-size:15px;color:#9a8f80;}
+  .field .hint{font-size:11px;color:#6b6157;margin-top:5px;font-style:italic;font-family:'Playfair Display',serif;}
+
+  .actions{display:flex;align-items:center;gap:22px;margin-top:26px;border-top:1px solid var(--hair);padding-top:20px;}
+  .btn{display:inline-block;background:var(--ink);color:var(--paper);text-decoration:none;
+    font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:500;letter-spacing:.18em;
+    text-transform:uppercase;padding:14px 34px;border:2px solid var(--ink);}
+  .btn:hover{background:var(--oxblood);border-color:var(--oxblood);}
+  .link-alt{font-family:'Playfair Display',serif;font-style:italic;font-size:14.5px;}
+  .link-alt a{color:var(--oxblood);text-decoration:none;border-bottom:1px solid var(--oxblood);}
+  .forgot{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-size:10px;letter-spacing:.1em;
+    text-transform:uppercase;color:#6b6157;}
+
+  .stamp{position:absolute;top:24px;right:70px;transform:rotate(7deg);border:2.5px solid var(--oxblood);
+    color:var(--oxblood);padding:8px 15px;font-family:'IBM Plex Mono',monospace;font-weight:600;
+    font-size:12px;letter-spacing:.18em;text-transform:uppercase;opacity:.85;border-radius:3px;z-index:3;}
+  .stamp small{display:block;font-size:8px;letter-spacing:.24em;text-align:center;margin-top:2px;}
+
+  /* NOTICES COLUMN */
+  .notices{border-left:1px solid var(--hair);padding-left:30px;}
+  .notices h3{font-family:'Playfair Display',serif;font-weight:900;font-size:16px;text-transform:uppercase;
+    border-bottom:1px solid var(--ink);padding-bottom:7px;margin-bottom:4px;letter-spacing:.04em;}
+  .notice{padding:11px 0;border-bottom:1px dashed var(--hair);font-size:12.5px;line-height:1.5;}
+  .notice strong{font-family:'Playfair Display',serif;font-size:13.5px;display:block;margin-bottom:2px;}
+  .photo{position:relative;margin-top:16px;background:#ded4c0;}
+  .photo svg{display:block;width:100%;filter:sepia(.25) contrast(1.15);}
+  .photo::after{content:'';position:absolute;inset:0;background-image:radial-gradient(rgba(25,21,18,.5) 1.1px,transparent 1.2px);
+    background-size:5px 5px;mix-blend-mode:multiply;opacity:.55;pointer-events:none;}
+  .caption{font-family:'Playfair Display',serif;font-style:italic;font-size:11px;color:#5a5148;
+    border-bottom:1px solid var(--hair);padding:7px 0 10px;}
+
+  .foot{position:absolute;bottom:0;left:0;right:0;z-index:2;background:var(--ink);color:#d9d2c4;
+    display:flex;justify-content:space-between;padding:14px 48px;
+    font-family:'IBM Plex Mono',monospace;font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;}
+  .foot a{color:#d9d2c4;text-decoration:none;margin-left:20px;border-bottom:1px solid #6b6157;}
+  .foot .accent{color:#e8b4ad;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="masthead">
+    <div class="mast-top"><span>Vol. XII &middot; No. 4</span><span>Aklan, Philippines</span><span>Special Election Edition</span></div>
+    <div class="mast-name">Aklan Catholic College <em>&mdash; The Ballot</em></div>
+    <div class="mast-sub">
+      <span>School Year 2025&ndash;2026</span>
+      <nav><a href="#">Elections</a><a href="#">How to Vote</a><a href="#">Candidates</a><a href="#" class="here">Register</a><a href="#">Log In</a></nav>
+      <span>Price: One Vote</span>
+    </div>
+  </div>
+
+  <div class="stamp">Official Ballot<small>Student Government</small></div>
+
+  <div class="layout">
+    <!-- LEFT: coupon form -->
+    <div class="coupon">
+      <span class="clip">&#9986; Clip here</span>
+      <div class="coupon-inner">
+        <h1>Activate Your<br>Student Account</h1>
+        <div class="rule-double"></div>
+        <p class="lede">One-time activation with your Student ID. After that, your ID and password open the ballot anytime.</p>
+
+        <div class="field">
+          <label>Student ID</label>
+          <div class="blank"><span>2023&#8209;00123&#8209;ACC</span></div>
+          <div class="hint">As printed on your identification card.</div>
+        </div>
+
+        <div class="field">
+          <label>Password</label>
+          <div class="blank"><span>&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span></div>
+        </div>
+
+        <div class="actions">
+          <a href="#" class="btn">Log In</a>
+          <span class="link-alt">New voter? <a href="#">Register once &rarr;</a></span>
+          <span class="forgot">Forgot password?</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: notices -->
+    <div class="notices">
+      <h3>Notices</h3>
+      <div class="notice"><strong>Ballots are confidential.</strong> Your name is never attached to your selections &mdash; not even for administrators.</div>
+      <div class="notice"><strong>One vote per position.</strong> Mark one candidate only. You may leave a position blank.</div>
+      <div class="notice"><strong>Submissions are final.</strong> Check your choices carefully; ballots cannot be changed after posting.</div>
+      <div class="notice"><strong>Eligibility.</strong> Only activated students of Aklan Catholic College may cast a ballot.</div>
+
+      <div class="photo">
+        <svg viewBox="0 0 380 200" xmlns="http://www.w3.org/2000/svg">
+          <rect width="380" height="200" fill="#cfc4ad"/>
+          <rect x="0" y="150" width="380" height="50" fill="#b3a68c"/>
+          <rect x="30" y="40" width="140" height="95" fill="#a89a80"/>
+          <rect x="38" y="48" width="124" height="79" fill="#e8e0cf"/>
+          <rect x="200" y="30" width="150" height="105" fill="#9d8f75"/>
+          <rect x="208" y="38" width="134" height="89" fill="#ded4bd"/>
+          <path d="M0 40 L380 20" stroke="#8a7c66" stroke-width="3"/>
+          <circle cx="105" cy="150" r="15" fill="#6e6250"/><rect x="91" y="160" width="28" height="32" rx="8" fill="#6e6250"/>
+          <circle cx="265" cy="145" r="16" fill="#5c5142"/><rect x="250" y="156" width="30" height="36" rx="8" fill="#5c5142"/>
+        </svg>
+      </div>
+      <div class="caption">The east polling desk, staffed by the elections committee, 8 AM to 5 PM daily. <em>&mdash; ACC photo</em></div>
+    </div>
+  </div>
+
+  <div class="foot">
+    <span>&copy; 2025 Aklan Catholic College &middot; Student Elections</span>
+    <span><span class="accent">Every ballot counts.</span> <a href="#">Results</a><a href="#">Help</a><a href="#">Privacy</a></span>
+  </div>
+
+</div>
+</body>
+</html>

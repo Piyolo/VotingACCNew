@@ -56,7 +56,7 @@ set_exception_handler(function (Throwable $e): void {
             . 'font-family:system-ui,sans-serif;background:#f7f5ef;color:#0f172a;text-align:center;padding:1.5rem;">'
             . '<div><h1 style="font-size:1.4rem;margin:0 0 .5rem;">Something went wrong</h1>'
             . '<p style="color:#5c6b81;margin:0 0 1.25rem;">An unexpected error occurred. Please try again later.</p>'
-            . '<a href="../public/index.php" style="color:#65a30d;font-weight:600;">&larr; Back to home</a></div>'
+            . '<a href="' . appUrl('public/index.php') . '" style="color:#65a30d;font-weight:600;">&larr; Back to home</a></div>'
             . '</body></html>';
     }
     exit;
@@ -105,6 +105,146 @@ function requireLogin(): void
 function h(?string $value): string
 {
     return htmlspecialchars($value ?? '', ENT_QUOTES, 'UTF-8');
+}
+
+function appBasePath(): string
+{
+    $script = str_replace('\\', '/', $_SERVER['SCRIPT_NAME'] ?? '');
+    if ($script === '') {
+        return '';
+    }
+
+    $script = '/' . ltrim($script, '/');
+    if (!preg_match('#^(.*?)(?:/(?:public|student|admin|guide)(?:/|$)|/config/router\.php$)#', $script, $matches)) {
+        return '';
+    }
+
+    return rtrim($matches[1], '/');
+}
+
+function appUrl(string $path): string
+{
+    return appBasePath() . '/' . ltrim($path, '/');
+}
+
+function formatDisplayDate(?string $value): string
+{
+    $value = trim($value ?? '');
+    if ($value === '') {
+        return '—';
+    }
+
+    try {
+        return (new DateTimeImmutable($value))->format('F j, Y');
+    } catch (Exception $e) {
+        return '—';
+    }
+}
+
+function electionResultsVisible(?string $visibility, ?string $status, ?string $endDate, ?int $targetSchoolYearStart, ?DateTimeInterface $now = null): bool
+{
+    if ($status === 'draft' || $visibility === 'never'
+        || $targetSchoolYearStart !== currentSchoolYearStartYear($now)
+        || $endDate === null || trim($endDate) === '') {
+        return false;
+    }
+
+    try {
+        $timezone = new DateTimeZone('Asia/Manila');
+        $now = ($now ?? new DateTimeImmutable('now', $timezone))->setTimezone($timezone);
+        $end = new DateTimeImmutable($endDate, $timezone);
+        $expiryDay = min(
+            (int) $end->format('d'),
+            (int) $end->modify('last day of next month')->format('d')
+        );
+        $expiresAt = $end->setDate((int) $end->format('Y'), (int) $end->format('n') + 1, $expiryDay);
+    } catch (Exception $e) {
+        return false;
+    }
+
+    if ($now >= $expiresAt) {
+        return false;
+    }
+
+    return $visibility === 'always'
+        || ($visibility === 'after' && in_array($status, ['closed', 'archived', 'ended'], true));
+}
+
+function electionTieOutcome(array $positions, ?string $status = null): array
+{
+    $terminal = $status === null || in_array($status, ['closed', 'archived', 'ended'], true);
+    $outcome = ['has_tie' => false, 'tied_positions' => [], 'positions' => []];
+    foreach ($positions as $position) {
+        $candidates = array_values(array_map(static function (array $candidate): array {
+            $candidate['id'] = (int) $candidate['id'];
+            $candidate['vote_count'] = (int) ($candidate['vote_count'] ?? 0);
+            return $candidate;
+        }, $position['candidates'] ?? []));
+        usort($candidates, static fn(array $a, array $b): int => ($b['vote_count'] <=> $a['vote_count']) ?: ($a['id'] <=> $b['id']));
+        $winnerCount = max(0, (int) ($position['winner_count'] ?? 1));
+        $cutoffIndex = $winnerCount - 1;
+        $cutoffVotes = $candidates[$cutoffIndex]['vote_count'] ?? 0;
+        $hasTie = $terminal && $winnerCount > 0 && count($candidates) > $winnerCount
+            && $cutoffVotes > 0 && $candidates[$winnerCount]['vote_count'] === $cutoffVotes;
+        $tiedIds = $hasTie ? array_column(array_filter($candidates, static fn(array $c): bool => $c['vote_count'] === $cutoffVotes), 'id') : [];
+        $ranked = [];
+        $previousVotes = null;
+        $previousRank = 0;
+        foreach ($candidates as $index => $candidate) {
+            $rank = $previousVotes === $candidate['vote_count'] ? $previousRank : $index + 1;
+            $ranked[] = array_replace($candidate, ['rank' => $rank, 'is_winner' => $index < $winnerCount]);
+            $previousVotes = $candidate['vote_count'];
+            $previousRank = $rank;
+        }
+        $result = array_replace($position, [
+            'winner_count' => $winnerCount,
+            'candidates' => $ranked,
+            'has_tie' => $hasTie,
+            'cutoff_votes' => $cutoffVotes,
+            'tied_candidate_ids' => $tiedIds,
+        ]);
+        $outcome['positions'][] = $result;
+        if ($hasTie) $outcome['tied_positions'][] = $result;
+    }
+    $outcome['has_tie'] = $outcome['tied_positions'] !== [];
+    return $outcome;
+}
+
+function loadElectionOutcome(PDO $pdo, int $electionId): array
+{
+    $stmt = $pdo->prepare('
+        SELECT e.status, ep.id AS election_position_id, ep.position_id, ep.winner_count,
+               p.title, c.id AS candidate_id, COUNT(v.id) AS vote_count
+        FROM elections e
+        LEFT JOIN election_positions ep ON ep.election_id = e.id
+        LEFT JOIN positions p ON p.id = ep.position_id
+        LEFT JOIN candidates c ON c.position_id = ep.position_id
+        LEFT JOIN votes v ON v.candidate_id = c.id
+        WHERE e.id = :id
+        GROUP BY e.id, e.status, ep.id, ep.position_id, ep.winner_count, p.title, c.id
+        ORDER BY ep.id ASC, c.id ASC
+    ');
+    $stmt->execute(['id' => $electionId]);
+    $rows = $stmt->fetchAll(PDO::FETCH_ASSOC);
+    $election = $rows[0] ?? null;
+    if (!$election) return electionTieOutcome([], null);
+    $positions = [];
+    foreach ($rows as $row) {
+        $key = (int) $row['election_position_id'];
+        if (!isset($positions[$key])) {
+            $positions[$key] = [
+                'id' => $key,
+                'position_id' => (int) $row['position_id'],
+                'title' => $row['title'],
+                'winner_count' => (int) $row['winner_count'],
+                'candidates' => [],
+            ];
+        }
+        if ($row['candidate_id'] !== null) {
+            $positions[$key]['candidates'][] = ['id' => (int) $row['candidate_id'], 'vote_count' => (int) $row['vote_count']];
+        }
+    }
+    return electionTieOutcome(array_values($positions), $election['status']);
 }
 
 /**
@@ -282,21 +422,18 @@ function recordAttempt(PDO $pdo, string $bucket): void
  *   scheduled/
  *   ongoing   -> closed   once end_date has passed
  *
- * "draft" elections are deliberately EXCLUDED here. A brand-new election's
- * start/end dates are just wizard defaults (start = "now") until the admin
- * has actually reviewed and saved a schedule for it — auto-starting a
- * draft the instant it's created (because its placeholder start date is
- * technically already in the past) would launch an election nobody meant
- * to run yet. Saving a schedule is what promotes draft -> scheduled (see
- * admin/api/elections.php), and only from there do these automatic
- * start/end transitions apply.
+ * "draft" elections are deliberately EXCLUDED here. A draft becomes
+ * scheduled only when shared election-day setup publishes it with a
+ * validated date; only then do these automatic start/end transitions
+ * apply.
  *
- * "paused" and "archived" are also never touched here: pausing is a
- * manual override the admin has to lift themselves (by hitting Resume,
- * which is the same as Start), and archiving is a manual admin action.
+ * Legacy "paused" and "archived" rows are also never touched. Paused
+ * still blocks a new election for its organization, while both legacy
+ * states display as Ended in the admin register.
  *
  * TIMEZONE NOTE: start_date/end_date are stored as the literal wall-clock
- * value the admin typed into the schedule picker (Philippines time),
+ * value derived by the server from the election-day date (Philippines
+ * time),
  * with no timezone attached — same as activity_logs treats CURRENT_
  * TIMESTAMP as UTC on the frontend (see admin/dashboard.php's
  * parseServerTimestamp()). Postgres's own NOW() returns the current
@@ -322,13 +459,13 @@ function syncElectionStatuses(PDO $pdo): void
         : "(NOW() AT TIME ZONE 'Asia/Manila')";
     $pdo->exec("
         UPDATE elections SET status = 'ongoing'
-        WHERE status = 'scheduled'
+        WHERE status IN ('scheduled', 'upcoming')
           AND start_date <= {$nowSql}
           AND end_date > {$nowSql}
     ");
     $pdo->exec("
         UPDATE elections SET status = 'closed'
-        WHERE status IN ('scheduled', 'ongoing')
+        WHERE status IN ('scheduled', 'ongoing', 'upcoming')
           AND end_date <= {$nowSql}
     ");
 }
@@ -439,9 +576,9 @@ function isValidImageDataUrl(string $dataUrl): bool
 }
 
 /**
- * Server-side password policy shared by student self-registration and the
- * admin panel's student forms. Returns an error message, or null if the
- * password passes: 8+ characters with at least one letter and one number.
+ * Server-side password policy shared by student activation, password
+ * changes, and the admin panel's student forms. Returns an error message,
+ * or null if the password passes: 8+ characters with a letter and a number.
  */
 function passwordPolicyError(string $password): ?string
 {
@@ -458,44 +595,36 @@ function passwordPolicyError(string $password): ?string
  * ================================================================
  * SCHOOL YEAR / YEAR LEVEL COMPUTATION
  * ================================================================
- * A student's year level is no longer hand-picked — it's derived from
- * which school year they STARTED in (users.school_year_id) compared to
- * whichever school year is currently active.
+ * Normal accounts derive their level from the school year they started.
+ * Repeater lifecycle statuses preserve the level selected by the student
+ * during activation or a later account update.
  */
 
 /**
- * The start_year of whichever school year "today" falls in. School years
- * run roughly June -> the following May (the school's actual term start
- * varies year to year, but June is the latest reasonable cutover point):
- * from June 1 onward we're in the school year that started THIS calendar
- * year; before June we're still in the one that started LAST calendar
- * year. E.g. Sept 3, 2026 -> 2026 (school year "2026-2027"); Feb 2027 ->
- * still 2026 (school year "2026-2027"); May 2027 -> still 2026.
+ * School years follow the calendar year: 2026 is "2026-2027" from January
+ * 1 through December 31. Future years are created only when they arrive.
  */
 function currentSchoolYearStartYear(?DateTimeInterface $now = null): int
 {
     $now = $now ?? new DateTime('now', new DateTimeZone('Asia/Manila'));
-    $year = (int) $now->format('Y');
-    $month = (int) $now->format('n');
-    return $month >= 6 ? $year : $year - 1;
+    return (int) $now->format('Y');
 }
 
-/**
- * Elections are run FOR the upcoming school year, not the one currently
- * in progress (SSG/DSG officers elected now take office once the next
- * school year starts) — see elections.target_school_year_id. This is
- * just currentSchoolYearStartYear() + 1, named for clarity at call sites.
- */
-function nextSchoolYearStartYear(?DateTimeInterface $now = null): int
+function studentDashboardElectionIsVisible(array $election, ?int $currentStartYear = null): bool
 {
-    return currentSchoolYearStartYear($now) + 1;
+    $status = strtolower((string) ($election['status'] ?? ''));
+    if (in_array($status, ['draft', 'archived'], true)) {
+        return false;
+    }
+
+    $targetStartYear = (int) ($election['target_school_year_start'] ?? 0);
+    return $targetStartYear === ($currentStartYear ?? currentSchoolYearStartYear());
 }
 
 /**
  * Finds the school_years row for a given start_year, creating it
- * on the fly (label "YYYY-YYYY+1") if it doesn't exist yet. This is what
- * lets registration and login work without an admin ever having to
- * manually pre-create or activate a school year first.
+ * on the fly (label "YYYY-YYYY+1") if it doesn't exist yet. The active-year
+ * helper uses this for the current calendar year only.
  */
 function getOrCreateSchoolYear(PDO $pdo, int $startYear): array
 {
@@ -507,8 +636,17 @@ function getOrCreateSchoolYear(PDO $pdo, int $startYear): array
     }
 
     $label = $startYear . '-' . ($startYear + 1);
-    $pdo->prepare('INSERT INTO school_years (label, start_year, sort_order) VALUES (:label, :sy, :sy)')
-        ->execute(['label' => $label, 'sy' => $startYear]);
+    if (isMysql()) {
+        $pdo->prepare('
+            INSERT INTO school_years (label, start_year, sort_order) VALUES (:label, :sy, :sy)
+            ON DUPLICATE KEY UPDATE id = id
+        ')->execute(['label' => $label, 'sy' => $startYear]);
+    } else {
+        $pdo->prepare('
+            INSERT INTO school_years (label, start_year, sort_order) VALUES (:label, :sy, :sy)
+            ON CONFLICT (start_year) DO NOTHING
+        ')->execute(['label' => $label, 'sy' => $startYear]);
+    }
 
     $stmt->execute(['sy' => $startYear]);
     return $stmt->fetch();
@@ -531,6 +669,35 @@ function getActiveSchoolYear(PDO $pdo): array
         $row['is_active'] = true;
     }
     return $row;
+}
+
+/**
+ * School years offered to election workflows: the current year plus any
+ * other year that already has saved elections. Empty past/future rows are
+ * not invented just to fill a dropdown.
+ */
+function getElectionSchoolYears(PDO $pdo): array
+{
+    $current = getActiveSchoolYear($pdo);
+    $rows = $pdo->query('
+        SELECT DISTINCT sy.id, sy.label, sy.start_year, sy.is_active, sy.sort_order
+        FROM school_years sy
+        INNER JOIN elections e ON e.target_school_year_id = sy.id
+        ORDER BY sy.sort_order DESC, sy.start_year DESC
+    ')->fetchAll(PDO::FETCH_ASSOC);
+
+    $rows = array_values(array_filter($rows, function ($row) use ($current) {
+        return (int) $row['id'] !== (int) $current['id'];
+    }));
+    array_unshift($rows, [
+        'id' => $current['id'],
+        'label' => $current['label'],
+        'start_year' => $current['start_year'],
+        'is_active' => true,
+        'sort_order' => $current['sort_order'] ?? $current['start_year'],
+    ]);
+
+    return $rows;
 }
 
 /**
@@ -616,8 +783,8 @@ function resolveYearDeclaration(int $startYear, ?string $claimedLabel, ?string $
 /**
  * Format check for student IDs: the school's real IDs are always exactly
  * 9 digits. Shared by admin/api/students.php (admin create/edit/import)
- * and student/register.php (self-registration), so the one real rule
- * lives in one place.
+ * and student/register.php (preloaded-record activation), so the one real
+ * rule lives in one place.
  */
 function validateStudentIdFormat(string $studentId): bool
 {
@@ -625,13 +792,9 @@ function validateStudentIdFormat(string $studentId): bool
 }
 
 /**
- * Ongoing elections right now, for the "voting is open" banner shown on
- * the public landing page, login, and registration pages. School voting
- * only happens once a school year and the window is usually just 1-3
- * days, so calling this out prominently on the pages a student sees
- * BEFORE reaching their dashboard actually matters — easy to miss
- * otherwise. Caller must run syncElectionStatuses($pdo) first so status
- * is current.
+ * Ongoing elections for the "voting is open" banner on public and
+ * authentication pages. Election days use a shared 8:00 AM–5:00 PM Manila
+ * window. Caller must run syncElectionStatuses($pdo) first.
  */
 function getOngoingElectionsBanner(PDO $pdo): array
 {

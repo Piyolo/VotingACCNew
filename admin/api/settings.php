@@ -3,7 +3,7 @@
  * admin/api/settings.php
  *
  * CRUD for the reference lists that power dropdowns elsewhere in the admin
- * panel: Departments (Faculties), School Years, and Year Levels.
+ * panel: Departments (Faculties), Programs, School Years, and Year Levels.
  * These used to be hardcoded JS arrays inside admin/dashboard.php — this
  * makes them admin-editable instead. See migration_settings.sql for the
  * schema and why users.department/users.year_level/users.school_year_id/
@@ -18,18 +18,18 @@
  * Both are stored the same way candidate photos already are — as the
  * browser's own base64 data: URL, directly in Postgres, capped at 2MB.
  *
- * A single "type" field ('department' | 'school_year' | 'year_level' |
+ * A single "type" field ('department' | 'program' | 'school_year' | 'year_level' |
  * 'department_logo' | 'site_setting') routes POST/PUT/DELETE to the right
  * sub-resource, since these are all small and closely related — keeps
  * this to one file instead of several near-identical ones.
  *
- * "Majors" have been retired (see migration_schoolyear.sql) — the
- * `majors` table still exists but nothing here manages it anymore.
+ * Student programs use the new `programs` table. The retired `majors`
+ * table remains untouched for legacy installations.
  *
- * "school_year" rows are label/start_year/sort_order editable, but
- * is_active is fully calendar-derived (see getActiveSchoolYear() in
- * includes/functions.php) — there's no manual "set active" control.
- * GET auto-ensures the current AND next school year both exist.
+ * "school_year" rows are read-only here: labels and start years follow the
+ * calendar rule in includes/functions.php, and the dropdown includes only
+ * the current year plus years that already have saved elections.
+ * GET auto-ensures only the current calendar school year exists.
  */
 
 require_once __DIR__ . '/../../includes/functions.php';
@@ -58,6 +58,12 @@ function nextSortOrder(PDO $pdo, string $table, ?array $where = null): int
     $stmt = $pdo->prepare($sql);
     $stmt->execute($where['params'] ?? []);
     return ((int) $stmt->fetchColumn()) + 1;
+}
+
+function positiveId(mixed $value): ?int
+{
+    $id = filter_var($value, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+    return $id === false ? null : $id;
 }
 
 // Rough base64 -> decoded-byte-size estimate, good enough for a size cap.
@@ -94,54 +100,19 @@ function validateLogoUpload(?string $value): ?string
 }
 
 // ------------------------------------------------------------------
-// GET ?type=maintenance: prune candidates (Settings > Maintenance card)
-// ------------------------------------------------------------------
-// Counts only - the actual pruning is a POST below. Cutoffs are computed
-// in PHP so the SQL stays valid on BOTH engines (MySQL and PostgreSQL
-// quote INTERVAL literals differently).
-if ($method === 'GET' && ($_GET['type'] ?? '') === 'maintenance') {
-    $attemptsCutoff = date('Y-m-d H:i:s', time() - 7 * 86400);
-    $logsCutoff = date('Y-m-d H:i:s', time() - 365 * 86400);
-
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM vote_drafts vd JOIN elections e ON e.id = vd.election_id WHERE e.status IN (\'closed\', \'archived\')');
-    $stmt->execute();
-    $draftsClosed = (int) $stmt->fetchColumn();
-
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM login_attempts WHERE attempted_at < :cutoff');
-    $stmt->execute(['cutoff' => $attemptsCutoff]);
-    $attemptsOld = (int) $stmt->fetchColumn();
-
-    $stmt = $pdo->prepare('SELECT COUNT(*) FROM activity_logs WHERE created_at < :cutoff');
-    $stmt->execute(['cutoff' => $logsCutoff]);
-    $logsOld = (int) $stmt->fetchColumn();
-
-    respond([
-        'drafts_closed_elections' => $draftsClosed,
-        'attempts_older_than_7d' => $attemptsOld,
-        'logs_older_than_365d' => $logsOld,
-    ]);
-}
-
-// ------------------------------------------------------------------
 // GET: everything needed to populate dropdowns + the Settings panel
 // ------------------------------------------------------------------
 if ($method === 'GET') {
-    $departments = $pdo->query('SELECT code, name, sort_order, logo FROM departments ORDER BY sort_order, code')->fetchAll();
+    $departments = $pdo->query('SELECT id, code, name, sort_order, logo FROM departments ORDER BY sort_order, code')->fetchAll();
+    $programs = $pdo->query('SELECT p.id, p.department_id, p.name, p.sort_order, d.name AS faculty_name FROM programs p JOIN departments d ON d.id = p.department_id ORDER BY d.sort_order, d.name, p.sort_order, p.name')->fetchAll();
     $yearLevels = $pdo->query('SELECT id, name, sort_order FROM year_levels ORDER BY sort_order, name')->fetchAll();
 
-    // Auto-derived from today's date (see includes/functions.php) — this
-    // guarantees the current AND next school year (elections are run FOR
-    // the next one — see migration_election_target_schoolyear.sql) always
-    // exist and appear in the list, without an admin ever needing to add
-    // them manually first.
-    getActiveSchoolYear($pdo);
-    getOrCreateSchoolYear($pdo, nextSchoolYearStartYear());
-
-    $schoolYears = $pdo->query('SELECT id, label, start_year, is_active, sort_order FROM school_years ORDER BY sort_order, start_year')->fetchAll();
+    $schoolYears = getElectionSchoolYears($pdo);
     $ssgLogo = getSiteSetting($pdo, 'ssg_logo');
 
     respond([
         'departments' => $departments,
+        'programs' => $programs,
         'year_levels' => $yearLevels,
         'school_years' => array_map(function ($sy) {
             $sy['is_active'] = (bool) $sy['is_active'];
@@ -168,58 +139,17 @@ if (isRateLimitedKey($pdo, $adminWriteKey, 120, 60)) {
 recordAttemptKey($pdo, $adminWriteKey);
 
 $type = $body['type'] ?? '';
-if (!in_array($type, ['department', 'school_year', 'year_level', 'department_logo', 'site_setting', 'maintenance'], true)) {
+if (!in_array($type, ['department', 'program', 'school_year', 'year_level', 'department_logo', 'site_setting'], true)) {
     respond(['error' => 'Invalid type.'], 400);
+}
+if ($type === 'school_year') {
+    respond(['error' => 'School years are managed automatically from the calendar and saved elections.'], 405);
 }
 
 // ------------------------------------------------------------------
 // POST: create
 // ------------------------------------------------------------------
 if ($method === 'POST') {
-    // Maintenance prunes (Settings > Maintenance card). Every action is
-    // idempotent, deletes only clearly-dead rows, and is audit-logged
-    // with its count. SELECT-then-DELETE keeps the draft prune portable
-    // (MySQL has no DELETE ... USING, PostgreSQL has no multi-table
-    // DELETE ... FROM syntax).
-    if ($type === 'maintenance') {
-        $action = (string) ($body['action'] ?? '');
-        $removed = 0;
-        if ($action === 'prune_drafts') {
-            $stmt = $pdo->prepare('SELECT vd.id FROM vote_drafts vd JOIN elections e ON e.id = vd.election_id WHERE e.status IN (\'closed\', \'archived\')');
-            $stmt->execute();
-            $ids = array_column($stmt->fetchAll(PDO::FETCH_ASSOC), 'id');
-            if ($ids) {
-                $ph = implode(',', array_fill(0, count($ids), '?'));
-                $del = $pdo->prepare("DELETE FROM vote_drafts WHERE id IN ($ph)");
-                $del->execute($ids);
-                $removed = (int) $del->rowCount();
-            }
-            $label = 'Pruned ' . $removed . ' vote draft(s) from closed/archived elections';
-        } elseif ($action === 'prune_attempts') {
-            $cutoff = date('Y-m-d H:i:s', time() - 7 * 86400);
-            $del = $pdo->prepare('DELETE FROM login_attempts WHERE attempted_at < :cutoff');
-            $del->execute(['cutoff' => $cutoff]);
-            $removed = (int) $del->rowCount();
-            $label = 'Pruned ' . $removed . ' login attempt row(s) older than 7 days';
-        } elseif ($action === 'prune_logs') {
-            $cutoff = date('Y-m-d H:i:s', time() - 365 * 86400);
-            $del = $pdo->prepare('DELETE FROM activity_logs WHERE created_at < :cutoff');
-            $del->execute(['cutoff' => $cutoff]);
-            $removed = (int) $del->rowCount();
-            $label = 'Pruned ' . $removed . ' activity log line(s) older than one year';
-        } else {
-            respond(['error' => 'Unknown maintenance action.'], 400);
-        }
-
-        $log = $pdo->prepare('INSERT INTO activity_logs (admin_username, action) VALUES (:username, :action)');
-        $log->execute([
-            'username' => $_SESSION['admin_username'] ?? 'admin',
-            'action' => $label,
-        ]);
-
-        respond(['success' => true, 'removed' => $removed]);
-    }
-
     if ($type === 'department') {
         // The admin only enters a Faculty NAME now — "Code" was removed
         // from the UI as redundant (adviser wants everything labeled with
@@ -244,24 +174,34 @@ if ($method === 'POST') {
         respond(['success' => true]);
     }
 
-    if ($type === 'school_year') {
-        $label = trim($body['label'] ?? '');
-        $startYear = (int) ($body['start_year'] ?? 0);
-        if ($label === '' || $startYear <= 0) respond(['error' => 'A label and a valid start year are required.'], 400);
-        if (mb_strlen($label) > 20) respond(['error' => 'School year label is too long (max 20 characters).'], 400);
-        if ($startYear < 2000 || $startYear > 2100) respond(['error' => 'Start year looks invalid.'], 400);
+    if ($type === 'program') {
+        $departmentId = positiveId($body['department_id'] ?? null);
+        $name = is_string($body['name'] ?? null) ? trim($body['name']) : '';
+        if ($departmentId === null) respond(['error' => 'Select a faculty for this program.'], 400);
+        if ($name === '') respond(['error' => 'Program name is required.'], 400);
+        if (mb_strlen($name) > 150) respond(['error' => 'Program name is too long (max 150 characters).'], 400);
 
-        $dupLabel = $pdo->prepare('SELECT id FROM school_years WHERE label = :label');
-        $dupLabel->execute(['label' => $label]);
-        if ($dupLabel->fetch()) respond(['error' => 'That school year label already exists.'], 409);
+        $faculty = $pdo->prepare('SELECT id FROM departments WHERE id = :id');
+        $faculty->execute(['id' => $departmentId]);
+        if (!$faculty->fetch()) respond(['error' => 'Faculty not found.'], 404);
 
-        $dupYear = $pdo->prepare('SELECT id FROM school_years WHERE start_year = :sy');
-        $dupYear->execute(['sy' => $startYear]);
-        if ($dupYear->fetch()) respond(['error' => 'A school year with that start year already exists.'], 409);
+        $check = $pdo->prepare('SELECT id FROM programs WHERE department_id = :department_id AND LOWER(name) = LOWER(:name)');
+        $check->execute(['department_id' => $departmentId, 'name' => $name]);
+        if ($check->fetch()) respond(['error' => 'A program with that name already exists in this faculty.'], 409);
 
-        $sort = nextSortOrder($pdo, 'school_years');
-        $pdo->prepare('INSERT INTO school_years (label, start_year, sort_order) VALUES (:label, :sy, :sort)')
-            ->execute(['label' => $label, 'sy' => $startYear, 'sort' => $sort]);
+        $sort = nextSortOrder($pdo, 'programs', [
+            'clause' => 'department_id = :department_id',
+            'params' => ['department_id' => $departmentId],
+        ]);
+        try {
+            $pdo->prepare('INSERT INTO programs (department_id, name, sort_order) VALUES (:department_id, :name, :sort)')
+                ->execute(['department_id' => $departmentId, 'name' => $name, 'sort' => $sort]);
+        } catch (PDOException $e) {
+            if (($e->errorInfo[1] ?? null) === 1062 || $e->getCode() === '23505') {
+                respond(['error' => 'A program with that name already exists in this faculty.'], 409);
+            }
+            throw $e;
+        }
         respond(['success' => true]);
     }
 
@@ -360,6 +300,49 @@ if ($method === 'PUT') {
         }
     }
 
+    if ($type === 'program') {
+        $id = positiveId($body['id'] ?? null);
+        $departmentId = positiveId($body['department_id'] ?? null);
+        $name = is_string($body['name'] ?? null) ? trim($body['name']) : '';
+        if ($id === null) respond(['error' => 'Invalid program.'], 400);
+        if ($departmentId === null) respond(['error' => 'Select a faculty for this program.'], 400);
+        if ($name === '') respond(['error' => 'Program name cannot be empty.'], 400);
+        if (mb_strlen($name) > 150) respond(['error' => 'Program name is too long (max 150 characters).'], 400);
+
+        $existing = $pdo->prepare('SELECT id, department_id FROM programs WHERE id = :id');
+        $existing->execute(['id' => $id]);
+        $currentProgram = $existing->fetch();
+        if (!$currentProgram) respond(['error' => 'Program not found.'], 404);
+
+        $faculty = $pdo->prepare('SELECT id FROM departments WHERE id = :id');
+        $faculty->execute(['id' => $departmentId]);
+        if (!$faculty->fetch()) respond(['error' => 'Faculty not found.'], 404);
+
+        $check = $pdo->prepare('SELECT id FROM programs WHERE department_id = :department_id AND LOWER(name) = LOWER(:name) AND id != :id');
+        $check->execute(['department_id' => $departmentId, 'name' => $name, 'id' => $id]);
+        if ($check->fetch()) respond(['error' => 'A program with that name already exists in this faculty.'], 409);
+
+        try {
+            $pdo->beginTransaction();
+            $pdo->prepare('UPDATE programs SET department_id = :department_id, name = :name WHERE id = :id')
+                ->execute(['department_id' => $departmentId, 'name' => $name, 'id' => $id]);
+            if ((int) $currentProgram['department_id'] !== $departmentId) {
+                $facultyCode = $pdo->prepare('SELECT code FROM departments WHERE id = :id');
+                $facultyCode->execute(['id' => $departmentId]);
+                $pdo->prepare('UPDATE users SET department = :new WHERE program_id = :id')
+                    ->execute(['new' => $facultyCode->fetchColumn(), 'id' => $id]);
+            }
+            $pdo->commit();
+        } catch (PDOException $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            if (($e->errorInfo[1] ?? null) === 1062 || $e->getCode() === '23505') {
+                respond(['error' => 'A program with that name already exists in this faculty.'], 409);
+            }
+            throw $e;
+        }
+        respond(['success' => true]);
+    }
+
     if ($type === 'department_logo') {
         $code = trim($body['code'] ?? '');
         if ($code === '') respond(['error' => 'Missing department code.'], 400);
@@ -409,48 +392,6 @@ if ($method === 'PUT') {
                 ON CONFLICT (setting_key) DO UPDATE SET setting_value = :v2, updated_at = NOW()
             ')->execute(['k' => $key, 'v' => $value, 'v2' => $value]);
         }
-        respond(['success' => true]);
-    }
-
-    if ($type === 'school_year') {
-        $id = (int) ($body['id'] ?? 0);
-        if ($id <= 0) respond(['error' => 'Invalid school year.'], 400);
-
-        $existing = $pdo->prepare('SELECT id, label, start_year, is_active FROM school_years WHERE id = :id');
-        $existing->execute(['id' => $id]);
-        $current = $existing->fetch();
-        if (!$current) respond(['error' => 'School year not found.'], 404);
-
-        // is_active is fully calendar-derived now (see getActiveSchoolYear()
-        // in includes/functions.php) — there's no manual "set active"
-        // control anymore. Only the label/start_year/sort_order are
-        // editable here (e.g. to fix a typo in a label).
-
-        $label = trim($body['label'] ?? $current['label']);
-        $startYear = array_key_exists('start_year', $body) ? (int) $body['start_year'] : (int) $current['start_year'];
-        $sortOrder = array_key_exists('sort_order', $body) ? (int) $body['sort_order'] : null;
-        if ($label === '') respond(['error' => 'School year label cannot be empty.'], 400);
-        if (mb_strlen($label) > 20) respond(['error' => 'School year label is too long (max 20 characters).'], 400);
-        if ($startYear < 2000 || $startYear > 2100) respond(['error' => 'Start year looks invalid.'], 400);
-
-        if ($label !== $current['label']) {
-            $dupCheck = $pdo->prepare('SELECT id FROM school_years WHERE label = :label AND id != :id');
-            $dupCheck->execute(['label' => $label, 'id' => $id]);
-            if ($dupCheck->fetch()) respond(['error' => 'That school year label already exists.'], 409);
-        }
-        if ($startYear !== (int) $current['start_year']) {
-            $dupYear = $pdo->prepare('SELECT id FROM school_years WHERE start_year = :sy AND id != :id');
-            $dupYear->execute(['sy' => $startYear, 'id' => $id]);
-            if ($dupYear->fetch()) respond(['error' => 'A school year with that start year already exists.'], 409);
-        }
-
-        $fields = ['label = :label', 'start_year = :sy'];
-        $values = ['id' => $id, 'label' => $label, 'sy' => $startYear];
-        if ($sortOrder !== null) {
-            $fields[] = 'sort_order = :sort';
-            $values['sort'] = $sortOrder;
-        }
-        $pdo->prepare('UPDATE school_years SET ' . implode(', ', $fields) . ' WHERE id = :id')->execute($values);
         respond(['success' => true]);
     }
 
@@ -513,6 +454,24 @@ if ($method === 'PUT') {
 // "can't delete an election with votes already cast" elsewhere in the app.
 // ------------------------------------------------------------------
 if ($method === 'DELETE') {
+    if ($type === 'program') {
+        $id = positiveId($body['id'] ?? null);
+        if ($id === null) respond(['error' => 'Invalid program.'], 400);
+
+        $existing = $pdo->prepare('SELECT id FROM programs WHERE id = :id');
+        $existing->execute(['id' => $id]);
+        if (!$existing->fetch()) respond(['error' => 'Program not found.'], 404);
+
+        $assigned = $pdo->prepare('SELECT COUNT(*) FROM users WHERE program_id = :id');
+        $assigned->execute(['id' => $id]);
+        if ((int) $assigned->fetchColumn() > 0) {
+            respond(['error' => 'Cannot delete — students are still assigned to this program. Reassign them first.'], 409);
+        }
+
+        $pdo->prepare('DELETE FROM programs WHERE id = :id')->execute(['id' => $id]);
+        respond(['success' => true]);
+    }
+
     if ($type === 'department') {
         $code = trim($body['code'] ?? '');
         if ($code === '') respond(['error' => 'Missing faculty identifier.'], 400);
@@ -534,11 +493,22 @@ if ($method === 'DELETE') {
         $candStmt->execute(['code' => $code]);
         $cCount = (int) $candStmt->fetchColumn();
 
-        if ($uCount > 0 || $eCount > 0 || $cCount > 0) {
+        $faculty = $pdo->prepare('SELECT id FROM departments WHERE code = :code');
+        $faculty->execute(['code' => $code]);
+        $facultyId = $faculty->fetchColumn();
+        $pCount = 0;
+        if ($facultyId !== false) {
+            $programStmt = $pdo->prepare('SELECT COUNT(*) FROM programs WHERE department_id = :department_id');
+            $programStmt->execute(['department_id' => $facultyId]);
+            $pCount = (int) $programStmt->fetchColumn();
+        }
+
+        if ($uCount > 0 || $eCount > 0 || $cCount > 0 || $pCount > 0) {
             $parts = [];
             if ($uCount > 0) $parts[] = "$uCount student" . ($uCount === 1 ? '' : 's');
             if ($eCount > 0) $parts[] = "$eCount election" . ($eCount === 1 ? '' : 's');
             if ($cCount > 0) $parts[] = "$cCount candidate" . ($cCount === 1 ? '' : 's');
+            if ($pCount > 0) $parts[] = "$pCount program" . ($pCount === 1 ? '' : 's');
             respond(['error' => 'Cannot delete — ' . implode(' and ', $parts) . ' still use this faculty. Reassign them first.'], 409);
         }
 
@@ -551,47 +521,6 @@ if ($method === 'DELETE') {
             if ($pdo->inTransaction()) $pdo->rollBack();
             error_log('Delete department failed: ' . $e->getMessage());
             respond(['error' => 'Could not delete the faculty. Please try again.'], 500);
-        }
-        respond(['success' => true]);
-    }
-
-    if ($type === 'school_year') {
-        $id = (int) ($body['id'] ?? 0);
-        if ($id <= 0) respond(['error' => 'Invalid school year.'], 400);
-
-        $stmt = $pdo->prepare('SELECT id, is_active FROM school_years WHERE id = :id');
-        $stmt->execute(['id' => $id]);
-        $sy = $stmt->fetch();
-        if (!$sy) respond(['error' => 'School year not found.'], 404);
-
-        if ($sy['is_active']) {
-            respond(['error' => 'Cannot delete the active school year. Set another one active first.'], 409);
-        }
-
-        $countStmt = $pdo->prepare('SELECT COUNT(*) FROM users WHERE school_year_id = :id');
-        $countStmt->execute(['id' => $id]);
-        $count = (int) $countStmt->fetchColumn();
-        // elections.target_school_year_id has no ON DELETE action —
-        // deleting a targeted school year throws an FK violation
-        // instead of the intended 409. Check it too.
-        $eStmt = $pdo->prepare('SELECT COUNT(*) FROM elections WHERE target_school_year_id = :id');
-        $eStmt->execute(['id' => $id]);
-        $eCount = (int) $eStmt->fetchColumn();
-        if ($count > 0 || $eCount > 0) {
-            $parts = [];
-            if ($count > 0) $parts[] = "$count student" . ($count === 1 ? '' : 's') . ' started in this school year';
-            if ($eCount > 0) $parts[] = "$eCount election" . ($eCount === 1 ? '' : 's') . ' targeted at it';
-            respond(['error' => 'Cannot delete — ' . implode(' and ', $parts) . '. Reassign them first.'], 409);
-        }
-
-        try {
-            $pdo->beginTransaction();
-            $pdo->prepare('DELETE FROM school_years WHERE id = :id')->execute(['id' => $id]);
-            $pdo->commit();
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) $pdo->rollBack();
-            error_log('Delete school year failed: ' . $e->getMessage());
-            respond(['error' => 'Could not delete the school year. Please try again.'], 500);
         }
         respond(['success' => true]);
     }

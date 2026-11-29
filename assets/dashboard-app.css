@@ -14,8 +14,8 @@
         --input-bg: #ffffff;
         --overlay: rgba(15,23,42,.5);
         --card-shadow: 0 3px 12px rgba(15,23,42,0.05);
-        --accent: #84cc16;
-        --accent-dark: #65a30d;
+        --accent: #15803d;
+        --accent-dark: #166534;
         --success: #16a34a;
         --warning: #d97706;
         --danger: #dc2626;
@@ -24,8 +24,8 @@
            lime fill + near-black text, matching .btn-primary. An earlier
            version derived them from var(--text)/var(--card), which flips
            per theme and produced white-on-white pills in dark mode. */
-        --chip-active-bg: #84cc16;
-        --chip-active-fg: #052e16;
+        --chip-active-bg: #15803d;
+        --chip-active-fg: #ffffff;
         --chip-active-badge: rgba(5,46,22,0.16);
         /* Landing-page brand fonts carried inward (9.5 batch): Sora for
            headings, IBM Plex Mono for micro-label eyebrows. */
@@ -80,7 +80,8 @@
         text-align: center;
         flex-shrink: 0;
     }
-    .sidebar .logo-area img { max-width: 84px; height: auto; filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3)); }
+    .sidebar .logo-area .school-logo-frame { display: block; width: 58px; height: 58px; padding: 0; overflow: hidden; border-radius: 50%; background: transparent; }
+    .sidebar .logo-area .school-logo-frame img { display: block; width: 100%; height: 100%; padding: 0; border-radius: 50%; object-fit: cover; background: transparent; transform: scale(1.14); filter: drop-shadow(0 4px 10px rgba(0,0,0,0.3)); }
     .sidebar .logo-area h2 { color: #fff; margin: 0.75rem 0 0.15rem; font-weight: 600; font-size: 1.05rem; letter-spacing: -0.01em; }
     .sidebar .logo-area .logo-tagline { display: block; color: #64748b; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; }
 
@@ -97,7 +98,7 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.7rem 0.9rem;
-        color: #94a3b8;
+        color: #b9cdbf;
         text-decoration: none;
         border-radius: 10px;
         font-size: 0.92rem;
@@ -108,14 +109,18 @@
     .nav-icon svg { width: 100%; height: 100%; }
     .sidebar nav a:hover { background: rgba(255,255,255,0.06); color: #e2e8f0; }
     .sidebar nav a.active {
-        background: rgba(132,204,22,0.14);
-        color: #fff;
+        background: var(--highlight, #facc15);
+        color: var(--navy-950, #0b2b1f);
         font-weight: 600;
-        box-shadow: inset 3px 0 0 #84cc16;
+        box-shadow: none;
+    }
+    .sidebar nav a.active:hover {
+        background: var(--highlight, #facc15);
+        color: var(--navy-950, #0b2b1f);
     }
 
     .theme-switcher { padding: 0.6rem 0.75rem; display: flex; align-items: center; justify-content: space-between; gap: 0.5rem; }
-    .theme-switcher .ts-label { display: flex; align-items: center; gap: 0.6rem; color: #94a3b8; font-size: 0.82rem; font-weight: 500; }
+    .theme-switcher .ts-label { display: flex; align-items: center; gap: 0.6rem; color: #b9cdbf; font-size: 0.82rem; font-weight: 500; }
     .theme-switcher .ts-label .nav-icon { width: 17px; height: 17px; }
     .theme-toggle {
         position: relative; width: 42px; height: 23px; border-radius: 999px; border: none;
@@ -123,10 +128,10 @@
     }
     .theme-toggle::after {
         content: ''; position: absolute; top: 3px; left: 3px; width: 17px; height: 17px; border-radius: 50%;
-        background: #84cc16; transition: transform 0.2s;
+        background: #15803d; transition: transform 0.2s;
     }
     [data-theme="dark"] .theme-toggle::after { transform: translateX(19px); }
-    .theme-toggle:focus-visible { outline: 2px solid #84cc16; outline-offset: 2px; }
+    .theme-toggle:focus-visible { outline: 2px solid #15803d; outline-offset: 2px; }
 
     .sidebar-bottom {
         flex-shrink: 0;
@@ -147,19 +152,19 @@
         width: 40px;
         height: 40px;
         border-radius: 50%;
-        background: linear-gradient(135deg, #a3e635, #65a30d);
-        color: #052e16;
+        background: #15803d;
+        color: #ffffff;
         display: flex;
         align-items: center;
         justify-content: center;
         font-weight: 700;
         font-size: 1.05rem;
         flex-shrink: 0;
-        box-shadow: 0 2px 8px rgba(132,204,22,0.35);
+        box-shadow: none;
     }
     .sidebar .profile-section .user-info { flex: 1; overflow: hidden; }
     .sidebar .profile-section .user-info .name { font-weight: 600; color: white; font-size: 0.88rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .sidebar .profile-section .user-info .role { font-size: 0.78rem; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .sidebar .profile-section .user-info .role { font-size: 0.78rem; color: #b9cdbf; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .sidebar .logout-link a {
         display: flex;
         align-items: center;
@@ -180,7 +185,7 @@
         align-items: center;
         gap: 0.75rem;
         padding: 0.65rem 0.9rem;
-        color: #94a3b8;
+        color: #b9cdbf;
         text-decoration: none;
         border-radius: 10px;
         font-size: 0.88rem;
@@ -188,7 +193,7 @@
         transition: background 0.2s, color 0.2s;
     }
     .sidebar .update-year-link a .nav-icon { width: 18px; height: 18px; flex-shrink: 0; display: inline-flex; }
-    .sidebar .update-year-link a:hover { background: rgba(132,204,22,0.1); color: #e2e8f0; text-decoration: none; }
+    .sidebar .update-year-link a:hover { background: rgba(21,128,61,0.1); color: #e2e8f0; text-decoration: none; }
 
     /* Main content */
     .main-content {
@@ -259,25 +264,11 @@
         background: var(--card);
         border-radius: 18px;
         border: 1px solid var(--border);
-        border-top: 4px solid #94a3b8;
-        box-shadow: 0 3px 12px rgba(15, 23, 42, 0.05);
         padding: 1.6rem 1.75rem;
-        transition: box-shadow 0.2s ease, transform 0.2s ease;
         display: flex;
         flex-direction: column;
         gap: 1.15rem;
     }
-    .election-card:hover {
-        box-shadow: 0 10px 28px rgba(15, 23, 42, 0.09);
-        transform: translateY(-2px);
-    }
-    /* Top border color reflects election STATUS (not type) — same palette
-       as the status pill, so a card reads its status at a glance even
-       before you get to the badge text. */
-    .election-card.status-ongoing { border-top-color: #22c55e; }
-    .election-card.status-paused { border-top-color: #f59e0b; }
-    .election-card.status-scheduled { border-top-color: #6366f1; }
-    .election-card.status-closed { border-top-color: #ef4444; }
 
     /* Status group headers — elections are grouped Ongoing / Paused /
        Upcoming / Ended instead of listed in raw chronological order, so a
@@ -287,7 +278,7 @@
     .election-group-header .dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
     .election-group-header .dot.ongoing { background: #22c55e; }
     .election-group-header .dot.paused { background: #f59e0b; }
-    .election-group-header .dot.scheduled { background: #6366f1; }
+    .election-group-header .dot.scheduled { background: #facc15; }
     .election-group-header .dot.closed { background: #ef4444; }
     .election-group-header .label { font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-secondary); }
     .election-group-header .count { background: var(--card-2); border: 1px solid var(--border); color: var(--text-secondary); padding: 0.1rem 0.55rem; border-radius: 999px; font-size: 0.78rem; font-weight: 700; }
@@ -301,7 +292,7 @@
         padding: 0.45rem 0.95rem; border-radius: 999px; font-size: 0.8rem; font-weight: 600;
         cursor: pointer; transition: 0.15s; display: inline-flex; align-items: center; gap: 0.4rem;
     }
-    .election-filter-bar button:hover { border-color: #94a3b8; }
+    .election-filter-bar button:hover { border-color: #b9cdbf; }
     .election-filter-bar button .dot { width: 7px; height: 7px; border-radius: 50%; flex-shrink: 0; }
     .election-filter-bar button.selected { background: var(--chip-active-bg); color: var(--chip-active-fg); border-color: var(--chip-active-bg); }
     .election-filter-bar button .fbadge { background: rgba(15,23,42,0.06); padding: 0.05rem 0.4rem; border-radius: 999px; font-size: 0.7rem; }
@@ -310,12 +301,12 @@
 
     .ec-header { display: flex; align-items: flex-start; gap: 0.9rem; position: relative; }
     .ec-icon {
-        width: 46px; height: 46px; border-radius: 50%; flex-shrink: 0;
+        width: 46px; height: 46px; padding: 0; border-radius: 50%; flex-shrink: 0;
         display: flex; align-items: center; justify-content: center;
         font-size: 1.35rem; overflow: hidden;
-        background: color-mix(in srgb, var(--ec-accent, #84cc16) 15%, var(--card));
+        background: color-mix(in srgb, var(--ec-accent, #15803d) 15%, var(--card));
     }
-    .ec-icon .elogo-img { width: 100%; height: 100%; object-fit: cover; background: #fff; }
+    .ec-icon .elogo-img { display: block; width: 100%; height: 100%; padding: 0; border-radius: 50%; object-fit: cover; background: transparent; }
     .ec-icon .elogo-placeholder { width: 60%; height: 60%; color: var(--text-secondary); }
     .ec-heading { flex: 1; min-width: 0; }
     .ec-subtitle { margin: 0.2rem 0 0; font-size: 0.78rem; color: var(--text-secondary); }
@@ -347,8 +338,8 @@
     .status-large.closed .status-dot { background: #ef4444; }
     .status-large.paused { color: #92400e; background: rgba(245, 158, 11, 0.15); }
     .status-large.paused .status-dot { background: #f59e0b; }
-    .status-large.scheduled { color: #3730a3; background: rgba(99, 102, 241, 0.12); }
-    .status-large.scheduled .status-dot { background: #6366f1; }
+    .status-large.scheduled { color: #8a5700; background: rgba(250, 204, 21, 0.16); }
+    .status-large.scheduled .status-dot { background: #facc15; }
 
     .remaining-time {
         display: inline-flex;
@@ -439,22 +430,22 @@
     }
 
     .btn-primary {
-        background: #84cc16;
+        background: #15803d;
         /* Near-black green label on lime, same as the landing page's CTA
            buttons — white on this lime only reaches ~1.9:1 contrast.
            Kept IDENTICAL in both themes on purpose: a theme-dependent
            flip here is exactly how the old "white button, white text"
            bug happened. */
-        color: #052e16;
-        border-color: #84cc16;
+        color: #ffffff;
+        border-color: #15803d;
     }
-    .btn-primary:hover { background: #65a30d; border-color: #65a30d; }
+    .btn-primary:hover { background: #166534; border-color: #166534; }
     .btn-primary:disabled {
         opacity: 0.55;
         cursor: not-allowed;
-        background: #84cc16;
-        border-color: #84cc16;
-        color: #052e16;
+        background: #15803d;
+        border-color: #15803d;
+        color: #ffffff;
     }
 
     .btn-secondary {
@@ -592,7 +583,7 @@
     }
     .candidate-card h3 { margin: 0.5rem 0 0.25rem; font-size: 1rem; color: var(--text); }
     .candidate-card .position { font-size: 0.85rem; color: var(--text-secondary); }
-    .candidate-card .party { font-size: 0.78rem; color: #84cc16; font-weight: 600; }
+    .candidate-card .party { font-size: 0.78rem; color: #15803d; font-weight: 600; }
     .candidate-card .details { font-size: 0.85rem; color: var(--text); margin-top: 0.5rem; }
     .position-block { background: var(--card); border: 1px solid var(--border); padding: 1rem 1.5rem 1.5rem; border-radius: 12px; box-shadow: 0 2px 4px rgba(0,0,0,0.05); margin-bottom: 1.5rem; }
     .position-block legend { font-weight: 600; font-size: 1.1rem; padding: 0 0.5rem; color: var(--text); }
@@ -606,7 +597,7 @@
     .candidate-name { color: var(--text); font-weight: 600; }
     .vote-count { color: var(--text-secondary); font-size: 0.85rem; }
     .progress-bar-track { background: var(--border); border-radius: 20px; height: 8px; overflow: hidden; margin-top: 0.25rem; }
-    .progress-bar-fill { background: #84cc16; height: 100%; border-radius: 20px; }
+    .progress-bar-fill { background: #15803d; height: 100%; border-radius: 20px; }
     /* Explicit, theme-aware card — text in this section already correctly
        switches color with the theme (that's why it looked washed-out
        rather than simply invisible), but the block itself had no
@@ -618,7 +609,7 @@
     .alert { padding: 1rem; border-radius: 8px; margin-bottom: 1rem; }
     .alert-success { background: #d1fae5; color: #065f46; }
     .alert-error { background: #fee2e2; color: #991b1b; }
-    .alert-info { background: #dbeafe; color: #1e40af; }
+    .alert-info { background: #eaf6e4; color: #166534; }
     .muted { color: var(--text-secondary); }
     .form-row { display: flex; flex-direction: column; gap: 0.35rem; }
     .form-row label { font-size: 0.82rem; font-weight: 600; color: var(--text); }
@@ -627,7 +618,7 @@
     .election-filter-select { width: 100%; }
 
     /* ================= CANDIDATES PAGE (magazine style) ================= */
-    .cand-page{max-width:1180px;margin:0 auto;}
+    .cand-page{max-width:none;margin:0;}
     .cand-header{margin-bottom:1.5rem;}
     .cand-title{font-size:1.75rem;font-weight:800;margin:0 0 .25rem;color:var(--text);letter-spacing:-.01em;}
 
@@ -635,18 +626,18 @@
     .cand-search-wrap{position:relative;flex:1;min-width:220px;}
     .cand-search-wrap svg{position:absolute;left:.9rem;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--text-secondary);pointer-events:none;}
     .cand-search-wrap input{width:100%;padding:.75rem 1rem .75rem 2.5rem;border:1.5px solid var(--border);border-radius:12px;font-size:16px;background:var(--card);color:var(--text);min-height:46px;box-sizing:border-box;}
-    .cand-search-wrap input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(132,204,22,.15);}
+    .cand-search-wrap input:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px rgba(21,128,61,.15);}
     .cand-toolbar select{padding:.75rem 1rem;border:1.5px solid var(--border);border-radius:12px;font-size:16px;background:var(--card);color:var(--text);min-height:46px;min-width:160px;}
 
     /* Two-page candidate tab controller — SSG first page, DSG second page */
     .cand-tab-controller{display:flex;gap:0;border:1.5px solid var(--border);border-radius:12px;background:var(--card);margin-bottom:1.25rem;overflow:hidden;}
     .cand-tab-btn{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:1rem .5rem;gap:.25rem;border:none;background:transparent;color:var(--text-secondary);font-size:.8rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;cursor:pointer;transition:background .2s,color .2s;border-right:1px solid var(--border);}
     .cand-tab-btn:last-child{border-right:none;}
-    .cand-tab-btn:hover{color:var(--text);background:rgba(132,204,22,.06);}
+    .cand-tab-btn:hover{color:var(--text);background:rgba(21,128,61,.06);}
     /* var(--text), not var(--accent): lime-on-pale-lime measured 1.8:1 in
        light theme (unreadable "SSG"/subtitle). The token flips per theme,
        so both modes stay high-contrast; the lime fill still marks active. */
-    .cand-tab-btn.active{color:var(--text);background:rgba(132,204,22,.12);}
+    .cand-tab-btn.active{color:var(--text);background:rgba(21,128,61,.12);}
     .cand-tab-btn .cand-tab-icon{font-size:1.5rem;line-height:1;}
     .cand-tab-btn .cand-tab-sub{font-size:.65rem;font-weight:600;opacity:.8;text-transform:none;letter-spacing:normal;}
 
@@ -655,7 +646,7 @@
     .student-profile-top{padding:0.7rem 0.8rem;display:flex;flex-direction:column;align-items:center;gap:0.25rem;border:1px solid rgba(255,255,255,0.07);background:rgba(255,255,255,0.02);border-radius:12px;margin:0.3rem 0.75rem 0.55rem;text-align:center;}
     .student-profile-top .user-info{display:flex;flex-direction:column;gap:0.18rem;align-items:center;min-width:0;}
     .student-profile-top .user-info .name{font-weight:700;color:#fff;font-size:0.95rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-    .student-profile-top .user-info .role{font-size:0.75rem;color:#94a3b8;line-height:1.35;overflow-wrap:anywhere;}
+    .student-profile-top .user-info .role{font-size:0.75rem;color:#b9cdbf;line-height:1.35;overflow-wrap:anywhere;}
 
     /* Progress strip at top of student dashboard home panel */
     .progress-strip{margin:0.5rem 0 1.25rem;}
@@ -673,8 +664,8 @@
 
     .cand-election-section{margin-bottom:3rem;scroll-margin-top:76px;}
     .cand-election-head{display:flex;align-items:center;gap:.9rem;margin-bottom:1.5rem;padding-bottom:1rem;border-bottom:2px solid var(--border);}
-    .cand-election-icon{width:44px;height:44px;border-radius:50%;background:rgba(132,204,22,.14);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;overflow:hidden;}
-    .cand-election-icon .elogo-img{width:100%;height:100%;object-fit:contain;background:#fff;}
+    .cand-election-icon{width:44px;height:44px;padding:0;border-radius:50%;background:rgba(21,128,61,.14);display:flex;align-items:center;justify-content:center;font-size:1.4rem;flex-shrink:0;overflow:hidden;}
+    .cand-election-icon .elogo-img{display:block;width:100%;height:100%;padding:0;border-radius:50%;object-fit:cover;background:transparent;}
     .cand-election-icon .elogo-placeholder{width:60%;height:60%;color:var(--text-secondary);}
     .cand-election-head h3{margin:0;font-size:1.3rem;font-weight:800;color:var(--text);}
     .cand-election-head p{margin:.15rem 0 0;font-size:.82rem;color:var(--text-secondary);}
@@ -690,19 +681,17 @@
 
     .cand-card{
         background:var(--card);border-radius:18px;overflow:hidden;border:1px solid var(--border);
-        box-shadow:0 3px 14px rgba(15,23,42,.06);transition:transform .2s,box-shadow .2s;display:flex;flex-direction:column;
+        display:flex;flex-direction:column;
     }
-    .cand-card:hover{transform:translateY(-4px);box-shadow:0 16px 32px rgba(15,23,42,.12);}
 
     .cand-card-photo{position:relative;aspect-ratio:3/4;background:var(--card-2);overflow:hidden;cursor:pointer;}
-    .cand-card-photo img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .4s ease;}
-    .cand-card:hover .cand-card-photo img{transform:scale(1.05);}
+    .cand-card-photo img{width:100%;height:100%;object-fit:cover;display:block;}
     .cand-card-scrim{
         position:absolute;left:0;right:0;bottom:0;padding:2.5rem 1.1rem 1rem;
         background:linear-gradient(to top, rgba(8,20,40,.92) 0%, rgba(8,20,40,.55) 55%, transparent 100%);
         display:flex;flex-direction:column;gap:.2rem;
     }
-    .cand-card-kicker{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:var(--lime,#84cc16);}
+    .cand-card-kicker{font-size:.75rem;font-weight:800;text-transform:uppercase;letter-spacing:.09em;color:var(--lime,#15803d);}
     .cand-card-name{font-size:1.15rem;font-weight:800;color:#fff;line-height:1.2;letter-spacing:-.01em;}
 
     .cand-card-body{padding:1rem 1.1rem 1.2rem;flex:1;display:flex;flex-direction:column;}
@@ -796,7 +785,7 @@
     .ballot-exit:hover { background: rgba(239,68,68,0.08); }
 
     .ballot-progress-track { height: 10px; background: var(--border); border-radius: 999px; overflow: hidden; }
-    .ballot-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #84cc16, #65a30d); border-radius: 999px; transition: width 0.35s ease; }
+    .ballot-progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #15803d, #166534); border-radius: 999px; transition: width 0.35s ease; }
     .ballot-progress-label { margin-top: 0.5rem; font-size: 0.8rem; font-weight: 600; color: var(--text-secondary); }
 
     /* Mobile ballot: the page header scrolls away naturally (no half-stuck
@@ -815,7 +804,7 @@
 
     /* One continuous scroll: every position section is always visible. */
     .ballot-step { display: block; }
-    .ballot-step + .ballot-step { margin-top: 2.25rem; padding-top: 2rem; border-top: 1px dashed var(--border); }
+    .ballot-step + .ballot-step { margin-top: 2.25rem; padding-top: 2rem; border-top: 1px solid var(--border); }
 
     /* Combined ballot: each election's positions grouped under its own
        heading, SSG block first then DSG, all submitted together. */
@@ -830,11 +819,11 @@
         padding: 0.85rem 1rem; margin-bottom: 1.75rem;
     }
     .ballot-election-icon {
-        width: 46px; height: 46px; border-radius: 12px; flex-shrink: 0; overflow: hidden;
+        width: 46px; height: 46px; padding: 0; border-radius: 50%; flex-shrink: 0; overflow: hidden;
         display: flex; align-items: center; justify-content: center; font-size: 1.35rem;
         background: color-mix(in srgb, var(--accent) 14%, var(--card));
     }
-    .ballot-election-icon .elogo-img { width: 100%; height: 100%; object-fit: contain; background: #fff; }
+    .ballot-election-icon .elogo-img { display: block; width: 100%; height: 100%; padding: 0; border-radius: 50%; object-fit: cover; background: transparent; }
     .ballot-election-icon .elogo-placeholder { width: 60%; height: 60%; color: var(--text-secondary); }
     .ballot-election-info { flex: 1; min-width: 0; }
     .ballot-election-info h3 { margin: 0; font-size: 1.08rem; font-family: var(--font-display); color: var(--text); }
@@ -848,7 +837,7 @@
     .ballot-group-progress span { font-size: 0.7rem; font-weight: 700; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
 
     .ballot-step-heading { margin-bottom: 1.25rem; }
-    .ballot-step-eyebrow { display: inline-block; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #4d7c0f; background: rgba(132,204,22,0.14); padding: 0.25rem 0.65rem; border-radius: 999px; margin-bottom: 0.6rem; }
+    .ballot-step-eyebrow { display: inline-block; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: #166534; background: rgba(21,128,61,0.14); padding: 0.25rem 0.65rem; border-radius: 999px; margin-bottom: 0.6rem; }
     .ballot-position-title { margin: 0 0 0.3rem; font-size: 1.5rem; color: var(--text); font-family: var(--font-display); border-left: 3px solid var(--accent); padding-left: 0.6rem; }
     .ballot-instruction { margin: 0.35rem 0 0; color: var(--text-secondary); font-size: 0.9rem; }
 
@@ -867,7 +856,7 @@
         transition: border-color 0.2s, background 0.2s, box-shadow 0.2s, opacity 0.25s, filter 0.25s, transform 0.1s;
     }
     .ballot-candidate:active { transform: scale(0.995); }
-    .ballot-candidate:hover { border-color: #84cc16; }
+    .ballot-candidate:hover { border-color: #15803d; }
     .ballot-candidate.selected { border-color: var(--text); background: var(--card-2); box-shadow: 0 6px 18px rgba(15,23,42,0.1); }
     .ballot-candidate.dimmed { opacity: 0.4; filter: grayscale(75%); }
     .ballot-candidate.dimmed:hover { border-color: var(--border); }
@@ -877,7 +866,7 @@
         position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
         overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
     }
-    .ballot-radio-input:focus-visible ~ .ballot-bubble { outline: 3px solid #84cc16; outline-offset: 2px; }
+    .ballot-radio-input:focus-visible ~ .ballot-bubble { outline: 3px solid #15803d; outline-offset: 2px; }
 
     /* The bubble itself: outlined ring, sitting on the left. No padding between
        the border and the fill, so a checked bubble shades edge-to-edge with
@@ -900,7 +889,7 @@
 
     .ballot-select-count {
         display: inline-block; margin-left: 0.5rem; font-weight: 700; font-size: 0.78rem;
-        color: #4d7c0f; background: rgba(132,204,22,0.14); padding: 0.15rem 0.6rem; border-radius: 999px;
+        color: #166534; background: rgba(21,128,61,0.14); padding: 0.15rem 0.6rem; border-radius: 999px;
         vertical-align: middle;
     }
 
@@ -911,7 +900,7 @@
     }
     .ballot-candidate-body { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 1; }
     .ballot-candidate-name { font-weight: 700; font-size: 1.05rem; color: var(--text); }
-    .ballot-candidate-party { font-size: 0.8rem; font-weight: 600; color: #4d7c0f; }
+    .ballot-candidate-party { font-size: 0.8rem; font-weight: 600; color: #166534; }
     .ballot-candidate-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.78rem; color: var(--text-secondary); }
     .ballot-candidate-meta span:not(:last-child)::after { content: '·'; margin-left: 0.5rem; color: var(--border-strong); }
     .ballot-candidate-platform { font-size: 0.82rem; color: var(--text); margin-top: 0.35rem; line-height: 1.45; }
@@ -934,7 +923,7 @@
     }
     @keyframes ballotModalPop { from { opacity: 0; transform: scale(0.9); } to { opacity: 1; transform: scale(1); } }
     .ballot-modal-check {
-        width: 64px; height: 64px; border-radius: 50%; background: #84cc16; color: #fff;
+        width: 64px; height: 64px; border-radius: 50%; background: #15803d; color: #fff;
         display: flex; align-items: center; justify-content: center; font-size: 2rem;
         margin: 0 auto 1rem;
     }
@@ -971,8 +960,8 @@
         margin-bottom: 1.75rem;
         box-shadow: 0 4px 16px rgba(15,23,42,0.05);
     }
-    .vote-hero.is-voted { border-top-color: #94a3b8; }
-    .vote-hero.is-empty { border-top-color: #94a3b8; text-align: center; }
+    .vote-hero.is-voted { border-top-color: #b9cdbf; }
+    .vote-hero.is-empty { border-top-color: #b9cdbf; text-align: center; }
     .vote-hero-eyebrow { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 0.6rem; margin-bottom: 0.9rem; }
     .vote-hero-title { margin: 0; font-size: 1.5rem; color: var(--text); font-weight: 700; line-height: 1.3; }
     .vote-hero-dates { color: var(--text-secondary); font-size: 0.9rem; margin: 0 0 1.25rem; }
@@ -999,11 +988,11 @@
         display: flex; align-items: center; justify-content: center;
         transition: background-color 0.3s ease, border-color 0.3s ease, color 0.3s ease;
     }
-    .bps-dot.filled { background: #4d7c0f; border-color: #4d7c0f; }
+    .bps-dot.filled { background: #166534; border-color: #166534; }
     .bps-dot-num { font-size: 8px; font-weight: 800; color: var(--text-secondary); line-height: 1; }
     .bps-dot.filled .bps-dot-num { color: #fff; }
     .bps-line { flex: 1 0 16px; min-width: 16px; height: 4px; background: var(--border); border-radius: 2px; overflow: hidden; margin: 0 -1px; }
-    .bps-line-fill { height: 100%; background: linear-gradient(90deg, #84cc16, #65a30d); border-radius: 2px; transition: width 0.35s ease; }
+    .bps-line-fill { height: 100%; background: linear-gradient(90deg, #15803d, #166534); border-radius: 2px; transition: width 0.35s ease; }
     .bps-labels { display: flex; justify-content: space-between; margin-top: 0.4rem; }
     .bps-labels span { font-size: 0.7rem; color: var(--text-secondary); font-weight: 600; }
     .bps-labels span:nth-child(2) { flex: 1; text-align: center; }
@@ -1038,7 +1027,7 @@
     .toast .toast-icon svg { width: 12px; height: 12px; }
     .toast.success .toast-icon { background: rgba(34,197,94,0.15); color: #15803d; }
     .toast.error .toast-icon { background: rgba(239,68,68,0.15); color: #dc2626; }
-    .toast.info .toast-icon { background: rgba(59,130,246,0.15); color: #2563eb; }
+    .toast.info .toast-icon { background: rgba(21,128,61,0.15); color: #166534; }
     .toast.warning .toast-icon { background: rgba(245,158,11,0.18); color: #b45309; }
     .toast .toast-msg { flex: 1; line-height: 1.4; }
     .toast .toast-close { background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 1rem; line-height: 1; padding: 0.1rem; flex-shrink: 0; }
@@ -1046,11 +1035,11 @@
     /* ================= CONFIRM MODAL ================= */
     .modal-overlay { position: fixed; inset: 0; background: var(--overlay); z-index: 3900; display: flex; align-items: center; justify-content: center; padding: 1.25rem; animation: modalFade 0.15s ease; }
     @keyframes modalFade { from { opacity: 0; } to { opacity: 1; } }
-    .modal-box { background: var(--card); border-radius: 16px; box-shadow: 0 24px 60px -20px rgba(15,23,42,0.5); max-width: 420px; width: 100%; padding: 1.5rem; animation: modalPop 0.18s ease; }
+    .modal-box { background: var(--card); border-radius: 16px; box-shadow: none; max-width: 420px; width: 100%; padding: 1.5rem; animation: modalPop 0.18s ease; }
     @keyframes modalPop { from { opacity: 0; transform: scale(0.96) translateY(6px); } to { opacity: 1; transform: none; } }
     .modal-box .modal-icon { width: 44px; height: 44px; border-radius: 12px; display: flex; align-items: center; justify-content: center; margin-bottom: 0.9rem; }
     .modal-box .modal-icon.danger { background: rgba(220,38,38,0.12); color: #dc2626; }
-    .modal-box .modal-icon.neutral { background: rgba(37,99,235,0.12); color: #2563eb; }
+    .modal-box .modal-icon.neutral { background: rgba(21,128,61,0.12); color: #166534; }
     .modal-box .modal-icon svg { width: 22px; height: 22px; }
     .modal-box h3 { margin: 0 0 0.5rem; font-size: 1.05rem; color: var(--text); }
     .modal-box p { margin: 0; color: var(--text-secondary); font-size: 0.88rem; line-height: 1.5; }
@@ -1089,8 +1078,8 @@
     .cand-modal-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
     .cand-modal-info { padding: 1.5rem; }
     .cand-modal-name { margin: 0 0 0.4rem; font-size: 1.5rem; font-weight: 800; color: var(--text); letter-spacing: -0.01em; }
-    .cand-modal-party { display: inline-block; font-size: 0.78rem; font-weight: 700; color: #4d7c0f; background: rgba(132,204,22,0.14); padding: 0.25rem 0.7rem; border-radius: 999px; margin-bottom: 1rem; }
-    .cand-modal-meta-list { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px dashed var(--border); }
+    .cand-modal-party { display: inline-block; font-size: 0.78rem; font-weight: 700; color: #166534; background: rgba(21,128,61,0.14); padding: 0.25rem 0.7rem; border-radius: 999px; margin-bottom: 1rem; }
+    .cand-modal-meta-list { display: flex; flex-direction: column; gap: 0.7rem; margin-top: 1rem; padding-top: 1rem; border-top: 1px solid var(--border); }
     .cand-modal-meta-row { display: flex; flex-direction: column; gap: 0.1rem; font-size: 0.88rem; color: var(--text); }
     .cand-modal-meta-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-secondary); }
 
@@ -1207,7 +1196,7 @@
     /* A spinner inside a lime primary button must match the button's dark
        label (see .btn-primary) or it disappears — the default white ring
        is invisible on that background in BOTH themes now. */
-    .btn-primary .btn-spinner { border-color: rgba(5,46,22,0.3); border-top-color: #052e16; }
+    .btn-primary .btn-spinner { border-color: rgba(255,255,255,0.35); border-top-color: #ffffff; }
     @keyframes btnSpin { to { transform: rotate(360deg); } }
 
     /* Shimmering skeleton block — same visual language as the admin
@@ -1221,11 +1210,11 @@
        stay readable on a dark card instead of going muddy. */
     [data-theme="dark"] .alert-success { background: rgba(34,197,94,0.14); color: #4ade80; }
     [data-theme="dark"] .alert-error { background: rgba(239,68,68,0.14); color: #f87171; }
-    [data-theme="dark"] .alert-info { background: rgba(59,130,246,0.14); color: #60a5fa; }
+    [data-theme="dark"] .alert-info { background: rgba(112,196,138,0.14); color: #a4e6b9; }
     [data-theme="dark"] .status-large { color: #4ade80; background: rgba(34,197,94,0.16); }
     [data-theme="dark"] .status-large.closed { color: #f87171; background: rgba(239,68,68,0.16); }
     [data-theme="dark"] .status-large.paused { color: #fbbf24; background: rgba(245,158,11,0.18); }
-    [data-theme="dark"] .status-large.scheduled { color: #a5b4fc; background: rgba(99,102,241,0.18); }
+    [data-theme="dark"] .status-large.scheduled { color: #e4b76f; background: rgba(250,204,21,0.14); }
     [data-theme="dark"] .status-value.voted { color: #4ade80; background: rgba(34,197,94,0.16); }
     [data-theme="dark"] .status-value.not-voted { color: #f87171; background: rgba(239,68,68,0.14); }
     [data-theme="dark"] .ec-voted-banner { background: rgba(34,197,94,0.14); color: #4ade80; }
@@ -1235,8 +1224,8 @@
     /* ---- Dark-mode overrides for pastel tints that hardcode a dark
        saturated text color tuned for a WHITE card — on a dark card those
        go muddy or invisible, so each gets a lighter-text equivalent. ---- */
-    [data-theme="dark"] .ballot-step-eyebrow { color: #a3e635; background: rgba(132,204,22,0.18); }
-    [data-theme="dark"] .ballot-select-count { color: #a3e635; }
+    [data-theme="dark"] .ballot-step-eyebrow { color: #86d19a; background: rgba(21,128,61,0.18); }
+    [data-theme="dark"] .ballot-select-count { color: #86d19a; }
     [data-theme="dark"] .ballot-warning {
         background: rgba(245,158,11,0.12);
         color: #fbbf24;
@@ -1250,12 +1239,12 @@
     [data-theme="dark"] .toast.success .toast-icon { background: rgba(34,197,94,0.18); color: #4ade80; }
     /* cand-modal-party's base color was darkened for light-theme contrast
        (lime-on-lime was 2.8:1); dark needs the bright lime back. */
-    [data-theme="dark"] .cand-modal-party { color: #a3e635; }
+    [data-theme="dark"] .cand-modal-party { color: #86d19a; }
     [data-theme="dark"] .toast.error .toast-icon { background: rgba(239,68,68,0.18); color: #f87171; }
-    [data-theme="dark"] .toast.info .toast-icon { background: rgba(59,130,246,0.18); color: #60a5fa; }
+    [data-theme="dark"] .toast.info .toast-icon { background: rgba(112,196,138,0.18); color: #a4e6b9; }
     [data-theme="dark"] .toast.warning .toast-icon { background: rgba(245,158,11,0.18); color: #fbbf24; }
     [data-theme="dark"] .modal-box .modal-icon.danger { background: rgba(239,68,68,0.16); color: #f87171; }
-    [data-theme="dark"] .modal-box .modal-icon.neutral { background: rgba(59,130,246,0.16); color: #60a5fa; }
+    [data-theme="dark"] .modal-box .modal-icon.neutral { background: rgba(112,196,138,0.16); color: #a4e6b9; }
 
     /* ================= SPA PANEL SWITCHING ================= */
     /* This was the actual bug: showPanel() in dashboard.php correctly

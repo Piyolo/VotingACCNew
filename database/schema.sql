@@ -73,11 +73,24 @@ CREATE TABLE departments (
 );
 
 -- ============================================================
+-- TABLE: programs  (student majors grouped under a faculty)
+-- ============================================================
+CREATE TABLE programs (
+    id          SERIAL PRIMARY KEY,
+    department_id INTEGER NOT NULL,
+    name        VARCHAR(150) NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    CONSTRAINT programs_department_name_key UNIQUE (department_id, name),
+    CONSTRAINT programs_department_id_fkey FOREIGN KEY (department_id)
+        REFERENCES departments(id) ON DELETE RESTRICT
+);
+
+-- ============================================================
 -- TABLE: school_years
 -- ============================================================
--- A school year runs roughly June -> the following May. Students point
--- at the year they STARTED (users.school_year_id) and their year level
--- is derived from it, so nobody hand-picks "3rd Year" any more.
+-- The start year is the current calendar year: during 2026 the label is
+-- 2026-2027, and January 1 advances it. Students point at the year they
+-- STARTED (users.school_year_id) and their year level is derived from it.
 CREATE TABLE school_years (
     id         SERIAL PRIMARY KEY,
     label      VARCHAR(20) NOT NULL UNIQUE,
@@ -103,6 +116,23 @@ CREATE UNIQUE INDEX school_years_one_active
     ON school_years (is_active) WHERE is_active = TRUE;
 
 -- ============================================================
+-- TABLE: election_day_drafts
+-- ============================================================
+-- One incomplete Election Day setup per admin. The JSON state may contain
+-- partial ballots and an incomplete schedule; it never creates votable rows.
+CREATE TABLE election_day_drafts (
+    id                    SERIAL PRIMARY KEY,
+    title                 VARCHAR(120) NOT NULL,
+    target_school_year_id INTEGER NOT NULL REFERENCES school_years(id),
+    state                 JSONB NOT NULL,
+    created_by            INTEGER NOT NULL REFERENCES admins(id) ON DELETE CASCADE,
+    created_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at            TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+CREATE INDEX election_day_drafts_owner_updated
+    ON election_day_drafts (created_by, updated_at DESC);
+
+-- ============================================================
 -- TABLE: users
 -- ============================================================
 -- account_status is ADMIN-SET, not auto-derived:
@@ -121,6 +151,7 @@ CREATE TABLE users (
     name                VARCHAR(100) NOT NULL,
     password            VARCHAR(255),
     department          VARCHAR(150),
+    program_id          INTEGER,
     year_level          VARCHAR(20),
     has_voted           INTEGER NOT NULL DEFAULT 0,
     registration_status VARCHAR(20) DEFAULT 'unregistered',
@@ -129,11 +160,14 @@ CREATE TABLE users (
     school_year_id      INTEGER REFERENCES school_years(id),
     account_status      VARCHAR(30) NOT NULL DEFAULT 'normal',
     password_reset_pending BOOLEAN NOT NULL DEFAULT FALSE,
+    CONSTRAINT users_program_id_fkey FOREIGN KEY (program_id)
+        REFERENCES programs(id) ON DELETE RESTRICT,
     CONSTRAINT users_account_status_check CHECK (account_status IN (
         'normal','repeating','undergrad_repeating',
         'suspended_repeating','dropped','graduated'))
 );
 CREATE INDEX users_school_year_id_idx ON users (school_year_id);
+CREATE INDEX users_program_id_idx ON users (program_id);
 
 -- ============================================================
 -- TABLE: positions
@@ -178,7 +212,7 @@ CREATE TABLE elections (
     CONSTRAINT elections_results_visibility_check
         CHECK (results_visibility IN ('always','after','never')),
     CONSTRAINT elections_status_check
-        CHECK (status IN ('draft','scheduled','ongoing','paused','closed','archived')),
+        CHECK (status IN ('draft','scheduled','upcoming','ongoing','paused','closed','ended','archived')),
     CONSTRAINT elections_type_check
         CHECK (type IN ('SSG','DSG'))
 );

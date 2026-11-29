@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zine — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#f2f0ea;--ink:#0a0a0a;--red:#ff2e17;--yellow:#ffe500;--blue:#0033ff;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#0a0a0a;font-family:'Space Mono',monospace;color:var(--ink);}
+  .page{width:1440px;height:900px;background:var(--paper);position:relative;overflow:hidden;display:flex;flex-direction:column;}
+  .page::before{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.75' numOctaves='3'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");}
+  .tape{position:absolute;width:130px;height:34px;background:rgba(255,229,0,.72);
+    border-left:2px dashed rgba(0,0,0,.25);border-right:2px dashed rgba(0,0,0,.25);
+    transform:rotate(-6deg);z-index:5;box-shadow:0 1px 3px rgba(0,0,0,.18);}
+
+  header{border-bottom:5px solid var(--ink);padding:20px 44px 16px;display:flex;
+    justify-content:space-between;align-items:center;position:relative;z-index:2;background:var(--paper);}
+  .logo{font-family:'Archivo Black',sans-serif;font-size:30px;line-height:.95;text-transform:uppercase;letter-spacing:-.02em;}
+  .logo .box{background:var(--ink);color:var(--paper);padding:0 8px;display:inline-block;transform:rotate(-2deg);}
+  .logo .box.red{background:var(--red);color:#fff;transform:rotate(1.5deg);}
+  .logo small{display:block;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.3em;margin-top:6px;font-weight:700;}
+  nav{display:flex;border:3px solid var(--ink);background:#fff;}
+  nav a{font-family:'Space Mono',monospace;font-weight:700;font-size:12px;text-transform:uppercase;
+    letter-spacing:.08em;padding:12px 18px;text-decoration:none;color:var(--ink);border-right:3px solid var(--ink);}
+  nav a:last-child{border-right:none;}
+  nav a.hi{background:var(--yellow);}
+  nav a.go{background:var(--red);color:#fff;}
+
+  .main{flex:1;display:grid;grid-template-columns:1.15fr .85fr;gap:40px;padding:44px;position:relative;z-index:2;align-items:start;}
+
+  /* FORM PANEL */
+  .panel{background:#fff;border:4px solid var(--ink);box-shadow:12px 12px 0 var(--ink);padding:30px 34px 34px;position:relative;}
+  .panel .flag{position:absolute;top:-18px;left:22px;background:var(--blue);color:#fff;font-weight:700;
+    font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;padding:8px 15px;transform:rotate(-2deg);border:3px solid var(--ink);}
+  h1{font-family:'Archivo Black',sans-serif;font-size:44px;text-transform:uppercase;line-height:.95;letter-spacing:-.02em;margin-top:10px;}
+  h1 .hl{background:var(--yellow);padding:0 5px;}
+  .lede{font-size:13.5px;line-height:1.6;margin-top:14px;border-left:5px solid var(--red);padding-left:14px;max-width:520px;}
+
+  .tabs{display:flex;margin-top:24px;border:3.5px solid var(--ink);width:fit-content;}
+  .tabs a{font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;padding:12px 26px;
+    text-decoration:none;color:var(--ink);border-right:3.5px solid var(--ink);background:#fff;}
+  .tabs a:last-child{border-right:none;}
+  .tabs a.on{background:var(--ink);color:var(--paper);}
+
+  .field{margin-top:20px;}
+  .field label{display:block;font-weight:700;font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;margin-bottom:8px;}
+  .field .inp{border:3.5px solid var(--ink);background:var(--paper);padding:15px 16px;font-size:15px;
+    display:flex;justify-content:space-between;align-items:center;}
+  .field .inp .ph{color:#999;}
+  .field .inp .cur{width:2px;height:20px;background:var(--ink);}
+  .field .hint{font-size:11.5px;color:#555;margin-top:6px;font-style:italic;}
+  .field .ok{color:var(--blue);font-weight:700;}
+
+  .row2{display:flex;gap:18px;align-items:center;margin-top:26px;flex-wrap:wrap;}
+  .btn{display:inline-block;font-family:'Archivo Black',sans-serif;font-size:17px;text-transform:uppercase;
+    letter-spacing:.03em;padding:18px 36px;text-decoration:none;border:4px solid var(--ink);
+    background:var(--ink);color:var(--paper);box-shadow:7px 7px 0 var(--red);}
+  .alt{font-size:13px;font-style:italic;}
+  .alt a{color:var(--red);font-weight:700;text-decoration:none;border-bottom:3px solid var(--red);}
+  .forgot{margin-left:auto;font-weight:700;font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:#555;text-decoration:none;border-bottom:2px solid #555;}
+
+  /* SIDE */
+  .side{display:flex;flex-direction:column;gap:20px;}
+  .notice{background:var(--yellow);border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);padding:22px 24px;transform:rotate(.7deg);}
+  .notice h3{font-family:'Archivo Black',sans-serif;font-size:19px;text-transform:uppercase;margin-bottom:12px;}
+  .notice ul{list-style:none;}
+  .notice li{font-size:12.5px;line-height:1.55;padding:9px 0 9px 26px;border-top:2.5px dashed var(--ink);position:relative;}
+  .notice li::before{content:'✕';position:absolute;left:0;top:9px;font-weight:700;color:var(--red);}
+  .notice li.y::before{content:'✓';color:var(--blue);}
+
+  .poster{background:var(--blue);color:#fff;border:4px solid var(--ink);box-shadow:8px 8px 0 var(--ink);
+    padding:22px 24px;transform:rotate(-1deg);position:relative;}
+  .poster .big{font-family:'Archivo Black',sans-serif;font-size:52px;line-height:.95;color:var(--yellow);}
+  .poster .lbl{font-weight:700;font-size:11.5px;letter-spacing:.2em;text-transform:uppercase;margin-top:8px;}
+  .poster .rule{border-top:3.5px solid #fff;margin:14px 0;}
+  .poster .sm{font-size:12px;line-height:1.55;opacity:.95;}
+  .poster .marker{font-family:'Permanent Marker',cursive;color:var(--yellow);font-size:15px;margin-top:12px;transform:rotate(-2deg);display:inline-block;}
+
+  footer{background:var(--ink);color:var(--paper);padding:16px 44px;display:flex;justify-content:space-between;
+    align-items:center;position:relative;z-index:2;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase;font-weight:700;}
+  footer .y{color:var(--yellow);}
+  footer a{color:var(--paper);text-decoration:none;margin-left:20px;border-bottom:2px solid var(--red);}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="tape" style="top:12px;left:44%;"></div>
+
+  <header>
+    <div class="logo">
+      <span class="box">ACC</span> <span class="box red">VOTES</span>
+      <small>Aklan Catholic College / Student Elections</small>
+    </div>
+    <nav>
+      <a href="#">Elections</a>
+      <a href="#">How</a>
+      <a href="#">Candidates</a>
+      <a href="#" class="hi">Register</a>
+      <a href="#" class="go">Log In ▸</a>
+    </nav>
+  </header>
+
+  <div class="main">
+    <div class="panel">
+      <span class="flag">New voter? Start here</span>
+      <h1>Activate your<br><span class="hl">student account</span></h1>
+      <p class="lede">One-time thing. Your Student ID opens the ballot — after today you just log in and vote.</p>
+
+      <div class="tabs">
+        <a href="#" class="on">Log In</a>
+        <a href="#">Register</a>
+      </div>
+
+      <div class="field">
+        <label>Student ID</label>
+        <div class="inp"><span class="ph">2023-00123-ACC</span><span class="cur"></span></div>
+        <div class="hint">As printed on your ID card. <span class="ok">✓ format accepted</span></div>
+      </div>
+
+      <div class="field">
+        <label>Password</label>
+        <div class="inp"><span>••••••••••••</span><span class="cur"></span></div>
+      </div>
+
+      <div class="row2">
+        <a href="#" class="btn">Log In ▸</a>
+        <span class="alt">No account yet? <a href="#">Activate once →</a></span>
+        <a class="forgot" href="#">Forgot?</a>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="notice">
+        <h3>Read before you vote</h3>
+        <ul>
+          <li class="y">One ballot per election. Pick one name per position.</li>
+          <li class="y">Blank positions are fine — skip what you don't know.</li>
+          <li>Submit = final. No take-backs, no edits.</li>
+          <li class="y">Nobody sees your choices. Not even the admins.</li>
+        </ul>
+      </div>
+
+      <div class="poster">
+        <div class="big">1,284</div>
+        <div class="lbl">ballots cast so far</div>
+        <div class="rule"></div>
+        <div class="sm"><strong>2 elections live right now.</strong> SSG general + Criminology DSG. Polls close Nov 25, 5PM sharp.</div>
+        <div class="marker">don't be the only one who didn't →</div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span><span class="y">★</span> © 2026 ACC Student Elections — made by students, for students</span>
+    <span><a href="#">Results</a><a href="#">Help</a><a href="#">Privacy</a></span>
+  </footer>
+</div>
+</body>
+</html>

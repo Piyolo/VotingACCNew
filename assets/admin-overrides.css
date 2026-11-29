@@ -1,0 +1,6911 @@
+/* Admin workspace overrides. Loaded after theme.css and the legacy inline sheet. */
+
+:root {
+    --admin-sidebar-width: 252px;
+    --admin-topbar-height: 68px;
+    --admin-radius: 6px;
+    --admin-sidebar-bg: #123c2c;
+    --admin-sidebar-raised: #1b4d38;
+    --admin-sidebar-text: #edf5ed;
+    --admin-sidebar-muted: #b9cdbf;
+    --admin-sidebar-line: rgba(237, 245, 237, 0.16);
+    --admin-sidebar-accent: #facc15;
+    --admin-sidebar-danger: #fde68a;
+    --brand-green-primary: #15803d;
+    --brand-green-hover: #166534;
+    --brand-green-card: #15803d;
+    --brand-green-accent: #16a34a;
+    --accent: var(--brand-green-primary);
+    --accent-dark: var(--brand-green-hover);
+    --accent-soft: #eaf6e4;
+    --on-accent: #ffffff;
+    --logout-bg: #b42318;
+    --logout-hover-bg: #991b1b;
+    --on-logout: #ffffff;
+    --highlight: #facc15;
+    --metric-card-bg: var(--brand-green-card);
+    --metric-card-border: rgba(255, 255, 255, 0.28);
+    --metric-card-text: #ffffff;
+    --metric-card-muted: #ffffff;
+    --metric-card-track: rgba(255, 255, 255, 0.24);
+    --metric-card-fill: #facc15;
+    --bg: #f6f7f1;
+    --surface-2: #eef1e8;
+    --admin-overlay: rgba(11, 22, 18, 0.58);
+    --admin-shadow: 0 8px 24px rgba(11, 22, 18, 0.12);
+    --admin-modal-shadow: 0 24px 64px rgba(11, 22, 18, 0.24);
+
+    /* Legacy names used by inline styles and server-rendered fragments. */
+    --lime: var(--accent);
+    --lime-dark: var(--accent-dark);
+    --lime-soft: var(--accent-soft);
+    --lime-light: var(--admin-sidebar-accent);
+    --navy: var(--navy-900);
+    --navy-2: var(--navy-800);
+    --navy-3: var(--navy-700);
+    --blue: var(--accent);
+    --purple: var(--muted);
+    --amber: var(--warning);
+    --teal: var(--success);
+    --gold: var(--warning);
+    --gold-light: var(--warning-soft);
+    --input-bg: var(--surface);
+    --surface-hover: var(--surface-2);
+    --bg-secondary: var(--surface-2);
+    --overlay: var(--admin-overlay);
+    --card-shadow: none;
+    --card-shadow-hover: none;
+    --radius-sm: 6px;
+    --radius-md: 6px;
+    --radius-lg: 6px;
+}
+
+html[data-theme="dark"] {
+    --admin-sidebar-bg: #112a1e;
+    --admin-sidebar-raised: #143c2c;
+    --admin-sidebar-text: #edf5ed;
+    --admin-sidebar-muted: #b9cdbf;
+    --admin-sidebar-line: rgba(237, 243, 238, 0.12);
+    --bg: #111315;
+    --surface: #181b1e;
+    --surface-2: #1f2327;
+    --surface-3: #272b30;
+    --surface-hover: #202428;
+    --input-bg: #181b1e;
+    --ink: #f4f4f5;
+    --muted: #9ca3af;
+    --line: #272b30;
+    --line-strong: #343a40;
+    --border-soft: #202428;
+    --brand-green-primary: #1f7a4c;
+    --brand-green-hover: #26915b;
+    --brand-green-card: #143826;
+    --brand-green-accent: #2ea062;
+    --accent: var(--brand-green-primary);
+    --accent-dark: #2ea062;
+    --accent-soft: #202428;
+    --on-accent: #ffffff;
+    --success: #2ea062;
+    --metric-card-bg: #143826;
+    --metric-card-border: #23593e;
+    --metric-card-text: #ffffff;
+    --metric-card-muted: #b8d4c5;
+    --metric-card-track: #0d261a;
+    --metric-card-fill: #2ea062;
+    --admin-overlay: rgba(3, 8, 6, 0.72);
+    --admin-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
+    --admin-modal-shadow: 0 24px 64px rgba(0, 0, 0, 0.42);
+}
+
+html {
+    height: 100%;
+    min-width: 0;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+body {
+    height: 100vh;
+    height: 100dvh;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+}
+
+#appShell {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0;
+    overflow: hidden;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: var(--font-body);
+}
+
+#appShell h1,
+#appShell h2,
+#appShell h3,
+#appShell h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+}
+
+#appShell p {
+    text-wrap: pretty;
+}
+
+#appShell button,
+#appShell input,
+#appShell select,
+#appShell textarea {
+    font-family: inherit;
+}
+
+#appShell :is(button, a, input, select, textarea):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+#appShell :is(.ops-grid, .ops-panel, .overview-main, .overview-participation, .record-main,
+    .record-identity, .register-tools, .register-group, .wizard-shell,
+    .wizard-body, .students-table-wrap, .chart-grid, .chart-card,
+    .report-workspace, .settings-grid, .settings-card) > * {
+    min-width: 0;
+}
+
+#appShell * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--line-strong) transparent;
+}
+
+#appShell ::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+#appShell ::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+#appShell ::-webkit-scrollbar-thumb {
+    border: 3px solid transparent;
+    border-radius: 6px;
+    background: var(--line-strong);
+    background-clip: padding-box;
+}
+
+/* Keyboard entry and shared type. */
+.skip-link {
+    z-index: 5000;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: var(--admin-shadow);
+    font-family: var(--font-body);
+    font-size: 16px;
+}
+
+#appShell .eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0 0 7px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+#appShell .muted {
+    color: var(--muted);
+}
+
+#appShell .section-title {
+    margin: 0 0 14px;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+/* Deep ink navigation. */
+#sidebar {
+    position: fixed;
+    inset: 0 0 auto;
+    z-index: 1000;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 14px;
+    width: 100%;
+    height: var(--admin-topbar-height);
+    min-height: var(--admin-topbar-height);
+    padding: 8px clamp(20px, 2.5vw, 36px);
+    overflow: visible;
+    border-bottom: 1px solid var(--admin-sidebar-line);
+    background: var(--admin-sidebar-bg);
+    color: var(--admin-sidebar-text);
+    box-shadow: none;
+    transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+#sidebar .logo-area {
+    flex: 0 0 auto;
+    padding: 0;
+    border-bottom: 0;
+    text-align: left;
+}
+
+#sidebar .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+}
+
+#sidebar .brand-mark {
+    display: block;
+    flex: 0 0 34px;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: transparent;
+}
+
+#sidebar .brand-mark img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: transparent;
+    transform: scale(1.14);
+}
+
+#sidebar .logo-area h2 {
+    margin: 0;
+    color: var(--highlight);
+    font-family: var(--font-display);
+    font-size: 23px;
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.045em;
+    white-space: nowrap;
+}
+
+#sidebar nav {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    min-width: 0;
+    overflow: visible;
+    padding: 0;
+}
+
+#sidebar .nav-link[data-panel] {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 40px;
+    margin: 0;
+    padding: 8px 9px;
+    border: 1px solid transparent;
+    border-bottom-width: 2px;
+    border-radius: 0;
+    background: transparent;
+    color: var(--admin-sidebar-text);
+    cursor: pointer;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1.25;
+    white-space: nowrap;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+#sidebar .nav-link[data-panel] .nav-icon,
+#sidebar .nav-link[data-panel] .ic {
+    display: inline-flex;
+    flex: 0 0 17px;
+    width: 17px;
+    height: 17px;
+    align-items: center;
+    justify-content: center;
+    color: inherit;
+}
+
+#sidebar .nav-link[data-panel] .nav-icon svg,
+#sidebar .nav-link[data-panel] .ic svg {
+    width: 17px;
+    height: 17px;
+}
+
+#sidebar .nav-link[data-panel]:hover {
+    background: transparent;
+    color: var(--highlight);
+}
+
+#sidebar .nav-link.active {
+    border-bottom: 2px solid var(--highlight);
+    background: transparent;
+    color: var(--highlight);
+    font-weight: 600;
+}
+
+#sidebar .nav-link[data-panel].disabled {
+    opacity: 0.42;
+    cursor: not-allowed;
+}
+
+#sidebar .nav-link[data-panel].disabled:hover {
+    border-color: transparent;
+    background: transparent;
+    color: var(--admin-sidebar-text);
+}
+
+#sidebar .admin-topbar-tools {
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 16px;
+}
+
+#sidebar .theme-switcher {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    padding: 0;
+    border-top: 0;
+}
+
+#sidebar .theme-switcher .ts-label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    color: var(--admin-sidebar-muted);
+    font-size: 13px;
+    font-weight: 500;
+}
+
+#sidebar .theme-switcher .ts-label .nav-icon {
+    display: inline-flex;
+    flex: 0 0 15px;
+    width: 15px;
+    height: 15px;
+}
+
+#sidebar .theme-toggle-compact {
+    display: none;
+}
+
+#themeToggleBtn {
+    -webkit-tap-highlight-color: transparent;
+}
+
+#themeLabel {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#themeIcon svg {
+    width: 15px;
+    height: 15px;
+}
+
+#sidebar .theme-toggle {
+    position: relative;
+    flex: 0 0 38px;
+    width: 38px;
+    height: 22px;
+    padding: 0;
+    border: 1px solid var(--admin-sidebar-line);
+    border-radius: 999px;
+    background: var(--admin-sidebar-raised);
+    cursor: pointer;
+    transition: background-color 0.18s ease, border-color 0.18s ease;
+}
+
+#sidebar .theme-toggle::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--admin-sidebar-muted);
+    content: "";
+    transition: transform 0.18s ease, background-color 0.18s ease;
+}
+
+html[data-theme="dark"] #sidebar .theme-toggle::after {
+    background: var(--accent);
+    transform: translateX(16px);
+}
+
+#sidebar .logout-link {
+    flex-shrink: 0;
+    padding: 0;
+    border-top: 0;
+    background: transparent;
+}
+
+#sidebar .logout-link a {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-height: 44px;
+    padding: 10px;
+    border: 1px solid var(--logout-bg);
+    border-radius: var(--admin-radius);
+    background: var(--logout-bg);
+    color: var(--on-logout);
+    font-size: 13px;
+    font-weight: 500;
+    text-decoration: none;
+    transition: background-color 0.16s ease, border-color 0.16s ease;
+}
+
+#sidebar .logout-link a:hover {
+    border-color: var(--logout-hover-bg);
+    background: var(--logout-hover-bg);
+}
+
+#sidebar .logout-link a .nav-icon {
+    display: inline-flex;
+    flex: 0 0 16px;
+    width: 16px;
+    height: 16px;
+}
+
+#sidebar .logout-link a svg {
+    width: 16px;
+    height: 16px;
+}
+
+#sidebar .sidebar-footer {
+    flex-shrink: 0;
+    margin-top: auto;
+    padding: 12px 17px;
+    border-top: 1px solid var(--admin-sidebar-line);
+    color: var(--admin-sidebar-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+}
+
+#sidebar .sidebar-footer .theme-switcher,
+#sidebar .sidebar-footer .logout-link {
+    margin-right: -17px;
+    margin-left: -17px;
+    border-top: 0;
+}
+
+.sidebar-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    display: none;
+    background: var(--admin-overlay);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+}
+
+#sidebarOverlay {
+    z-index: 999;
+}
+
+.sidebar-overlay.active {
+    display: block;
+    opacity: 1;
+    pointer-events: auto;
+}
+
+/* Main canvas and sticky editorial header. */
+#main-content {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - var(--admin-topbar-height));
+    height: calc(100dvh - var(--admin-topbar-height));
+    min-width: 0;
+    min-height: 0;
+    margin-top: var(--admin-topbar-height);
+    margin-left: 0;
+    padding: 28px clamp(20px, 2.5vw, 36px) 28px;
+    overflow: hidden;
+    background: var(--bg);
+}
+
+#main-content:focus {
+    outline: none;
+}
+
+#appShell .page-header {
+    position: static;
+    display: flex;
+    flex: 0 0 auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    flex-wrap: nowrap;
+    width: auto;
+    min-height: 0;
+    margin: 0 0 24px;
+    padding: 0 0 16px;
+    border-bottom: 1px solid var(--line-strong);
+    background: transparent;
+    box-shadow: none;
+}
+
+#appShell .page-heading {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+#appShell .page-heading > div {
+    width: 100%;
+    min-width: 0;
+}
+
+#pageHeaderTitle {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: clamp(26px, 2.4vw, 34px);
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+    overflow-wrap: anywhere;
+}
+
+#appShell .page-header-meta {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 15px;
+}
+
+#appShell .session-indicator {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    padding: 6px 8px;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+#appShell .session-indicator > span {
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--accent);
+}
+
+#appShell .page-header .date,
+#pageHeaderDate {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#hamburgerBtn {
+    display: none;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--ink);
+    cursor: pointer;
+}
+
+.panel {
+    display: none;
+    width: 100%;
+    height: 100%;
+    min-width: 0;
+    min-height: 0;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-gutter: stable;
+}
+
+.panel.active {
+    display: block;
+    flex: 1 1 auto;
+}
+
+#appShell .panel > :last-child {
+    margin-bottom: 0;
+}
+
+/* Controls: compact, square-ish, and consistently themed. */
+#appShell .btn {
+    min-height: 35px;
+    height: auto;
+    padding: 8px 13px;
+    border-width: 1px;
+    border-radius: var(--admin-radius);
+    background: transparent;
+    color: var(--ink);
+    box-shadow: none;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.2;
+    white-space: nowrap;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
+}
+
+#appShell .btn:hover {
+    transform: translateY(-1px);
+}
+
+#appShell .btn:active {
+    transform: translateY(0);
+}
+
+#appShell .btn:disabled {
+    opacity: 0.48;
+    cursor: not-allowed;
+    transform: none;
+}
+
+#appShell .btn-sm {
+    min-height: 31px;
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+#appShell .btn-large {
+    width: 100%;
+    min-height: 45px;
+    padding: 11px 17px;
+    font-size: 15px;
+}
+
+#appShell .btn-block {
+    width: 100%;
+}
+
+#appShell .btn-primary {
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+    color: var(--on-accent);
+}
+
+#appShell .btn-primary:hover {
+    border-color: var(--brand-green-hover);
+    background: var(--brand-green-hover);
+    color: var(--on-accent);
+}
+
+#appShell .btn-secondary,
+#appShell .btn-outline {
+    border-color: var(--line-strong);
+    background: var(--surface);
+    color: var(--ink);
+}
+
+#appShell .btn-secondary:hover,
+#appShell .btn-outline:hover {
+    border-color: var(--ink);
+    background: var(--surface-2);
+    color: var(--ink);
+}
+
+#appShell .btn-ghost {
+    border-color: transparent;
+    background: transparent;
+    color: var(--muted);
+}
+
+#appShell .btn-ghost:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+}
+
+#appShell .btn-danger {
+    border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
+    background: transparent;
+    color: var(--danger);
+}
+
+#appShell .btn-danger:hover {
+    border-color: var(--danger);
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+#appShell .btn-navy {
+    border-color: var(--ink);
+    background: var(--ink);
+    color: var(--surface);
+}
+
+#appShell .btn-navy:hover {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+#appShell .btn-spinner {
+    width: 13px;
+    height: 13px;
+    margin-right: 2px;
+    border-width: 2px;
+    vertical-align: -2px;
+}
+
+#appShell input,
+#appShell select,
+#appShell textarea {
+    min-height: 37px;
+    max-width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--input-bg);
+    color: var(--ink);
+    box-shadow: none;
+    font-size: 15px;
+    line-height: 1.35;
+}
+
+#appShell input::placeholder,
+#appShell textarea::placeholder {
+    color: var(--muted);
+    opacity: 1;
+}
+
+#appShell :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+    border-color: #3a424a;
+    outline: none;
+    box-shadow: none;
+}
+
+html[data-theme="dark"] #appShell :is(input:not([type="checkbox"]):not([type="radio"]), select, textarea):focus {
+    border-color: #2d7a53;
+    outline: none;
+    box-shadow: none;
+}
+
+#appShell input:disabled,
+#appShell select:disabled,
+#appShell textarea:disabled {
+    background: var(--surface-2);
+    color: var(--muted);
+    cursor: not-allowed;
+}
+
+#appShell input[type="checkbox"],
+#appShell input[type="radio"] {
+    width: 15px;
+    min-height: 15px;
+    height: 15px;
+    padding: 0;
+    accent-color: var(--accent);
+}
+
+#appShell textarea {
+    min-height: 82px;
+    resize: vertical;
+}
+
+#appShell .field-invalid {
+    border-color: var(--danger) !important;
+    background: var(--danger-soft) !important;
+}
+
+#appShell .field-error-msg {
+    margin-top: 5px;
+    color: var(--danger);
+    font-size: 13px;
+    line-height: 1.4;
+}
+
+#appShell .alert {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    margin: 0 0 15px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-left-width: 3px;
+    border-radius: var(--admin-radius);
+    font-size: 15px;
+    line-height: 1.5;
+}
+
+#appShell .alert-success {
+    border-color: color-mix(in srgb, var(--success) 28%, var(--line));
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+#appShell .alert-error {
+    border-color: color-mix(in srgb, var(--danger) 28%, var(--line));
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+#appShell .alert-info {
+    border-color: color-mix(in srgb, var(--accent) 28%, var(--line));
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+}
+
+#appShell .alert-warning {
+    border-color: color-mix(in srgb, var(--warning) 28%, var(--line));
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+/* Status language uses semantic text colors without badge surfaces. */
+#appShell .status-large,
+#appShell .status-pill,
+#appShell .sy-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    width: fit-content;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.25;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+#appShell .status-large {
+    color: var(--success);
+}
+
+#appShell .status-large.closed {
+    color: var(--danger);
+}
+
+#appShell .status-large.paused {
+    color: var(--warning);
+}
+
+#appShell .status-large.scheduled,
+#appShell .status-large.active {
+    color: var(--accent-dark);
+}
+
+#appShell .status-large.draft {
+    color: var(--muted);
+}
+
+#appShell .status-pill.voted {
+    color: var(--success);
+}
+
+#appShell .status-pill.not-voted {
+    color: var(--warning);
+}
+
+#appShell .status-pill.active,
+#appShell .status-pill.scheduled {
+    color: var(--accent-dark);
+}
+
+#appShell .status-pill.suspended {
+    color: var(--danger);
+}
+
+#appShell .status-pill.unregistered,
+#appShell .status-pill.normal,
+#appShell .status-pill.draft {
+    color: var(--muted);
+}
+
+#appShell .election-logo-badge {
+    display: grid;
+    flex: 0 0 44px;
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--surface-2);
+}
+
+#appShell .election-logo-badge .elogo-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 50%;
+    object-fit: cover;
+    background: transparent;
+}
+
+#appShell .election-logo-badge .elogo-placeholder {
+    width: 52%;
+    height: 52%;
+    color: var(--muted);
+}
+
+#appShell .card {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .grid-2 {
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 0.75fr);
+    gap: 22px;
+}
+
+#appShell .panel-flex-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 14px;
+}
+
+#appShell .panel-flex-header .section-title {
+    margin: 0;
+}
+
+#appShell .ops-ledger,
+#appShell .roster-summary {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+    margin: 0 0 27px;
+    border: 0;
+}
+
+/* Operations desk: equal-height metrics and participation summary. */
+#appShell .overview-main {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: stretch;
+    gap: 24px;
+    margin-bottom: 27px;
+}
+
+#appShell .overview-metrics {
+    grid-auto-rows: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin: 0;
+}
+
+#appShell .overview-participation {
+    display: flex;
+    min-width: 0;
+    height: 100%;
+    flex-direction: column;
+    padding: 24px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .live-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 2px;
+    background: var(--highlight);
+}
+
+#appShell .ops-actions,
+#appShell .setup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 20px;
+}
+
+#appShell .turnout-kicker {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+#appShell .turnout-kicker h2 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: inherit;
+    font-weight: 500;
+    letter-spacing: inherit;
+    line-height: 1.4;
+    text-transform: inherit;
+}
+
+#appShell .turnout-kicker strong {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#appShell .overview-participation .donut-wrap {
+    flex: 1;
+    flex-wrap: nowrap;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 18px 0 22px;
+}
+
+#appShell .donut-wrap > svg {
+    width: 220px;
+    height: 220px;
+    flex: 0 0 220px;
+}
+
+#appShell .donut-legend {
+    min-width: 0;
+    gap: 14px;
+    font-size: 15px;
+}
+
+#appShell .donut-legend .lg-item {
+    align-items: flex-start;
+    gap: 10px;
+    line-height: 1.45;
+}
+
+#appShell .donut-legend .dot {
+    width: 10px;
+    height: 10px;
+    flex: 0 0 10px;
+    margin-top: 4px;
+    border-radius: 2px;
+}
+
+#appShell .participation-footer {
+    margin-top: auto;
+    padding-top: 14px;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .trend-note {
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: left;
+}
+
+#appShell .trend-note strong {
+    color: var(--ink);
+}
+
+#appShell .detail-ledger {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+/* Top KPI summaries intentionally keep the light palette in both themes. */
+#appShell :is(.overview-metrics, .roster-summary, .results-ledger) {
+    --metric-card-bg: #15803d;
+    --metric-card-border: rgba(255, 255, 255, 0.28);
+    --metric-card-text: #ffffff;
+    --metric-card-muted: #dcfce7;
+    --metric-card-track: rgba(0, 0, 0, 0.25);
+    --metric-card-fill: #facc15;
+}
+
+#appShell .metric-card {
+    display: flex;
+    min-width: 0;
+    min-height: 168px;
+    height: 100%;
+    flex-direction: column;
+    padding: 16px;
+    border: 1px solid var(--metric-card-border);
+    border-radius: var(--admin-radius);
+    background: var(--metric-card-bg);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08);
+}
+
+#appShell .metric-card-top {
+    display: flex;
+    min-width: 0;
+    align-items: center;
+    gap: 8px;
+}
+
+#appShell .metric-card h3 {
+    min-width: 0;
+    margin: 0;
+    color: var(--metric-card-muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 500;
+    line-height: 1.4;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    overflow-wrap: anywhere;
+}
+
+#appShell :is(.overview-metrics, .roster-summary, .results-ledger) .metric-card h3 {
+    color: var(--metric-card-text);
+}
+
+#appShell .metric-card-value {
+    display: block;
+    margin: 13px 0 5px;
+    color: var(--metric-card-text);
+    font-family: var(--font-display);
+    font-size: 32px;
+    font-weight: 600;
+    line-height: 1.05;
+    letter-spacing: -0.045em;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .metric-card-detail {
+    margin: 0;
+    color: var(--metric-card-muted);
+    font-size: 12px;
+    line-height: 1.5;
+    overflow-wrap: anywhere;
+}
+
+#appShell .metric-card-meter {
+    height: 4px;
+    margin-top: 12px;
+    overflow: hidden;
+    border-radius: 2px;
+    background: var(--metric-card-track);
+}
+
+#appShell .metric-card-meter > span {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+    background: var(--metric-card-fill);
+}
+
+#appShell .metric-card-foot {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-top: auto;
+    padding-top: 7px;
+    color: var(--metric-card-text);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+#appShell .metric-card-foot span {
+    color: var(--metric-card-muted);
+}
+
+#appShell .metric-card-foot strong {
+    flex: 0 0 auto;
+    color: var(--metric-card-text);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .recent-elections {
+    min-width: 0;
+}
+
+#appShell .ops-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.3fr) minmax(290px, 0.7fr);
+    align-items: stretch;
+    gap: 27px;
+    margin-bottom: 27px;
+}
+
+#appShell .ops-grid > :is(.faculty-panel, .ops-side-stack) {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .ops-panel {
+    min-width: 0;
+    padding-top: 17px;
+    border-top: 1px solid var(--line-strong);
+}
+
+#appShell .faculty-panel {
+    display: flex;
+    min-height: 0;
+    flex-direction: column;
+}
+
+#appShell .faculty-panel .dept-ledger {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+}
+
+#appShell .ops-side-stack {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 24px;
+}
+
+#appShell .ops-side-stack > .ops-panel:first-child {
+    padding-top: 0;
+    border-top: 0;
+}
+
+#appShell .ops-side-stack > .ops-panel:last-child {
+    flex: 1;
+}
+
+#appShell .ops-panel-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 14px;
+    margin-bottom: 12px;
+}
+
+#appShell .ops-panel-head .eyebrow {
+    margin-bottom: 4px;
+}
+
+#appShell .ops-panel-head h2 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.025em;
+}
+
+#appShell .empty-ledger {
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#appShell .dept-row {
+    display: grid;
+    grid-template-columns: 25px minmax(180px, 240px) minmax(70px, 1fr) 132px;
+    align-items: center;
+    gap: 11px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .dept-row:last-child {
+    border-bottom: 0;
+}
+
+#appShell .dept-index,
+#appShell .board-index {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .dept-name {
+    display: -webkit-box;
+    min-width: 0;
+    width: 100%;
+    justify-self: stretch;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+}
+
+#appShell .dept-nums {
+    min-width: 0;
+    width: 100%;
+    justify-self: stretch;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    white-space: nowrap;
+}
+
+#appShell .faculty-panel .dept-row {
+    flex: 1;
+    min-height: 56px;
+    padding: 14px 0;
+}
+
+#appShell .faculty-panel .dept-bar .progress-bar-track {
+    height: 24px;
+    border-radius: 3px;
+}
+
+#appShell .faculty-panel .dept-bar .progress-bar-fill {
+    border-radius: 3px;
+}
+
+#appShell .progress-bar-track {
+    height: 5px;
+    margin: 0;
+    overflow: hidden;
+    border: 0;
+    border-radius: 2px;
+    background: var(--surface-3);
+}
+
+#appShell .progress-bar-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--brand-green-accent);
+    transition: width 0.35s ease;
+}
+
+#appShell .board-row {
+    display: grid;
+    grid-template-columns: 24px minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .board-row:last-child {
+    border-bottom: 0;
+}
+
+#appShell .board-name {
+    min-width: 0;
+}
+
+#appShell .board-name strong {
+    display: block;
+    overflow: hidden;
+    font-size: 14px;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#appShell .board-name span {
+    display: block;
+    margin-top: 2px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#appShell .activity-ledger .log-item {
+    grid-template-columns: 145px minmax(0, 1fr);
+}
+
+#appShell .setup-banner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 24px;
+    margin: 0 0 26px;
+    padding: 19px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .setup-banner h2 {
+    margin: 0 0 5px;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+#appShell .setup-banner p {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+#appShell .setup-banner .setup-actions {
+    margin-top: 0;
+}
+
+/* Election register. */
+#appShell .register-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    margin-bottom: 19px;
+    padding-bottom: 19px;
+    border-bottom: 1px solid var(--line-strong);
+}
+
+#appShell .register-heading h2 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 25px;
+    font-weight: 600;
+    line-height: 1.15;
+    letter-spacing: -0.04em;
+}
+
+#appShell .register-heading p {
+    max-width: 66ch;
+    margin: 7px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+#appShell .register-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+#appShell .results-back-row {
+    display: flex;
+    margin-bottom: 10px;
+}
+
+#appShell .register-tools {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 18px;
+    margin-bottom: 11px;
+    padding: 11px 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .register-tools-summary {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#appShell .register-tools-summary .eyebrow {
+    margin: 0;
+}
+
+#appShell .register-tools-summary > span:last-child {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#appShell .field-inline {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 8px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+#appShell .field-inline select {
+    min-width: 175px;
+    font-family: var(--font-body);
+    font-size: 14px;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+#appShell .register-filter-wrap {
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    padding: 11px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .register-filter-label {
+    flex-shrink: 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.09em;
+    text-transform: uppercase;
+}
+
+#appShell .register-filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#appShell .register-filter {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 30px;
+    padding: 6px 9px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease;
+}
+
+#appShell .register-filter .dot {
+    width: 5px;
+    height: 5px;
+    flex: 0 0 5px;
+    border-radius: 1px;
+}
+
+#appShell .register-filter:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+}
+
+#appShell .register-filter.selected {
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+    color: var(--on-accent);
+}
+
+#appShell .register-filter .fbadge {
+    padding: 1px 4px;
+    border-radius: 3px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+}
+
+#appShell .register-filter.selected .fbadge {
+    background: rgba(255, 255, 255, 0.18);
+    color: var(--on-accent);
+}
+
+#appShell .register-group {
+    margin-top: 25px;
+}
+
+#appShell .register-group-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 15px;
+    margin-bottom: 10px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .register-group-title {
+    display: flex;
+    align-items: baseline;
+    gap: 10px;
+    min-width: 0;
+}
+
+#appShell .register-group-number {
+    color: var(--accent);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#appShell .register-group-title h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+#appShell .register-group-heading > span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+#appShell .election-cards {
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+}
+
+#appShell .election-card {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .election-card.election-record {
+    --election-card-bg: var(--surface);
+    --election-card-border: var(--line);
+    --election-card-status: var(--muted);
+    --election-card-action-bg: #ffffff;
+    --election-card-action-hover: #f8fafc;
+    border: 1px solid var(--election-card-border);
+    background: var(--election-card-bg);
+}
+
+#appShell .election-card.election-record.status-draft {
+    --election-card-bg: #f1f5f9;
+    --election-card-border: #cbd5e1;
+    --election-card-status: #475569;
+}
+
+#appShell .election-card.election-record.status-scheduled {
+    --election-card-bg: #fefce8;
+    --election-card-border: #fde047;
+    --election-card-status: #92400e;
+}
+
+#appShell .election-card.election-record.status-ongoing {
+    --election-card-bg: #ecfdf5;
+    --election-card-border: #6ee7b7;
+    --election-card-status: #047857;
+}
+
+#appShell .election-card.election-record.status-closed {
+    --election-card-bg: #fef2f2;
+    --election-card-border: #fca5a5;
+    --election-card-status: #b91c1c;
+}
+
+html[data-theme="dark"] #appShell .election-card.election-record {
+    --election-card-action-bg: #181b1e;
+    --election-card-action-hover: #202428;
+}
+
+html[data-theme="dark"] #appShell .election-card.election-record.status-draft {
+    --election-card-bg: #181b1e;
+    --election-card-border: #272b30;
+    --election-card-status: #9ca3af;
+}
+
+html[data-theme="dark"] #appShell .election-card.election-record.status-scheduled {
+    --election-card-bg: #181b1e;
+    --election-card-border: #272b30;
+    --election-card-status: #d6b25e;
+}
+
+html[data-theme="dark"] #appShell .election-card.election-record.status-ongoing {
+    --election-card-bg: #181b1e;
+    --election-card-border: #272b30;
+    --election-card-status: #2ea062;
+}
+
+html[data-theme="dark"] #appShell .election-card.election-record.status-closed {
+    --election-card-bg: #181b1e;
+    --election-card-border: #272b30;
+    --election-card-status: #f08a8a;
+}
+
+#appShell .election-card:not(.election-record) {
+    padding: 17px;
+}
+
+#appShell .record-code {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 500;
+    letter-spacing: 0.06em;
+}
+
+#appShell .record-main {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 20px;
+    padding: 16px;
+}
+
+#appShell .record-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    min-width: 0;
+}
+
+#appShell .record-identity > div:last-child {
+    min-width: 0;
+}
+
+#appShell .election-title {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.025em;
+    overflow-wrap: anywhere;
+}
+
+#appShell .election-sub {
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.45;
+}
+
+#appShell .remaining-time {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: baseline;
+    gap: 6px;
+    max-width: 48%;
+    padding: 0 0 0 11px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.45;
+    text-align: right;
+}
+
+#appShell .remaining-time strong {
+    color: var(--muted);
+    font-size: 11px;
+    font-weight: 500;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#appShell .remaining-time span {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .record-schedule.schedule-box {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    align-items: start;
+    gap: 11px;
+    margin: 0 16px 15px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .election-record .record-schedule.schedule-box {
+    background: transparent;
+}
+
+#appShell .schedule-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+#appShell .election-record .schedule-field-status {
+    align-items: center;
+    text-align: center;
+}
+
+#appShell .election-record .schedule-field-year {
+    align-items: flex-end;
+    text-align: right;
+}
+
+#appShell .election-record .schedule-field-status .schedule-value {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+#appShell .election-record .schedule-field-status .status-large {
+    color: var(--election-card-status);
+    font-weight: 700;
+}
+
+#appShell .election-record .status-pill.status-draft {
+    color: var(--election-card-status);
+    font-weight: 700;
+}
+
+#appShell .election-record .schedule-field-year .schedule-value {
+    font-family: var(--font-display);
+    font-size: 18px;
+    font-weight: 600;
+    line-height: 1.25;
+}
+
+#appShell .election-record .schedule-field-status .status-tie {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#appShell .schedule-field label,
+#appShell .schedule-field .schedule-field-label {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+}
+
+#appShell .schedule-field input {
+    width: 100%;
+    min-width: 0;
+    font-size: 14px;
+}
+
+#appShell .record-actions.card-actions {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+    padding: 11px 16px;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .action-group-primary,
+#appShell .action-group-secondary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+#appShell .action-group-primary {
+    flex: 1 1 auto;
+}
+
+#appShell .action-group-secondary {
+    margin-left: auto;
+}
+
+#appShell .card-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#appShell .card-actions .btn {
+    flex: 0 0 auto;
+}
+
+#appShell .election-record .card-actions .btn-secondary {
+    border-color: var(--line-strong);
+    background: var(--election-card-action-bg);
+    color: var(--ink);
+}
+
+#appShell .election-record .card-actions .btn-danger {
+    border-color: color-mix(in srgb, var(--danger) 42%, var(--line));
+    background: var(--election-card-action-bg);
+    color: var(--danger);
+}
+
+#appShell .election-record .card-actions .btn-secondary:hover {
+    border-color: var(--ink);
+    background: var(--election-card-action-hover);
+}
+
+#appShell .election-record .card-actions .btn-danger:hover {
+    border-color: var(--danger);
+    background: var(--election-card-action-hover);
+}
+
+#appShell .draft-card-organizations {
+    display: grid;
+    min-width: 0;
+    gap: 9px;
+    margin: 0 16px 15px;
+    padding-top: 13px;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .draft-organization-list {
+    display: flex;
+    min-width: 0;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+#appShell .card-top-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#appShell .empty-state {
+    display: grid;
+    grid-template-columns: 58px minmax(0, 1fr);
+    gap: 5px 18px;
+    max-width: 760px;
+    margin: 25px auto;
+    padding: 36px 20px;
+    border-top: 1px solid var(--line-strong);
+    border-bottom: 1px solid var(--line-strong);
+}
+
+#appShell .empty-code {
+    grid-row: 1 / 4;
+    color: var(--line-strong);
+    font-family: var(--font-mono);
+    font-size: 31px;
+    font-weight: 500;
+    line-height: 1;
+}
+
+#appShell .empty-state h3 {
+    margin: 0;
+    font-size: 18px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+#appShell .empty-state p {
+    max-width: 60ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+}
+
+#appShell .empty-state .btn {
+    justify-self: start;
+    margin-top: 9px;
+}
+
+/* Election wizard and forms. */
+#electionSetupView,
+#electionWizardView {
+    min-width: 0;
+}
+
+#appShell .election-setup {
+    display: grid;
+    gap: 18px;
+}
+
+#appShell .setup-heading {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 24px;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+}
+
+#appShell .setup-heading h2 {
+    margin: 8px 0;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: clamp(28px, 3vw, 40px);
+    letter-spacing: -0.04em;
+}
+
+#appShell .setup-heading p {
+    max-width: 65ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: 15px;
+    line-height: 1.7;
+}
+
+#appShell .setup-progress {
+    display: grid;
+    flex: 0 0 auto;
+    gap: 3px;
+    min-width: 145px;
+    padding-left: 20px;
+    border-left: 1px solid var(--line);
+}
+
+#appShell .setup-progress strong {
+    color: var(--accent);
+    font-family: var(--font-display);
+    font-size: 38px;
+    line-height: 1;
+}
+
+#appShell .setup-progress span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#appShell .setup-schedule,
+#appShell .setup-organizations {
+    padding: 21px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .setup-section-heading {
+    margin-bottom: 18px;
+}
+
+#appShell .setup-section-heading h3 {
+    margin: 0 0 5px;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: -0.025em;
+}
+
+#appShell .setup-section-heading p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#appShell .setup-organizations .setup-section-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 16px;
+}
+
+#appShell .setup-organizations .setup-section-heading .btn {
+    justify-self: end;
+}
+
+#appShell .organization-header-actions {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+#appShell .setup-select-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    color: var(--text);
+    font-size: 14px;
+    white-space: nowrap;
+}
+
+#appShell .setup-select-all input,
+#appShell .setup-organization-select,
+#appShell .election-clone-options input {
+    width: 18px;
+    height: 18px;
+    margin: 0;
+    accent-color: var(--accent);
+    cursor: pointer;
+}
+
+#appShell .election-clone-overlay {
+    z-index: 120;
+}
+
+#appShell .election-clone-modal {
+    display: grid;
+    width: min(1120px, calc(100% - 48px));
+    max-width: none;
+    max-height: calc(100dvh - 32px);
+    gap: 18px;
+    overflow-y: auto;
+}
+
+#appShell .election-clone-heading {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+}
+
+#appShell .election-clone-heading h3 {
+    margin: 0 0 6px;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 24px;
+    letter-spacing: -0.035em;
+}
+
+#appShell .election-clone-heading p {
+    max-width: 62ch;
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+#appShell .election-clone-modes {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+}
+
+#appShell .template-mode {
+    min-height: 38px;
+    padding: 8px 13px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--admin-radius) - 6px);
+    color: var(--muted);
+    background: var(--surface);
+    cursor: pointer;
+}
+
+#appShell .template-mode:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+}
+
+#appShell .template-mode.selected {
+    color: var(--on-accent);
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+}
+
+#appShell .election-clone-options {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 9px;
+}
+
+#appShell .election-clone-options label {
+    display: flex;
+    align-items: flex-start;
+    gap: 9px;
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--admin-radius) - 5px);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .election-clone-options span {
+    display: grid;
+    gap: 4px;
+    min-width: 0;
+}
+
+#appShell .election-clone-options strong {
+    color: var(--text);
+    font-size: 14px;
+}
+
+#appShell .election-clone-options small {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#appShell .election-clone-fields {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 14px;
+}
+
+#appShell .election-clone-fields .form-field {
+    min-width: 0;
+    margin: 0;
+}
+
+#appShell .election-clone-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+#appShell .setup-day-title {
+    display: grid;
+    max-width: 520px;
+    gap: 7px;
+    margin-top: 16px;
+    margin-bottom: 16px;
+}
+
+#appShell .setup-day-title label {
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#appShell .setup-day-title input {
+    min-width: 0;
+}
+
+#appShell .setup-schedule-fields {
+    display: grid;
+    grid-template-columns: minmax(190px, 1fr) minmax(130px, 0.7fr) minmax(130px, 0.7fr) minmax(180px, 1fr);
+    align-items: end;
+    gap: 14px;
+    padding: 16px;
+    border-radius: calc(var(--admin-radius) - 4px);
+    background: var(--surface-2);
+}
+
+#appShell .setup-schedule-fields .form-row {
+    min-width: 0;
+    margin: 0;
+}
+
+#appShell .setup-schedule-fields small {
+    display: block;
+    margin-top: 7px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#appShell .setup-organization-list {
+    display: grid;
+    gap: 9px;
+}
+
+#appShell .setup-organization {
+    display: grid;
+    grid-template-columns: 24px 46px minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 14px;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--admin-radius) - 5px);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .setup-organization.unselected {
+    opacity: 0.55;
+}
+
+#appShell .setup-organization-select {
+    justify-self: center;
+}
+
+#appShell .setup-organization-logo {
+    display: grid;
+    width: 46px;
+    height: 46px;
+    padding: 0;
+    place-items: center;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    color: var(--accent);
+    background: var(--surface-2);
+}
+
+#appShell .setup-organization-copy {
+    min-width: 0;
+}
+
+#appShell .setup-organization-copy h3 {
+    margin: 3px 0;
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 17px;
+    letter-spacing: -0.025em;
+}
+
+#appShell .setup-organization-copy p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#appShell .setup-ballot-summary {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px 12px;
+    margin-top: 8px;
+    color: var(--text);
+    font-size: 13px;
+}
+
+#appShell .setup-ballot-summary span {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+#appShell .setup-ballot-summary small {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#appShell .setup-organization-action {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+#appShell .setup-state {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: 0;
+    text-transform: none;
+    white-space: nowrap;
+}
+
+#appShell .status-tie {
+    color: var(--warning);
+}
+
+#appShell .setup-state.ready {
+    color: var(--accent);
+}
+
+#appShell .setup-state.blocked {
+    color: var(--danger);
+}
+
+#appShell .setup-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    padding: 17px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .setup-footer > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#appShell .setup-footer > div:last-child {
+    justify-content: flex-end;
+}
+
+#appShell .setup-footer-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+
+#appShell .setup-footer strong {
+    color: var(--text);
+    font-size: 15px;
+}
+
+#appShell .setup-footer span {
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#appShell .setup-scope-lock {
+    display: grid;
+    gap: 5px;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: calc(var(--admin-radius) - 5px);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .setup-scope-lock strong {
+    color: var(--text);
+    font-family: var(--font-display);
+    font-size: 18px;
+}
+
+#appShell .setup-scope-lock p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#appShell .wizard-shell {
+    display: grid;
+    grid-template-columns: 215px minmax(0, 1fr);
+    overflow: clip;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .wizard-stepnav {
+    min-width: 0;
+    padding: 19px 17px;
+    border-right: 1px solid var(--line);
+    background: var(--surface-2);
+}
+
+#appShell .wizard-stepnav-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 13px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+}
+
+#appShell .wizard-stepnav-head strong {
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+}
+
+#appShell .wizard-stepnav ol {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+#appShell .wizard-step {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+    color: var(--muted);
+}
+
+#appShell .wizard-step strong {
+    display: block;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+#appShell .wizard-step small {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.4;
+}
+
+#appShell .wizard-step.active strong {
+    color: var(--ink);
+}
+
+#appShell .wizard-stepnav > p {
+    margin: 15px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#appShell .wizard-body {
+    min-width: 0;
+    padding: 21px;
+}
+
+#appShell .wizard-topbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 13px;
+    margin-bottom: 19px;
+    padding-bottom: 15px;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .wizard-topbar .back-btn {
+    display: inline-flex;
+    flex-shrink: 0;
+    align-items: center;
+    gap: 6px;
+    min-height: 33px;
+    padding: 7px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#appShell .wizard-topbar .back-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent-dark);
+}
+
+#appShell .wizard-title {
+    flex: 1 1 220px;
+    min-width: 0;
+}
+
+#appShell .wizard-title .eyebrow {
+    margin-bottom: 4px;
+}
+
+#appShell .wizard-title h2 {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 600;
+    line-height: 1.2;
+    letter-spacing: -0.035em;
+}
+
+#appShell .wizard-section {
+    min-width: 0;
+    margin: 0 0 15px;
+    padding: 19px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .wizard-body .wizard-section,
+#electionWizardView > .wizard-section,
+#appShell #studentFormView .wizard-section {
+    margin: 0;
+    padding: 21px 0;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#appShell .wizard-body .wizard-section.wizard-scope {
+    margin-bottom: 3px;
+    padding: 17px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface-2);
+}
+
+#appShell .wizard-section h3 {
+    margin: 0 0 14px;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1.25;
+    letter-spacing: -0.02em;
+}
+
+#appShell .wizard-section-heading {
+    margin-bottom: 15px;
+}
+
+#appShell .wizard-section-heading h3 {
+    margin: 0;
+}
+
+#appShell .wizard-section-heading p {
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#appShell .type-choice-row {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+    margin: 0;
+}
+
+#appShell button.type-choice {
+    display: grid;
+    grid-template-columns: 38px minmax(0, 1fr) 16px;
+    align-items: center;
+    gap: 11px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+    transition: border-color 0.16s ease, background-color 0.16s ease, transform 0.12s ease;
+}
+
+#appShell button.type-choice:hover {
+    border-color: var(--accent);
+    transform: translateY(-1px);
+}
+
+#appShell button.type-choice:active {
+    transform: translateY(0);
+}
+
+#appShell button.type-choice.selected {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    box-shadow: inset 3px 0 0 var(--accent);
+}
+
+#appShell .type-choice .tc-code {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--accent-dark);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+}
+
+#appShell .type-choice.selected .tc-code {
+    border-color: var(--accent);
+    background: var(--accent);
+    color: var(--on-accent);
+}
+
+#appShell .type-choice .tc-body {
+    min-width: 0;
+}
+
+#appShell .type-choice .tc-body strong {
+    display: block;
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.35;
+}
+
+#appShell .type-choice .tc-body small {
+    display: block;
+    margin-top: 4px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#appShell .type-choice .tc-indicator {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 16px;
+}
+
+#appShell .type-choice.selected .tc-indicator {
+    color: var(--accent);
+}
+
+#appShell .form-row {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    margin-bottom: 14px;
+}
+
+#appShell .form-row:last-child {
+    margin-bottom: 0;
+}
+
+#appShell .form-row label {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#appShell .form-row input,
+#appShell .form-row select,
+#appShell .form-row textarea {
+    width: 100%;
+    min-width: 0;
+}
+
+#appShell .election-date-control {
+    position: relative;
+    min-width: 0;
+}
+
+#appShell .election-time-control {
+    position: relative;
+    min-width: 0;
+}
+
+#appShell .native-date-picker {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#appShell .native-time-picker {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    width: 100%;
+    height: 100%;
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    opacity: 0;
+    pointer-events: none;
+}
+
+#appShell .election-date-display {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--input-bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+#appShell .election-time-display {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    width: 100%;
+    min-height: 40px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 8px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--input-bg);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+
+#appShell .election-date-display:hover {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+}
+
+#appShell .election-time-display:hover {
+    border-color: var(--accent);
+    background: var(--surface-hover);
+}
+
+#appShell .election-date-display output {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#appShell .election-time-display output {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#appShell .election-date-display svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    color: var(--accent);
+}
+
+#appShell .election-time-display svg {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    color: var(--accent);
+}
+
+#appShell .two-col {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 15px;
+}
+
+#appShell .toggle-switch {
+    display: inline-flex;
+    align-items: center;
+    gap: 9px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font-size: 13px;
+    cursor: pointer;
+}
+
+#appShell .toggle-switch .track {
+    position: relative;
+    width: 36px;
+    height: 20px;
+    flex: 0 0 36px;
+    border-radius: 999px;
+    background: var(--line-strong);
+    transition: background-color 0.18s ease;
+}
+
+#appShell .toggle-switch .track::after {
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--surface);
+    content: "";
+    transition: transform 0.18s ease;
+}
+
+#appShell .toggle-switch.on .track {
+    background: var(--accent);
+}
+
+#appShell .toggle-switch.on .track::after {
+    transform: translateX(16px);
+}
+
+#appShell .party-input-list {
+    gap: 7px;
+    margin-top: 13px;
+}
+
+#appShell .party-input-row {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+}
+
+#appShell .party-input-row input {
+    flex: 1;
+    min-width: 0;
+}
+
+#appShell .position-count-field {
+    max-width: 175px;
+}
+
+#appShell .auto-sy-display {
+    padding: 9px 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface-2);
+}
+
+#appShell table.pos-table {
+    display: table;
+    width: 100%;
+    margin-top: 12px;
+    border-collapse: collapse;
+    font-size: 14px;
+}
+
+#appShell table.pos-table th {
+    padding: 8px 7px;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#appShell table.pos-table td {
+    padding: 8px 7px;
+    border-bottom: 1px solid var(--line);
+    vertical-align: middle;
+}
+
+#appShell table.pos-table input,
+#appShell table.pos-table select {
+    width: 100%;
+    min-width: 0;
+    min-height: 33px;
+    padding: 6px 8px;
+    font-size: 13px;
+}
+
+#appShell .candidate-block {
+    margin-bottom: 11px;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface-2);
+}
+
+#appShell .candidate-block h4 {
+    margin: 0 0 12px;
+    font-size: 15px;
+    font-weight: 600;
+}
+
+#appShell .candidate-photo-row {
+    gap: 12px;
+    margin-bottom: 14px;
+}
+
+#appShell .candidate-photo-row > div {
+    flex: 1;
+    min-width: 0;
+}
+
+#appShell .candidate-photo-row img {
+    border-color: var(--line);
+    background: var(--surface-3);
+    box-shadow: none;
+}
+
+#appShell .candidate-photo-row input[type="file"] {
+    max-width: 100%;
+    padding: 6px;
+    font-size: 13px;
+}
+
+#appShell .wizard-footer {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 11px;
+    margin-top: 20px;
+    padding-top: 15px;
+    border-top: 1px solid var(--line-strong);
+}
+
+#appShell .pw-field {
+    position: relative;
+    display: flex;
+    align-items: stretch;
+}
+
+#appShell .pw-field input {
+    padding-right: 39px;
+}
+
+#appShell .pw-toggle-btn {
+    position: absolute;
+    top: 50%;
+    right: 8px;
+    display: grid;
+    width: 27px;
+    height: 27px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    transform: translateY(-50%);
+}
+
+#appShell .pw-toggle-btn:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+}
+
+#appShell .pw-toggle-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+}
+
+#appShell .pw-hint {
+    margin: 1px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+/* Voter roll and internally scrolling tables. */
+#appShell .students-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-bottom: 13px;
+    padding: 11px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+}
+
+#appShell .students-toolbar input[type="text"] {
+    flex: 1 1 250px;
+    min-width: 0;
+}
+
+#appShell .students-toolbar select {
+    flex: 0 1 175px;
+    min-width: 0;
+    font-size: 13px;
+}
+
+#appShell .students-table-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+#appShell .students-table-wrap::after {
+    display: none;
+}
+
+#appShell table.students-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+}
+
+#appShell table.students-table th {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line-strong);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#appShell table.students-table th.student-actions {
+    font-size: 9.5px;
+    letter-spacing: 0.01em;
+}
+
+#appShell table.students-table td {
+    padding: 14px 16px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    vertical-align: middle;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#appShell table.students-table th:first-child,
+#appShell table.students-table td:first-child {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--surface);
+    box-shadow: inset -1px 0 0 var(--line);
+}
+
+#appShell table.students-table th:first-child {
+    z-index: 3;
+    background: var(--surface-2);
+}
+
+#appShell table.students-table tr:last-child td {
+    border-bottom: 0;
+}
+
+#appShell table.students-table td:first-child {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .name-cell-flex {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+#appShell .name-cell-text {
+    min-width: 0;
+}
+
+#appShell .name-cell .nm {
+    display: block;
+    overflow: visible;
+    font-size: 13px;
+    font-weight: 600;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#appShell .name-cell .sub {
+    margin-top: 2px;
+    overflow: visible;
+    color: var(--muted);
+    font-size: 11px;
+    text-overflow: clip;
+    white-space: normal;
+    overflow-wrap: anywhere;
+}
+
+#appShell .students-table .student-nowrap {
+    white-space: nowrap;
+}
+
+#appShell .students-table td:nth-child(4) {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#appShell .students-table .student-actions {
+    text-align: right;
+}
+
+#appShell .students-table .status-pill {
+    display: inline-block;
+    box-sizing: border-box;
+    max-width: 100%;
+    padding: 10px 2.5px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 500;
+    line-height: 1.25;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#appShell .students-table .status-pill.active {
+    border-color: color-mix(in srgb, var(--success) 28%, var(--line));
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+#appShell .students-table .status-pill.suspended {
+    border-color: color-mix(in srgb, var(--danger) 28%, var(--line));
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+#appShell .row-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 4px;
+}
+
+#appShell .row-actions button:not(.btn) {
+    display: inline-grid;
+    width: 28px;
+    height: 28px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 15px;
+    cursor: pointer;
+}
+
+#appShell .row-actions button:not(.btn):hover {
+    border-color: var(--line-strong);
+    background: var(--surface-3);
+}
+
+#appShell .row-actions button.danger {
+    color: var(--danger);
+}
+
+#appShell .row-actions button.danger:hover {
+    background: var(--danger-soft);
+}
+
+#appShell .empty-row td {
+    padding: 30px 16px;
+    color: var(--muted);
+    text-align: center;
+    white-space: normal;
+}
+
+#appShell .empty-row td > div:first-child:not(.empty-state) {
+    display: none;
+}
+
+#appShell .pagination-bar {
+    position: sticky;
+    left: 0;
+    z-index: 2;
+    display: flex;
+    width: 100%;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px;
+    border-top: 1px solid var(--line);
+    background: var(--surface);
+}
+
+#appShell .pagination-bar .page-info {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .pagination-bar .page-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+#appShell .pagination-bar .page-controls button {
+    display: grid;
+    width: 29px;
+    height: 29px;
+    place-items: center;
+    padding: 0;
+    border: 1px solid var(--line-strong);
+    border-radius: 4px;
+    background: var(--surface);
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    cursor: pointer;
+}
+
+#appShell .pagination-bar .page-controls button:not(:disabled):hover {
+    background: var(--surface-2);
+}
+
+#appShell .pagination-bar .page-controls button:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
+
+#appShell .pagination-bar .page-controls .page-btn.current {
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+    color: var(--on-accent);
+}
+
+#appShell .pagination-bar .page-controls .page-gap {
+    padding: 0 2px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Transitional stat boxes remain restrained if an older fragment renders. */
+#appShell .stats-bar,
+#appShell .skel-stats {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin-bottom: 22px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .stat-box {
+    gap: 4px;
+    padding: 14px 16px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#appShell .stat-box:first-child {
+    border-left: 0;
+}
+
+#appShell .stat-box .stat-icon {
+    display: none;
+}
+
+#appShell .stat-box .stat-number {
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .stat-box .stat-label {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+/* Results: segmented modes, compact figures, and report rows. */
+#appShell .results-tab-row,
+#appShell .results-mode-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 19px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .view-switch {
+    display: inline-flex;
+    gap: 3px;
+    padding: 3px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface-2);
+}
+
+#appShell .view-switch button {
+    min-height: 30px;
+    padding: 6px 11px;
+    border: 1px solid transparent;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#appShell .view-switch button:hover {
+    color: var(--ink);
+}
+
+#appShell .view-switch button.selected {
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+    color: var(--on-accent);
+    box-shadow: none;
+}
+
+#appShell .pill-toggle {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+}
+
+#appShell .pill-toggle button {
+    min-height: 31px;
+    padding: 6px 10px;
+    border: 1px solid var(--line-strong);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+#appShell .pill-toggle button:hover {
+    border-color: var(--ink);
+    color: var(--ink);
+}
+
+#appShell .pill-toggle button.selected {
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+    color: var(--on-accent);
+}
+
+#appShell .reports-btn-active {
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+    color: var(--on-accent);
+}
+
+#appShell .result-overview {
+    display: grid;
+    grid-template-columns: minmax(0, 1.5fr) minmax(270px, 0.5fr);
+    align-items: start;
+    gap: 20px;
+}
+
+#appShell .stat-strip {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 0;
+    margin: 0 0 22px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .stat-tile {
+    min-width: 0;
+    padding: 14px 16px;
+    border: 0;
+    border-left: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    box-shadow: none;
+}
+
+#appShell .stat-tile:first-child {
+    border-left: 0;
+}
+
+#appShell .stat-tile .k {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.07em;
+}
+
+#appShell .stat-tile .v {
+    margin: 4px 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.1;
+    letter-spacing: -0.04em;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .stat-tile .s {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.45;
+}
+
+#appShell .stat-tile .hint {
+    margin-top: 9px;
+    padding-top: 8px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.45;
+}
+
+#appShell .chart-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 17px;
+}
+
+#appShell .chart-grid .span-full {
+    grid-column: 1 / -1;
+}
+
+#appShell .chart-card {
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .chart-card-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 4px;
+}
+
+#appShell .chart-card-title {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+#appShell .chart-card-sub {
+    margin: 0 0 12px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#appShell .chart-box {
+    height: 300px;
+    min-width: 0;
+}
+
+#appShell .chart-box.tall {
+    height: 380px;
+}
+
+#appShell .chart-box.is-empty {
+    height: auto;
+}
+
+#appShell .chart-empty {
+    min-height: 130px;
+    padding: 18px;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#appShell .chart-legend-note {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#appShell .chip-legend {
+    gap: 5px;
+    margin-top: 10px;
+}
+
+#appShell .chip-legend .chip {
+    gap: 5px;
+    padding: 3px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+}
+
+#appShell .chip-legend .swatch {
+    width: 7px;
+    height: 7px;
+    border-radius: 2px;
+}
+
+#appShell .ov-table {
+    width: 100%;
+    min-width: 760px;
+    border-collapse: collapse;
+}
+
+#appShell .ov-table th {
+    padding: 8px 9px;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-align: left;
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+
+#appShell .ov-table td {
+    padding: 10px 9px;
+    border-bottom: 1px solid var(--line);
+    color: var(--ink);
+    font-size: 13px;
+    vertical-align: middle;
+}
+
+#appShell .ov-table tr:last-child td {
+    border-bottom: 0;
+}
+
+#appShell .ov-table .num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#appShell .ov-table .ov-name {
+    font-weight: 600;
+}
+
+#appShell .ov-table .ov-sub {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+#appShell .meter {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 140px;
+}
+
+#appShell .meter-track {
+    flex: 1;
+    height: 5px;
+    min-width: 60px;
+    overflow: hidden;
+    border: 0;
+    border-radius: 2px;
+    background: var(--surface-3);
+}
+
+#appShell .meter-fill {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--brand-green-accent);
+}
+
+#appShell .meter-fill.low {
+    background: var(--warning);
+}
+
+#appShell .meter-fill.none {
+    background: var(--line-strong);
+}
+
+#appShell .meter-label {
+    min-width: 38px;
+    color: var(--ink);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+}
+
+#appShell .ov-flags {
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+}
+
+#appShell .ov-flag {
+    gap: 8px;
+    padding: 10px 11px;
+    border: 1px solid var(--line);
+    border-left-width: 3px;
+    border-radius: var(--admin-radius);
+    background: var(--surface-2);
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#appShell .ov-flag.warn {
+    border-left-color: var(--warning);
+}
+
+#appShell .ov-flag.info {
+    border-left-color: var(--accent);
+}
+
+#appShell .ov-flag.good {
+    border-left-color: var(--success);
+}
+
+#appShell .ov-flag .flag-icon {
+    display: none;
+}
+
+#appShell .results-visibility-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+#appShell .results-visibility-row .vis-label {
+    margin-right: 2px;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+#appShell .results-block {
+    margin-bottom: 20px;
+}
+
+#appShell .rm-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 13px;
+    margin-bottom: 14px;
+}
+
+#appShell .rm-head h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.03em;
+}
+
+#appShell .result-row {
+    margin-bottom: 0;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .result-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 16px;
+    font-size: 14px;
+}
+
+#appShell .result-row.is-winner .result-header {
+    color: var(--warning);
+    font-size: 18px;
+}
+
+#appShell .result-row.is-winner .result-header strong {
+    color: var(--warning);
+    font-size: 18px;
+}
+
+#appShell .result-header > span:last-child {
+    flex-shrink: 0;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .result-row .progress-bar-track {
+    margin-top: 8px;
+}
+
+#appShell .report-workspace {
+    display: grid;
+    grid-template-columns: minmax(240px, 310px) minmax(0, 1fr);
+    align-items: start;
+    gap: 20px;
+}
+
+#appShell .report-workspace > * {
+    min-width: 0;
+}
+
+#appShell :is(.ops-grid, .result-overview, .report-workspace, .settings-grid) > :only-child {
+    grid-column: 1 / -1;
+}
+
+#appShell .report-preview {
+    min-width: 0;
+    padding: 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .report-preview h4 {
+    margin: 0 0 8px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--line-strong);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+#appShell .report-row {
+    display: grid;
+    grid-template-columns: minmax(115px, 0.75fr) minmax(0, 1.25fr);
+    align-items: baseline;
+    gap: 16px;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+}
+
+#appShell .report-row:last-child {
+    border-bottom: 0;
+}
+
+#appShell .report-row .pos {
+    color: var(--ink);
+    font-weight: 600;
+}
+
+#appShell .report-row .who {
+    color: var(--ink);
+    text-align: right;
+    overflow-wrap: anywhere;
+}
+
+#appShell .report-row .who-none {
+    color: var(--muted);
+    font-style: normal;
+}
+
+#appShell .report-section-picker {
+    margin: 14px 0 17px;
+    padding: 13px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface-2);
+}
+
+#appShell .report-section-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-bottom: 6px;
+    padding: 7px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--input-bg);
+    font-size: 13px;
+}
+
+#appShell .report-section-row:last-child {
+    margin-bottom: 0;
+}
+
+#appShell .report-section-row > span:last-child {
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* Activity trail and throttle ledger. */
+#appShell .activity-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 13px;
+    margin-bottom: 14px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--line-strong);
+}
+
+#appShell .activity-heading h2,
+#appShell .activity-heading h3 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+#appShell .audit-trail {
+    min-width: 0;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .logs-full {
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .logs-full .log-item {
+    padding-right: 17px;
+    padding-left: 17px;
+}
+
+#appShell .log-day-header {
+    padding: 9px 17px;
+    border-top: 1px solid var(--line);
+    border-bottom: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+#appShell .log-day-header:first-child {
+    border-top: 0;
+}
+
+#appShell .log-item {
+    display: grid;
+    grid-template-columns: 70px minmax(0, 1fr);
+    align-items: baseline;
+    gap: 13px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+#appShell .log-item:last-child {
+    border-bottom: 0;
+}
+
+#appShell .log-item .log-dot {
+    display: none;
+}
+
+#appShell .log-time {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+#appShell .log-text {
+    min-width: 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+#appShell .log-text strong {
+    font-weight: 600;
+}
+
+#appShell .logs-filter {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    margin-bottom: 13px;
+}
+
+#appShell .throttle-card {
+    margin: 0 0 15px;
+    padding: 15px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .throttle-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 7px 16px;
+    margin-bottom: 8px;
+}
+
+#appShell .throttle-head h3 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+#appShell .throttle-head p {
+    flex: 1 1 320px;
+    margin: 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#appShell .throttle-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .throttle-row:first-of-type {
+    border-top: 0;
+}
+
+#appShell .throttle-info {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#appShell .throttle-info strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#appShell .throttle-id {
+    overflow: hidden;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#appShell .throttle-count {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+/* Settings workspace and compact administrative rows. */
+#appShell .settings-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-items: start;
+    gap: 12px;
+}
+
+#appShell .settings-card {
+    min-width: 0;
+    padding: 16px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .settings-section-heading {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: 5px 11px;
+    margin-bottom: 13px;
+    padding-bottom: 11px;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .settings-section-heading > h3 {
+    grid-column: 1;
+    grid-row: 1;
+}
+
+#appShell .settings-section-heading > p {
+    grid-column: 1 / -1;
+    grid-row: 2;
+}
+
+#appShell .settings-section-heading h2,
+#appShell .settings-section-heading h3 {
+    margin: 0;
+    font-size: 19px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+#appShell .settings-heading-actions {
+    display: flex;
+    grid-column: 2;
+    grid-row: 1;
+    align-items: center;
+    justify-content: flex-end;
+}
+
+#appShell .settings-heading-actions .btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#appShell .settings-action-icon {
+    display: inline-flex;
+    width: 14px;
+    height: 14px;
+}
+
+#appShell .settings-action-icon svg {
+    width: 100%;
+    height: 100%;
+}
+
+#appShell .settings-section-heading p {
+    max-width: 62ch;
+    margin: 5px 0 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+#appShell #panel-settings > .card {
+    padding: 19px;
+    border-radius: var(--admin-radius);
+    box-shadow: none;
+}
+
+#appShell #panel-settings .section-title {
+    margin-bottom: 9px;
+    font-size: 15px;
+}
+
+#appShell .settings-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .settings-row:last-child {
+    border-bottom: 0;
+}
+
+#appShell .settings-row input[type="text"] {
+    min-width: 0;
+    min-height: 33px;
+    padding: 6px 8px;
+    font-size: 13px;
+}
+
+#appShell .settings-row .code-field {
+    width: 110px;
+    flex-shrink: 0;
+}
+
+#appShell .settings-row .name-field {
+    flex: 1 1 190px;
+    min-width: 0;
+}
+
+#appShell .settings-add-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    margin-top: 12px;
+}
+
+#appShell .settings-add-row > input[type="text"],
+#appShell .settings-add-row > input[type="email"],
+#appShell .settings-add-row > input[type="password"],
+#appShell .settings-add-row > select {
+    flex: 1 1 170px;
+    min-width: 0;
+    min-height: 40px;
+    font-size: 15px;
+}
+
+#appShell .settings-add-form {
+    margin-top: 12px;
+    padding: 10px;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+#appShell .settings-add-form label,
+#appShell .program-edit-fields label {
+    display: flex;
+    flex: 1 1 190px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+    color: var(--muted);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#appShell .settings-add-form label > :is(input, select) {
+    flex: 0 0 40px;
+}
+
+#appShell .settings-empty {
+    padding: 8px 0;
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#appShell .logo-upload-row {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 11px;
+}
+
+#appShell .organization-logo-main {
+    min-width: 0;
+}
+
+#appShell .organization-logo-main strong {
+    font-size: 14px;
+    font-weight: 650;
+}
+
+#appShell .adminacct-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    padding: 11px 0;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .adminacct-row:first-of-type {
+    border-top: 0;
+}
+
+#appShell .adminacct-info {
+    display: flex;
+    flex: 1 1 250px;
+    min-width: 0;
+    flex-direction: column;
+    gap: 2px;
+}
+
+#appShell .adminacct-info strong {
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#appShell .adminacct-meta {
+    overflow: hidden;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#appShell .you-badge {
+    margin-left: 5px;
+    padding: 2px 5px;
+    border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
+    border-radius: 3px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    vertical-align: middle;
+    text-transform: uppercase;
+}
+
+/* Empty and legacy informational surfaces. */
+#appShell .coming-soon {
+    padding: 30px 20px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--muted);
+    box-shadow: none;
+    font-size: 14px;
+    text-align: left;
+}
+
+#appShell .coming-soon .cs-icon {
+    display: none;
+}
+
+#appShell .coming-soon h3 {
+    margin: 0 0 6px;
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 600;
+}
+
+#appShell .getting-started {
+    margin-bottom: 23px;
+    padding: 22px;
+    border: 1px solid var(--admin-sidebar-line);
+    border-radius: var(--admin-radius);
+    background: var(--admin-sidebar-bg);
+    color: var(--admin-sidebar-text);
+}
+
+#appShell .getting-started h2 {
+    color: #f3f6f3;
+}
+
+#appShell .getting-started p,
+#appShell .gs-step p {
+    color: var(--admin-sidebar-muted);
+}
+
+#appShell .gs-steps {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+}
+
+#appShell .gs-step {
+    padding: 13px;
+    border: 1px solid var(--admin-sidebar-line);
+    border-radius: var(--admin-radius);
+    background: var(--admin-sidebar-raised);
+}
+
+#appShell .gs-step .gs-num {
+    width: 24px;
+    height: 24px;
+    margin-bottom: 8px;
+    border-radius: 4px;
+    background: var(--accent);
+    color: var(--on-accent);
+    font-family: var(--font-mono);
+    font-size: 11px;
+}
+
+#appShell .insight-list {
+    padding-left: 17px;
+    color: var(--ink);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#appShell .results-mini {
+    padding-bottom: 13px;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .results-mini .rm-title {
+    font-size: 14px;
+    font-weight: 600;
+}
+
+/* Solid, quiet loading states; no gradient shimmer. */
+#appShell .skeleton,
+body > .skeleton {
+    border-radius: var(--admin-radius);
+    background: var(--surface-3);
+    animation: adminSkeletonPulse 1.5s ease-in-out infinite;
+}
+
+@keyframes adminSkeletonPulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.52; }
+}
+
+#appShell .skel-stat-box,
+#appShell .skel-card {
+    border-radius: var(--admin-radius);
+}
+
+/* Dynamic overlays live outside #appShell, but this sheet is admin-only. */
+body > .toast-stack {
+    position: fixed;
+    top: 17px;
+    right: 17px;
+    z-index: 4000;
+    display: flex;
+    width: min(355px, calc(100vw - 34px));
+    flex-direction: column;
+    gap: 8px;
+}
+
+body > .toast-stack .toast {
+    align-items: flex-start;
+    gap: 9px;
+    padding: 12px;
+    border: 1px solid var(--line);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    color: var(--ink);
+    box-shadow: none;
+    font-size: 14px;
+    line-height: 1.45;
+    animation: adminToastIn 0.2s ease;
+}
+
+body > .toast-stack .toast.success {
+    border-left-color: var(--success);
+}
+
+body > .toast-stack .toast.error {
+    border-left-color: var(--danger);
+}
+
+body > .toast-stack .toast.warning {
+    border-left-color: var(--warning);
+}
+
+body > .toast-stack .toast .toast-icon {
+    display: grid;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    place-items: center;
+    border-radius: 4px;
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+}
+
+body > .toast-stack .toast.success .toast-icon {
+    background: var(--success-soft);
+    color: var(--success);
+}
+
+body > .toast-stack .toast.error .toast-icon {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+body > .toast-stack .toast.warning .toast-icon {
+    background: var(--warning-soft);
+    color: var(--warning);
+}
+
+body > .toast-stack .toast .toast-icon svg {
+    width: 12px;
+    height: 12px;
+}
+
+body > .toast-stack .toast .toast-msg {
+    min-width: 0;
+    flex: 1;
+}
+
+body > .toast-stack .toast .toast-close {
+    display: grid;
+    flex: 0 0 24px;
+    width: 24px;
+    height: 24px;
+    place-items: center;
+    padding: 0;
+    border: 0;
+    border-radius: 4px;
+    background: transparent;
+    color: var(--muted);
+    font-size: 16px;
+    cursor: pointer;
+}
+
+body > .toast-stack .toast .toast-close:hover {
+    background: var(--surface-2);
+    color: var(--ink);
+}
+
+body > .toast-stack .toast .toast-action {
+    margin-top: 5px;
+    padding: 0;
+    border: 0;
+    background: transparent;
+    color: var(--accent-dark);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+body > .toast-stack .toast.leaving {
+    animation: adminToastOut 0.18s ease forwards;
+}
+
+@keyframes adminToastIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes adminToastOut {
+    to { opacity: 0; transform: translateX(10px); }
+}
+
+body > .modal-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 3900;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 22px;
+    background: var(--admin-overlay);
+    animation: adminModalFade 0.15s ease;
+}
+
+body > .modal-overlay .modal-box {
+    width: 100%;
+    max-width: 465px;
+    max-height: calc(100dvh - 44px);
+    overflow-y: auto;
+    padding: 22px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+    animation: adminModalIn 0.18s ease;
+}
+
+body > .modal-overlay .modal-icon {
+    display: grid;
+    width: 38px;
+    height: 38px;
+    place-items: center;
+    margin-bottom: 13px;
+    border-radius: var(--admin-radius);
+    background: var(--accent-soft);
+    color: var(--accent-dark);
+}
+
+body > .modal-overlay .modal-icon.danger {
+    background: var(--danger-soft);
+    color: var(--danger);
+}
+
+body > .modal-overlay .modal-icon svg {
+    width: 20px;
+    height: 20px;
+}
+
+body > .modal-overlay .modal-box h3 {
+    margin: 0 0 7px;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+body > .modal-overlay .modal-box p {
+    margin: 0;
+    color: var(--muted);
+    font-size: 14px;
+    line-height: 1.55;
+}
+
+body > .modal-overlay .modal-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 19px;
+}
+
+body > .modal-overlay .modal-actions .btn {
+    min-height: 35px;
+    padding: 8px 13px;
+    border-radius: var(--admin-radius);
+    font-size: 14px;
+}
+
+body > .modal-overlay .modal-actions .btn-danger {
+    border-color: var(--danger);
+    background: var(--danger);
+    color: var(--surface);
+}
+
+body > .modal-overlay .modal-actions .btn-danger:hover {
+    background: color-mix(in srgb, var(--danger) 88%, var(--ink));
+    color: var(--surface);
+}
+
+@keyframes adminModalFade {
+    from { opacity: 0; }
+    to { opacity: 1; }
+}
+
+@keyframes adminModalIn {
+    from { opacity: 0; transform: translateY(5px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+body > .idle-banner {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    z-index: 3800;
+    display: flex;
+    align-items: center;
+    gap: 13px;
+    width: max-content;
+    max-width: calc(100vw - 32px);
+    padding: 11px 13px;
+    border: 1px solid var(--admin-sidebar-line);
+    border-radius: var(--admin-radius);
+    background: var(--admin-sidebar-bg);
+    color: var(--admin-sidebar-text);
+    box-shadow: none;
+    font-size: 14px;
+    transform: translateX(-50%);
+}
+
+body > .idle-banner .btn {
+    min-height: 31px;
+    padding: 6px 10px;
+    font-size: 13px;
+}
+
+/* Mid-width desktop: keep records usable before the mobile collapse. */
+@media (max-width: 1180px) {
+    #sidebar {
+        gap: 10px;
+        padding: 10px 22px;
+    }
+
+    #hamburgerBtn {
+        display: inline-grid;
+        border-color: var(--admin-sidebar-line);
+        background: var(--admin-sidebar-raised);
+        color: #f3f6f3;
+    }
+
+    #sidebar .logo-area {
+        flex: 1;
+    }
+
+    #sidebar nav {
+        position: absolute;
+        top: 100%;
+        right: 0;
+        left: 0;
+        display: none;
+        max-height: calc(100dvh - var(--admin-topbar-height));
+        align-items: stretch;
+        flex-direction: column;
+        gap: 14px;
+        overflow-y: auto;
+        padding: 18px 22px 24px;
+        border-bottom: 1px solid var(--admin-sidebar-line);
+        background: var(--admin-sidebar-bg);
+        box-shadow: none;
+    }
+
+    #sidebar.open nav {
+        display: flex;
+    }
+
+    #sidebar .nav-link[data-panel] {
+        min-height: 46px;
+        margin: 0 0 3px;
+        padding: 11px 12px;
+        font-size: 15px;
+    }
+
+    #main-content {
+        padding-right: 22px;
+        padding-left: 22px;
+    }
+
+    #appShell .page-header-meta {
+        gap: 9px;
+    }
+
+    #appShell .page-header .date,
+    #pageHeaderDate {
+        display: none;
+    }
+
+    #appShell .ops-grid {
+        grid-template-columns: minmax(0, 1.15fr) minmax(270px, 0.85fr);
+        gap: 21px;
+    }
+
+    #appShell .board-row {
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+    }
+
+    #appShell .board-row .btn {
+        grid-column: 2 / -1;
+        justify-self: start;
+    }
+
+    #appShell .wizard-shell {
+        grid-template-columns: 190px minmax(0, 1fr);
+    }
+
+}
+
+@media (max-width: 960px) {
+    #appShell .overview-main {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .ops-grid,
+    #appShell .result-overview,
+    #appShell .report-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .ops-grid {
+        gap: 24px;
+    }
+
+    #appShell .register-heading {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 15px;
+    }
+
+    #appShell .register-actions {
+        justify-content: flex-start;
+    }
+
+    #appShell .wizard-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .wizard-stepnav {
+        border-right: 0;
+        border-bottom: 1px solid var(--line);
+    }
+
+    #appShell .wizard-stepnav ol {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+    }
+
+    #appShell .wizard-stepnav > p {
+        display: none;
+    }
+
+    #appShell .chart-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .chart-grid .span-full {
+        grid-column: auto;
+    }
+
+}
+
+/* Phone/tablet navigation and single-column workflows. */
+@media (max-width: 768px) {
+    #sidebar {
+        gap: 8px;
+        padding: 10px 16px;
+    }
+
+    #sidebar .logo-area h2 {
+        font-size: clamp(15px, 4.6vw, 18px);
+        white-space: nowrap;
+    }
+
+    #main-content {
+        margin-left: 0;
+        padding: 18px 16px 18px;
+    }
+
+    #hamburgerBtn {
+        display: inline-grid;
+    }
+
+    #hamburgerBtn {
+        position: relative;
+        font-size: 0;
+    }
+
+    #hamburgerBtn::before,
+    #hamburgerBtn::after {
+        position: absolute;
+        left: 10px;
+        width: 18px;
+        height: 2px;
+        border-radius: 1px;
+        background: currentColor;
+        content: "";
+    }
+
+    #hamburgerBtn::before {
+        top: 14px;
+        box-shadow: 0 6px 0 currentColor;
+    }
+
+    #hamburgerBtn::after {
+        top: 26px;
+    }
+
+    #appShell .page-header {
+        min-height: 0;
+        margin: 0 0 18px;
+        padding: 0 0 12px;
+        border-bottom: 1px solid var(--line-strong);
+    }
+
+    #pageHeaderTitle {
+        font-size: 20px;
+    }
+
+    #appShell .page-header-meta {
+        gap: 7px;
+    }
+
+    #appShell .page-header .date,
+    #pageHeaderDate {
+        display: none;
+    }
+
+    #appShell .session-indicator {
+        padding: 7px;
+        font-size: 0;
+    }
+
+    #appShell .session-indicator > span {
+        width: 7px;
+        height: 7px;
+    }
+
+    #appShell .btn {
+        min-height: 42px;
+        padding: 10px 13px;
+        font-size: 14px;
+    }
+
+    #appShell .btn-sm {
+        min-height: 38px;
+        padding: 8px 10px;
+        font-size: 13px;
+    }
+
+    #appShell input,
+    #appShell select,
+    #appShell textarea,
+    #appShell .schedule-field input,
+    #appShell table.pos-table input,
+    #appShell table.pos-table select {
+        min-height: 42px;
+        font-size: 16px;
+    }
+
+    #appShell .ops-ledger,
+    #appShell .roster-summary {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #appShell .detail-ledger {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #appShell .stats-bar,
+    #appShell .stat-strip {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #appShell .metric-card {
+        min-height: 158px;
+        padding: 13px;
+    }
+
+    #appShell .stat-box,
+    #appShell .stat-tile {
+        padding: 13px;
+    }
+
+    #appShell .stat-box:nth-child(odd),
+    #appShell .stat-tile:nth-child(odd) {
+        border-left: 0;
+    }
+
+    #appShell .stat-box:nth-child(-n+2),
+    #appShell .stat-tile:nth-child(-n+2) {
+        border-bottom: 1px solid var(--line);
+    }
+
+    #appShell .metric-card-value {
+        font-size: 28px;
+    }
+
+    #appShell .ops-panel-head {
+        flex-wrap: wrap;
+    }
+
+    #appShell .dept-row {
+        grid-template-columns: 23px minmax(0, 1fr) auto;
+        gap: 7px 10px;
+    }
+
+    #appShell .dept-bar {
+        grid-row: 2;
+        grid-column: 2 / -1;
+    }
+
+    #appShell .dept-nums {
+        grid-row: 1;
+        grid-column: 3;
+    }
+
+    #appShell .board-row {
+        grid-template-columns: 22px minmax(0, 1fr) auto;
+        gap: 8px;
+    }
+
+    #appShell .setup-banner {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 14px;
+        padding: 16px;
+    }
+
+    #appShell .setup-actions {
+        margin-top: 0;
+    }
+
+    #appShell .register-heading h2 {
+        font-size: 23px;
+    }
+
+    #appShell .register-tools {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 11px;
+    }
+
+    #appShell .field-inline {
+        justify-content: space-between;
+    }
+
+    #appShell .field-inline select {
+        min-width: 0;
+        max-width: 65%;
+    }
+
+    #appShell .register-filter-wrap {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    #appShell .register-group-heading {
+        align-items: flex-start;
+    }
+
+    #appShell .record-main {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 12px;
+        padding: 14px;
+    }
+
+    #appShell .record-identity {
+        align-items: flex-start;
+    }
+
+    #appShell .remaining-time {
+        max-width: 100%;
+        padding: 0;
+        border-left: 0;
+        text-align: left;
+    }
+
+    #appShell .record-schedule.schedule-box {
+        grid-template-columns: minmax(0, 1fr);
+        margin: 0 14px 13px;
+        padding: 11px;
+    }
+
+    #appShell .record-actions.card-actions {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 9px;
+        padding: 11px 14px;
+    }
+
+    #appShell .action-group-primary,
+    #appShell .action-group-secondary {
+        width: 100%;
+        margin-left: 0;
+        flex-direction: column;
+        gap: 7px;
+    }
+
+    #appShell .record-actions .btn {
+        width: 100%;
+    }
+
+    #appShell .empty-state {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 8px;
+        padding: 27px 4px;
+    }
+
+    #appShell .empty-code {
+        grid-row: auto;
+        font-size: 25px;
+    }
+
+    #appShell .wizard-shell {
+        overflow: visible;
+    }
+
+    #appShell .wizard-stepnav {
+        border-radius: 5px 5px 0 0;
+    }
+
+    #appShell .wizard-body {
+        border-radius: 0 0 5px 5px;
+        padding: 16px;
+    }
+
+    #appShell .wizard-topbar {
+        align-items: flex-start;
+        gap: 10px;
+    }
+
+    #appShell .wizard-title {
+        flex-basis: 100%;
+        order: 2;
+    }
+
+    #appShell .wizard-title h2 {
+        font-size: 20px;
+    }
+
+    #appShell .wizard-topbar > .sy-badge {
+        margin-left: auto;
+    }
+
+    #appShell .wizard-body .wizard-section.wizard-scope {
+        padding: 14px;
+    }
+
+    #appShell .type-choice-row,
+    #appShell .two-col {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell button.type-choice {
+        grid-template-columns: 35px minmax(0, 1fr) 14px;
+        gap: 9px;
+        padding: 12px;
+    }
+
+    #appShell .type-choice .tc-code {
+        width: 35px;
+        height: 35px;
+    }
+
+    #appShell .wizard-section:has(#positionsTable) {
+        max-width: 100%;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+    }
+
+    #appShell table.pos-table {
+        display: table;
+        width: 100%;
+        min-width: 760px;
+        white-space: nowrap;
+    }
+
+    #appShell table.pos-table th,
+    #appShell table.pos-table td {
+        white-space: nowrap;
+    }
+
+    #appShell table.pos-table input,
+    #appShell table.pos-table select {
+        min-width: 125px;
+        font-size: 16px;
+    }
+
+    #appShell .wizard-footer {
+        position: sticky;
+        bottom: 0;
+        z-index: 20;
+        flex-direction: column-reverse;
+        gap: 8px;
+        margin: 19px -16px -38px;
+        padding: 11px 16px calc(11px + env(safe-area-inset-bottom, 0px));
+        border-top: 1px solid var(--line-strong);
+        background: var(--surface);
+    }
+
+    #appShell .wizard-shell .wizard-footer {
+        margin-right: 0;
+        margin-bottom: 0;
+        margin-left: 0;
+    }
+
+    #appShell .wizard-footer .btn {
+        width: 100%;
+    }
+
+    #appShell .students-toolbar input[type="text"] {
+        flex-basis: 100%;
+    }
+
+    #appShell .students-toolbar select {
+        flex: 1 1 calc(50% - 4px);
+        max-width: none;
+        font-size: 16px;
+    }
+
+    #appShell table.students-table {
+        min-width: 1040px;
+        font-size: 13px;
+    }
+
+    #appShell table.students-table th,
+    #appShell table.students-table td {
+        padding: 10px 8px;
+    }
+
+    #appShell .row-actions button {
+        width: 36px;
+        height: 36px;
+    }
+
+    #appShell .pagination-bar {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #appShell .pagination-bar .page-controls {
+        max-width: 100%;
+        flex-wrap: wrap;
+    }
+
+    #appShell .stat-tile .v,
+    #appShell .stat-box .stat-number {
+        font-size: 24px;
+    }
+
+    #appShell .chart-card {
+        padding: 14px;
+    }
+
+    #appShell .chart-box {
+        height: 260px;
+    }
+
+    #appShell .result-header {
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 4px;
+    }
+
+    #appShell .report-row {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 4px;
+    }
+
+    #appShell .report-row .who {
+        text-align: left;
+    }
+
+    #appShell .ranked-candidate {
+        grid-template-columns: 34px minmax(0, 1fr);
+        gap: 6px 8px;
+    }
+
+    #appShell .ranked-candidate .candidate-votes {
+        grid-column: 2;
+    }
+
+    #appShell .ranked-candidate.rank-1 {
+        font-size: 18px;
+    }
+
+    #appShell .report-preview {
+        padding: 15px;
+    }
+
+    #appShell .report-section-row {
+        flex-wrap: wrap;
+    }
+
+    #appShell .report-section-row > span:last-child {
+        flex: 1 1 100%;
+        order: 5;
+    }
+
+    #appShell .log-item,
+    #appShell .activity-ledger .log-item {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 3px;
+        padding: 11px 0;
+    }
+
+    #appShell .logs-full .log-item {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    #appShell .log-day-header {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+
+    #appShell .throttle-row {
+        grid-template-columns: minmax(0, 1fr) auto;
+        gap: 7px 10px;
+    }
+
+    #appShell .throttle-row .btn {
+        grid-column: 1 / -1;
+        justify-self: start;
+    }
+
+    #appShell .settings-card,
+    #appShell #panel-settings > .card {
+        padding: 16px;
+    }
+
+    #appShell .settings-row .name-field {
+        flex-basis: 100%;
+    }
+
+    #appShell .settings-add-row > input[type="text"],
+    #appShell .settings-add-row > input[type="email"],
+    #appShell .settings-add-row > input[type="password"] {
+        flex-basis: 100%;
+    }
+
+    #appShell .gs-steps {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    body > .toast-stack {
+        top: calc(11px + env(safe-area-inset-top, 0px));
+        right: 11px;
+        left: 11px;
+        width: auto;
+    }
+
+    body > .modal-overlay {
+        align-items: flex-end;
+        padding: 0;
+    }
+
+    body > .modal-overlay .modal-box {
+        max-width: none;
+        max-height: 90dvh;
+        padding: 20px;
+        border-right: 0;
+        border-bottom: 0;
+        border-left: 0;
+        border-radius: var(--admin-radius) var(--admin-radius) 0 0;
+    }
+
+    body > .modal-overlay .modal-actions {
+        flex-direction: column-reverse;
+    }
+
+    body > .modal-overlay .modal-actions .btn {
+        width: 100%;
+        min-height: 42px;
+    }
+
+    body > .idle-banner {
+        right: 11px;
+        bottom: calc(11px + env(safe-area-inset-bottom, 0px));
+        left: 11px;
+        width: auto;
+        max-width: none;
+        align-items: stretch;
+        flex-direction: column;
+        gap: 9px;
+        transform: none;
+    }
+}
+
+@media (max-width: 480px) {
+    #sidebar {
+        gap: 6px;
+        padding-right: 12px;
+        padding-left: 12px;
+    }
+
+    #hamburgerBtn {
+        width: 36px;
+        min-width: 36px;
+        height: 36px;
+        min-height: 36px;
+        flex-basis: 36px;
+    }
+
+    #sidebar .admin-topbar-tools {
+        gap: 12px;
+    }
+
+    #sidebar .theme-switcher {
+        gap: 6px;
+    }
+
+    #sidebar .theme-switcher .ts-label {
+        display: flex;
+        gap: 6px;
+        font-size: 12px;
+    }
+
+    #sidebar .logout-link a {
+        gap: 0;
+        padding-right: 4px;
+        padding-left: 4px;
+        font-size: 12px;
+    }
+
+    #sidebar .logout-link a .nav-icon {
+        display: none;
+    }
+
+    #main-content {
+        padding-right: 13px;
+        padding-left: 13px;
+    }
+
+    #appShell .page-header {
+        margin-right: 0;
+        margin-left: 0;
+        padding-right: 0;
+        padding-left: 0;
+    }
+
+    #appShell .page-heading {
+        gap: 9px;
+    }
+
+    #pageHeaderTitle {
+        font-size: 18px;
+    }
+
+    #appShell .ops-actions .btn,
+    #appShell .setup-actions .btn,
+    #appShell .register-actions .btn {
+        flex: 1 1 145px;
+        white-space: normal;
+    }
+
+    #appShell .overview-main {
+        gap: 18px;
+    }
+
+    #appShell .overview-metrics {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .overview-participation {
+        padding: 18px;
+    }
+
+    #appShell .metric-card {
+        min-height: 150px;
+        padding: 12px;
+    }
+
+    #appShell .metric-card-value {
+        font-size: 27px;
+    }
+
+    #appShell .metric-card-detail {
+        font-size: 11px;
+    }
+
+    #appShell .overview-participation .donut-wrap {
+        gap: 16px;
+        padding: 14px 0 18px;
+    }
+
+    #appShell .donut-wrap > svg {
+        width: 168px;
+        height: 168px;
+        flex-basis: 168px;
+    }
+
+    #appShell .donut-legend {
+        gap: 12px;
+        font-size: 14px;
+    }
+
+    #appShell .record-identity {
+        gap: 10px;
+    }
+
+    #appShell .election-title {
+        font-size: 15px;
+    }
+
+    #appShell .wizard-body {
+        padding: 13px;
+    }
+
+    #appShell .wizard-stepnav {
+        padding: 15px 13px;
+    }
+
+    #appShell .wizard-stepnav ol {
+        gap: 11px;
+    }
+
+    #appShell .wizard-footer {
+        margin-right: -13px;
+        margin-left: -13px;
+        padding-right: 13px;
+        padding-left: 13px;
+    }
+
+    #appShell .students-toolbar select {
+        flex-basis: 100%;
+    }
+
+    #appShell .panel-flex-header {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #appShell .report-section-row .btn {
+        min-height: 36px;
+        padding: 7px 9px;
+    }
+
+    #appShell .settings-row .btn {
+        flex: 1 1 auto;
+    }
+}
+
+#appShell .register-heading > .activity-heading {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+#appShell .register-heading.compact {
+    align-items: flex-end;
+    margin-bottom: 20px;
+}
+
+#appShell .register-heading.compact h2 {
+    font-size: 24px;
+}
+
+#appShell .ops-panel-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 13px;
+}
+
+#appShell .ops-panel-heading h3 {
+    margin: 3px 0 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 600;
+    letter-spacing: -0.025em;
+}
+
+#appShell .ops-panel-heading > span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    white-space: nowrap;
+}
+
+#appShell .ops-panel-intro {
+    max-width: 65ch;
+    margin: -4px 0 16px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.6;
+}
+
+#appShell .archive-back {
+    margin-bottom: 16px;
+}
+
+#appShell .roster-tools {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 13px;
+    margin-bottom: 14px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+}
+
+#appShell .roster-filter-grid {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    gap: 12px;
+}
+
+#appShell .roster-filter-search {
+    grid-column: span 4;
+}
+
+#appShell .roster-filter-faculty {
+    grid-column: span 2;
+}
+
+#appShell .roster-filter-program {
+    grid-column: span 2;
+}
+
+#appShell .roster-filter-year {
+    grid-column: span 2;
+}
+
+#appShell .roster-filter-access {
+    grid-column: span 2;
+}
+
+#appShell .roster-search input {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 7px 38px 7px 9px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%235e6a65' stroke-width='1.8'%3E%3Ccircle cx='11' cy='11' r='7'/%3E%3Cpath d='m20 20-4-4'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 12px center;
+}
+
+#appShell .filter-field {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 5px;
+}
+
+#appShell .filter-field > span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#appShell .filter-field select {
+    width: 100%;
+    min-width: 0;
+    height: 40px;
+    min-height: 40px;
+    padding: 7px 26px 7px 9px;
+    border-radius: var(--radius-sm);
+    font-size: 12px;
+}
+
+#appShell .roster-tools-meta {
+    display: flex;
+    grid-column: 1 / -1;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-top: 11px;
+    border-top: 1px solid var(--line);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+}
+
+#appShell table.students-table th {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+#appShell table.students-table th:nth-child(1), #appShell table.students-table td:nth-child(1) { width: 10%; }
+#appShell table.students-table th:nth-child(2), #appShell table.students-table td:nth-child(2) { width: 18%; }
+#appShell table.students-table th:nth-child(3), #appShell table.students-table td:nth-child(3) { width: 18%; }
+#appShell table.students-table th:nth-child(4), #appShell table.students-table td:nth-child(4) { width: 20%; }
+#appShell table.students-table th:nth-child(5), #appShell table.students-table td:nth-child(5) { width: 9%; }
+#appShell table.students-table th:nth-child(6), #appShell table.students-table td:nth-child(6) { width: 7%; }
+#appShell table.students-table th:nth-child(7), #appShell table.students-table td:nth-child(7) { width: 9%; }
+#appShell table.students-table th:nth-child(8), #appShell table.students-table td:nth-child(8) { width: 11%; }
+#appShell table.students-table th:nth-child(9), #appShell table.students-table td:nth-child(9) { width: 6%; }
+
+#appShell .students-table .row-actions .btn {
+    min-height: 28px;
+    padding: 5px 8px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+#appShell .student-record-shell {
+    grid-template-columns: minmax(220px, 280px) minmax(0, 1fr);
+}
+
+#appShell .record-snapshot {
+    margin: 18px 0;
+}
+
+#appShell .record-snapshot > div {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .record-snapshot dt {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#appShell .record-snapshot dd {
+    margin: 4px 0 0;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    line-height: 1.45;
+    overflow-wrap: anywhere;
+}
+
+#appShell .candidate-block-heading {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 12px;
+}
+
+#appShell .candidate-block-heading > span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+}
+
+#appShell .candidate-block-heading strong {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+    text-align: right;
+}
+
+#appShell .results-workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(255px, 0.34fr);
+    align-items: start;
+    gap: 16px;
+}
+
+#appShell .results-workspace > * {
+    min-width: 0;
+}
+
+#appShell .results-workspace > :only-child {
+    grid-column: 1 / -1;
+}
+
+#appShell .table-scroll {
+    position: relative;
+    width: 100%;
+    max-width: 100%;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+}
+
+#appShell .attention-panel {
+    position: sticky;
+    top: 12px;
+}
+
+#appShell .flag-code {
+    flex: 0 0 auto;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+}
+
+#appShell .election-result-record {
+    padding: 0;
+    overflow: hidden;
+}
+
+#appShell .result-record-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px;
+}
+
+#appShell .result-record-heading h3 {
+    margin: 5px 0 9px;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 21px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+}
+
+#appShell .record-badges {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+}
+
+#appShell .detail-ledger {
+    margin: 0 20px 18px;
+}
+
+#appShell .publication-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    margin: 0 20px 20px;
+    padding: 14px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+    box-shadow: none;
+}
+
+#appShell .publication-row > div:first-child {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#appShell .publication-row strong {
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#appShell .publication-row > div:first-child > span {
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+#appShell .result-divider {
+    height: 1px;
+    background: var(--line-strong);
+}
+
+#appShell .position-result {
+    padding: 20px;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .position-result:last-child {
+    border-bottom: 0;
+}
+
+#appShell .position-result-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 9px 16px;
+    margin-bottom: 7px;
+}
+
+#appShell .position-result-heading > div {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 8px;
+}
+
+#appShell .position-result-heading h4 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+#appShell .position-result-heading > span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
+#appShell .year-note {
+    color: var(--muted);
+    font-size: 11px;
+}
+
+#appShell .leader-badge {
+    display: inline-block;
+    margin-right: 6px;
+    padding: 2px 5px;
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    vertical-align: 1px;
+}
+
+#appShell .candidate-party {
+    margin-left: 7px;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 400;
+}
+
+#appShell .candidate-meta {
+    margin-top: 3px;
+    color: var(--muted);
+    font-size: 11px;
+}
+
+#appShell .report-controls {
+    min-width: 0;
+    padding: 17px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface);
+}
+
+#appShell .report-controls .pill-toggle {
+    margin: 15px 0;
+}
+
+#appShell .report-controls .field-inline {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 18px;
+}
+
+#appShell .report-controls .field-inline > span {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#appShell .report-controls .field-inline select {
+    width: auto;
+    max-width: 58%;
+    min-width: 0;
+    font-size: 12px;
+}
+
+#appShell .report-controls h4 {
+    margin: 0 0 9px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#appShell .report-source-list {
+    margin: 0 0 17px;
+    padding: 0;
+    list-style: none;
+}
+
+#appShell .report-source-list li {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 9px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .report-source-list li > div {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#appShell .report-source-list strong {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+    line-height: 1.4;
+}
+
+#appShell .report-source-list li > div > span {
+    color: var(--muted);
+    font-size: 11px;
+    line-height: 1.4;
+}
+
+#appShell .report-controls > .btn {
+    width: 100%;
+}
+
+#appShell .report-document {
+    padding: 0;
+    overflow: hidden;
+}
+
+#appShell .report-document-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+    padding: 20px;
+}
+
+#appShell .report-document-heading h3 {
+    margin: 5px 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 22px;
+    font-weight: 600;
+    letter-spacing: -0.035em;
+}
+
+#appShell .report-document-heading > div:first-child > span:last-child {
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#appShell .report-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+#appShell .report-picker-heading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+#appShell .report-picker-heading h4 {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    color: var(--ink);
+    font-size: 14px;
+}
+
+#appShell .report-picker-heading label {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--muted);
+    font-size: 12px;
+}
+
+#appShell .report-document > .settings-note {
+    margin: 14px 20px 0;
+}
+
+#appShell .report-document > .report-section-picker {
+    margin: 17px 20px;
+}
+
+#appShell .report-document > .alert {
+    margin: 0 20px 17px;
+}
+
+#appShell .report-section {
+    padding: 0 20px 17px;
+}
+
+#appShell .report-section > h4 {
+    margin-top: 4px;
+}
+
+#appShell .report-position {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .report-position:first-of-type {
+    border-top: 0;
+}
+
+#appShell .report-position > h5 {
+    margin: 0 0 8px;
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+#appShell .ranked-candidates {
+    display: grid;
+    gap: 6px;
+}
+
+#appShell .ranked-candidate {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) auto;
+    align-items: baseline;
+    gap: 10px;
+    padding: 7px 10px;
+    border-left: 2px solid var(--line);
+    border-radius: 0 var(--admin-radius) var(--admin-radius) 0;
+    background: var(--surface-2);
+    color: var(--muted);
+    font-size: 13px;
+}
+
+#appShell .ranked-candidate .candidate-rank,
+#appShell .ranked-candidate .candidate-votes {
+    font-variant-numeric: tabular-nums;
+}
+
+#appShell .ranked-candidate .candidate-rank {
+    font-weight: 650;
+}
+
+#appShell .ranked-candidate strong {
+    min-width: 0;
+    color: var(--ink);
+    overflow-wrap: anywhere;
+}
+
+#appShell .ranked-candidate.is-winner {
+    border-left-color: var(--warning);
+    color: var(--warning);
+    font-size: 20px;
+    font-weight: 700;
+}
+
+#appShell .ranked-candidate.is-winner strong {
+    color: var(--warning);
+}
+
+#appShell .ranked-candidate.rank-2:not(.is-winner) {
+    border-left-color: var(--line-strong);
+    color: var(--ink);
+    font-size: 16px;
+    font-weight: 650;
+}
+
+#appShell .general-section .ranked-candidates {
+    gap: 0;
+}
+
+#appShell .general-section .ranked-candidate {
+    grid-template-columns: 64px minmax(0, 1fr) auto;
+    padding: 9px 0;
+    border-bottom: 1px solid var(--line);
+    border-left: 0;
+    border-radius: 0;
+    background: transparent;
+}
+
+#appShell .general-section .ranked-candidate.is-winner {
+    color: var(--ink);
+    font-size: 18px;
+}
+
+#appShell .general-section .ranked-candidate.is-winner strong {
+    color: var(--ink);
+}
+
+#appShell .general-section .ranked-candidate.is-winner .candidate-rank {
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+#appShell .general-section .ranked-candidate .candidate-votes {
+    grid-column: auto;
+}
+
+#appShell .general-section .ranked-candidate.rank-2:not(.is-winner) {
+    border-left: 0;
+    font-size: 15px;
+}
+
+#appShell .tie-note {
+    margin: 10px 0 0;
+    color: var(--warning);
+    font-size: 12px;
+    font-weight: 650;
+    line-height: 1.5;
+}
+
+#appShell .tied-names {
+    display: block;
+    margin-top: 4px;
+    color: var(--warning);
+    font-size: 12px;
+}
+
+#appShell .settings-subsection {
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+}
+
+#appShell .settings-subsection:first-of-type {
+    padding-top: 0;
+    border-top: 0;
+}
+
+#appShell .settings-subsection h4 {
+    margin: 0 0 4px;
+    color: var(--ink);
+    font-size: 14px;
+    font-weight: 600;
+}
+
+#appShell .settings-subsection > p {
+    margin: 0 0 10px;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.55;
+}
+
+#appShell .settings-inline-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-top: 10px;
+}
+
+#appShell .organization-logo-actions {
+    align-items: center;
+    justify-content: flex-end;
+    margin-top: 0;
+}
+
+#appShell .settings-note {
+    margin: 13px 0 0;
+    color: var(--muted);
+    font-size: 12px;
+    line-height: 1.6;
+}
+
+#appShell .faculty-record {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 8px 10px;
+    padding: 6px 0;
+}
+
+#appShell .faculty-record > .election-logo-badge {
+    flex-basis: 38px;
+    width: 38px;
+    height: 38px;
+}
+
+#appShell .faculty-record-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 0;
+}
+
+#appShell .faculty-record-main .name-field {
+    flex: 0 0 auto;
+    width: 100%;
+    min-height: 32px;
+    font-size: 15px;
+    font-weight: 650;
+}
+
+#appShell .faculty-record-main .name-field[readonly] {
+    padding-right: 0;
+    padding-left: 0;
+    border-color: transparent;
+    background: transparent;
+    box-shadow: none;
+    cursor: default;
+}
+
+#appShell .faculty-record.is-editing .name-field {
+    padding-right: 8px;
+    padding-left: 8px;
+    border-color: #3a424a;
+    background: var(--surface);
+    box-shadow: none;
+}
+
+html[data-theme="dark"] #appShell .faculty-record.is-editing .name-field {
+    border-color: #2d7a53;
+}
+
+#appShell .faculty-record-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+}
+
+#appShell .program-record {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+}
+
+#appShell .program-record.is-editing {
+    align-items: end;
+}
+
+#appShell .program-record-main {
+    display: flex;
+    min-width: 0;
+    flex-direction: column;
+    gap: 3px;
+}
+
+#appShell .program-record-main strong {
+    font-size: 16px;
+    font-weight: 650;
+    overflow-wrap: anywhere;
+}
+
+#appShell .program-record-main span {
+    color: var(--muted);
+    font-size: 14px;
+    overflow-wrap: anywhere;
+}
+
+#appShell .program-record-actions {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+}
+
+#appShell .program-edit-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+
+#appShell .program-edit-fields input,
+#appShell .program-edit-fields select,
+#appShell .settings-add-form input,
+#appShell .settings-add-form select {
+    width: 100%;
+}
+
+#appShell .log-day-group {
+    margin-bottom: 24px;
+}
+
+#appShell .log-day-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 8px;
+    padding-bottom: 9px;
+    border-bottom: 1px solid var(--line-strong);
+}
+
+#appShell .log-day-header h3 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}
+
+#appShell .log-day-header > span {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    text-transform: uppercase;
+}
+
+#appShell .audit-trail {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+@media (max-width: 360px) {
+    #sidebar {
+        gap: 2px;
+        padding-right: 6px;
+        padding-left: 6px;
+    }
+
+    #sidebar .logo-area h2 {
+        font-size: 19px;
+    }
+
+    #hamburgerBtn {
+        width: 32px;
+        min-width: 32px;
+        height: 32px;
+        min-height: 32px;
+        flex-basis: 32px;
+    }
+
+    #sidebar .admin-topbar-tools {
+        gap: 8px;
+    }
+
+    #sidebar .theme-switcher {
+        gap: 4px;
+    }
+
+    #sidebar .theme-switcher .ts-label {
+        gap: 0;
+    }
+
+    #sidebar .theme-switcher .ts-label #themeIcon,
+    #sidebar .theme-toggle-label {
+        display: none;
+    }
+
+    #sidebar .theme-toggle-compact {
+        display: inline;
+        font-size: 11px;
+    }
+
+    #sidebar .theme-toggle {
+        width: 34px;
+        height: 20px;
+        flex-basis: 34px;
+    }
+
+    #sidebar .theme-toggle::after {
+        width: 14px;
+        height: 14px;
+    }
+
+    html[data-theme="dark"] #sidebar .theme-toggle::after {
+        transform: translateX(14px);
+    }
+
+    #sidebar .logout-link a {
+        padding-right: 3px;
+        padding-left: 3px;
+    }
+
+    #appShell .turnout-kicker {
+        gap: 8px;
+        font-size: 10px;
+    }
+
+    #appShell .turnout-kicker strong {
+        font-size: 12px;
+    }
+
+    #appShell .overview-participation .donut-wrap {
+        gap: 12px;
+    }
+
+    #appShell .donut-wrap > svg {
+        width: 140px;
+        height: 140px;
+        flex-basis: 140px;
+    }
+
+    #appShell .donut-legend {
+        font-size: 13px;
+    }
+}
+
+@media (max-width: 1280px) {
+    #appShell table.students-table {
+        min-width: 1180px;
+    }
+
+    #appShell .roster-filter-grid {
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+    }
+
+    #appShell .roster-filter-search {
+        grid-column: span 6;
+    }
+
+    #appShell .roster-filter-faculty,
+    #appShell .roster-filter-program,
+    #appShell .roster-filter-year,
+    #appShell .roster-filter-access {
+        grid-column: span 3;
+    }
+
+    #appShell .results-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .attention-panel {
+        position: static;
+    }
+
+    #appShell .report-workspace {
+        grid-template-columns: minmax(230px, 280px) minmax(0, 1fr);
+    }
+}
+
+@media (max-width: 1040px) {
+    #appShell .report-workspace {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .report-controls {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 18px;
+    }
+
+    #appShell .report-controls .settings-section-heading,
+    #appShell .report-controls .report-source-list,
+    #appShell .report-controls > .btn,
+    #appShell .report-controls > .settings-note {
+        grid-column: 1 / -1;
+    }
+
+    #appShell .report-controls > h4 {
+        grid-column: 1 / -1;
+        margin-top: 2px;
+    }
+
+    #appShell .faculty-record-actions {
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 720px) {
+    #appShell .roster-filter-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #appShell .roster-filter-search {
+        grid-column: span 2;
+    }
+
+    #appShell .roster-filter-faculty,
+    #appShell .roster-filter-program,
+    #appShell .roster-filter-year,
+    #appShell .roster-filter-access {
+        grid-column: span 1;
+    }
+
+    #appShell .roster-tools-meta {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #appShell table.students-table,
+    #appShell table.students-table tbody {
+        display: block;
+        width: 100%;
+        min-width: 0;
+    }
+
+    #appShell table.students-table thead {
+        display: none;
+    }
+
+    #appShell table.students-table tr {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0 12px;
+        padding: 12px;
+        border-bottom: 1px solid var(--line-strong);
+    }
+
+    #appShell table.students-table tr:last-child {
+        border-bottom: 0;
+    }
+
+    #appShell table.students-table td,
+    #appShell table.students-table td:first-child {
+        display: flex;
+        width: auto !important;
+        min-width: 0;
+        position: static !important;
+        align-items: flex-start;
+        flex-direction: column;
+        gap: 3px;
+        padding: 7px 4px;
+        border: 0;
+        background: transparent !important;
+        box-shadow: none !important;
+        font-size: 13px;
+        text-align: left;
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
+    }
+
+    #appShell table.students-table td::before {
+        content: attr(data-label);
+        color: var(--muted);
+        font-family: var(--font-mono);
+        font-size: 10px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    #appShell table.students-table .name-cell-text {
+        overflow-wrap: anywhere;
+    }
+
+    #appShell table.students-table .row-actions {
+        justify-content: flex-start;
+    }
+
+    #appShell table.students-table .empty-row,
+    #appShell table.students-table .empty-row td {
+        display: block;
+        width: 100%;
+        padding: 14px;
+    }
+
+    #appShell table.students-table .empty-row td::before {
+        display: none;
+    }
+
+    #appShell .student-record-shell {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .record-snapshot {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 12px;
+        margin: 13px 0;
+    }
+
+    #appShell .record-snapshot > div {
+        padding: 0;
+        border: 0;
+    }
+
+    #appShell .publication-row,
+    #appShell .detail-ledger {
+        margin-right: 14px;
+        margin-left: 14px;
+    }
+
+    #appShell .result-record-heading,
+    #appShell .position-result,
+    #appShell .report-document-heading {
+        padding: 15px;
+    }
+
+    #appShell .report-actions {
+        justify-content: flex-start;
+    }
+
+    #appShell .report-document > .settings-note,
+    #appShell .report-document > .alert {
+        margin-right: 15px;
+        margin-left: 15px;
+    }
+
+    #appShell .report-document > .report-section-picker {
+        margin-right: 15px;
+        margin-left: 15px;
+    }
+
+    #appShell .report-section {
+        padding-right: 15px;
+        padding-left: 15px;
+    }
+
+    #appShell .faculty-record {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .faculty-record-actions {
+        grid-column: 1;
+    }
+
+    #appShell .logo-upload-row {
+        grid-template-columns: auto minmax(0, 1fr);
+    }
+
+    #appShell .organization-logo-actions {
+        grid-column: 1 / -1;
+        justify-content: flex-start;
+    }
+
+    #appShell .program-record {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .program-record-actions {
+        justify-content: flex-end;
+    }
+}
+
+@media (max-width: 460px) {
+    #appShell .roster-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .roster-filter-grid > * {
+        grid-column: span 1;
+    }
+
+    #appShell .report-controls,
+    #appShell .program-edit-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .record-snapshot {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .report-controls .field-inline {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #appShell .report-controls .field-inline select {
+        width: 100%;
+        max-width: 100%;
+    }
+}
+
+@media (max-width: 900px) {
+    #appShell .setup-heading,
+    #appShell .setup-footer {
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #appShell .setup-progress {
+        padding: 0;
+        border-left: 0;
+    }
+
+    #appShell .setup-schedule-fields {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    #appShell .election-clone-fields {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .election-clone-actions {
+        justify-content: flex-start;
+    }
+
+    #appShell .setup-organization {
+        grid-template-columns: 24px 42px minmax(0, 1fr);
+    }
+
+    #appShell .setup-organization-action {
+        grid-column: 2 / -1;
+        justify-content: flex-start;
+    }
+}
+
+@media (max-width: 560px) {
+    #appShell .setup-heading,
+    #appShell .setup-schedule,
+    #appShell .setup-organizations {
+        padding: 14px;
+    }
+
+    #appShell .setup-heading {
+        gap: 12px;
+    }
+
+    #appShell .setup-heading h2 {
+        margin: 6px 0;
+        font-size: 26px;
+    }
+
+    #appShell .setup-heading p {
+        font-size: 13px;
+        line-height: 1.5;
+    }
+
+    #appShell .setup-progress {
+        display: flex;
+        min-width: 0;
+        align-items: baseline;
+        gap: 6px;
+    }
+
+    #appShell .setup-progress strong {
+        font-size: 24px;
+    }
+
+    #appShell .setup-progress span {
+        font-size: 10px;
+    }
+
+    #appShell .setup-organizations .setup-section-heading {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 12px;
+    }
+
+    #appShell .setup-organizations .setup-section-heading .btn {
+        justify-self: start;
+    }
+
+    #appShell .organization-header-actions {
+        grid-column: 1;
+        grid-row: auto;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+    }
+
+    #appShell .election-clone-modal {
+        width: calc(100% - 24px);
+    }
+
+    #appShell .election-clone-options {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell .election-clone-heading h3 {
+        font-size: 21px;
+    }
+
+    #appShell .template-mode {
+        flex: 1 1 140px;
+    }
+
+    #appShell .election-clone-actions {
+        flex-wrap: wrap;
+    }
+
+    #appShell .election-clone-actions .btn {
+        flex: 1 1 130px;
+    }
+
+    #appShell .setup-schedule .setup-section-heading {
+        margin-bottom: 12px;
+    }
+
+    #appShell .setup-schedule .setup-section-heading p {
+        display: none;
+    }
+
+    #appShell .setup-schedule-fields small {
+        display: none;
+    }
+
+    #appShell .setup-schedule-fields {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 10px;
+        padding: 10px;
+    }
+
+    #appShell .setup-day-title {
+        max-width: none;
+        margin-top: 10px;
+    }
+
+    #appShell .setup-footer {
+        align-items: stretch;
+        flex-direction: column;
+    }
+
+    #appShell .setup-footer-actions {
+        width: 100%;
+    }
+
+    #appShell .setup-footer-actions .btn {
+        flex: 1 1 140px;
+    }
+
+    #appShell .setup-organization {
+        grid-template-columns: 22px minmax(0, 1fr);
+        gap: 10px;
+    }
+
+    #appShell .setup-organization-logo {
+        display: none;
+    }
+
+    #appShell .setup-organization-action {
+        grid-column: auto;
+        align-items: flex-start;
+        flex-direction: column;
+    }
+
+    #appShell .setup-footer > div:last-child {
+        width: 100%;
+        justify-content: flex-start;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #sidebar,
+    #main-content,
+    #appShell .btn,
+    #appShell button.type-choice,
+    #appShell .nav-link[data-panel],
+    .sidebar-overlay,
+    body > .toast-stack .toast,
+    body > .modal-overlay,
+    body > .modal-overlay .modal-box {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}
+
+#appShell :is(.status-large, .status-pill, .sy-badge, .session-indicator, .ov-flag, .you-badge, .flag-code, .remaining-time) {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+    font-weight: 500;
+    letter-spacing: 0;
+    text-transform: none;
+}
+
+#appShell :is(.status-dot, .session-indicator > span, .live-dot) {
+    display: none;
+}

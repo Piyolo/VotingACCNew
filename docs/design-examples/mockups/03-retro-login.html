@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Retro Paper — Login</title>
+<link href="https://fonts.googleapis.com/css2?family=Libre+Baskerville:ital,wght@0,400;0,700;1,400&family=Space+Grotesk:wght@400;500;600;700&family=Courier+Prime:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+<style>
+  :root{--cream:#efe6d3;--cream2:#e6dcc4;--ink:#2b2620;--navy:#27384f;--oxblood:#7a2e1e;--olive:#5f6b3c;--line:#b9ac8f;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#d8ccb0;font-family:'Space Grotesk',sans-serif;color:var(--ink);}
+  .page{width:1440px;height:940px;background:var(--cream);position:relative;overflow:hidden;display:flex;flex-direction:column;
+    background-image:radial-gradient(rgba(43,38,32,.045) 1px,transparent 1.4px);background-size:5px 5px;}
+  .page::after{content:'';position:absolute;inset:0;pointer-events:none;z-index:6;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='p'%3E%3CfeTurbulence baseFrequency='.65' numOctaves='3'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23p)' opacity='.13'/%3E%3C/svg%3E");}
+  .page::before{content:'';position:absolute;inset:0;pointer-events:none;z-index:5;
+    box-shadow:inset 0 0 120px rgba(90,70,40,.28);}
+  a{color:var(--navy);}
+
+  .dochead{border-bottom:4px double var(--ink);padding:22px 52px 14px;position:relative;z-index:2;}
+  .dochead .formno{display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;
+    font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:#6a6152;margin-bottom:10px;}
+  .title-row{display:flex;justify-content:space-between;align-items:center;gap:30px;}
+  .seal{display:flex;align-items:center;gap:16px;}
+  .seal .emblem{width:56px;height:56px;border:3px solid var(--navy);border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-family:'Libre Baskerville',serif;
+    font-weight:700;font-size:16px;color:var(--navy);flex:none;
+    box-shadow:0 0 0 4px var(--cream),0 0 0 5.5px var(--navy);}
+  .seal .names h1{font-family:'Libre Baskerville',serif;font-size:26px;line-height:1.1;color:var(--navy);}
+  .seal .names .sub{font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.3em;
+    text-transform:uppercase;color:var(--oxblood);margin-top:5px;font-weight:700;}
+  .docnav{display:flex;border:2px solid var(--ink);background:var(--cream2);}
+  .docnav a{font-family:'Courier Prime',monospace;font-size:11.5px;font-weight:700;letter-spacing:.12em;
+    text-transform:uppercase;text-decoration:none;color:var(--ink);padding:12px 17px;border-right:2px solid var(--ink);}
+  .docnav a:last-child{border-right:none;}
+  .docnav a.on{background:var(--navy);color:var(--cream);}
+  .docnav a.go{background:var(--oxblood);color:var(--cream);}
+
+  .band{background:var(--navy);color:var(--cream);padding:9px 52px;position:relative;z-index:2;
+    display:flex;justify-content:space-between;font-family:'Courier Prime',monospace;
+    font-size:11.5px;letter-spacing:.18em;text-transform:uppercase;}
+  .band b{color:#e8c66a;}
+
+  .main{flex:1;display:grid;grid-template-columns:1.1fr .9fr;gap:56px;padding:46px 52px 0;position:relative;z-index:2;align-items:start;}
+
+  /* REGISTRATION FORM PANEL */
+  .formcard{background:var(--cream2);border:3px solid var(--ink);box-shadow:9px 9px 0 rgba(43,38,32,.22);position:relative;}
+  .formcard::before{content:'';position:absolute;inset:7px;border:1.5px dashed var(--line);pointer-events:none;}
+  .fc-head{padding:20px 26px 15px;border-bottom:3px double var(--ink);display:flex;justify-content:space-between;align-items:center;position:relative;}
+  .fc-head .t{font-family:'Libre Baskerville',serif;font-weight:700;font-size:21px;text-transform:uppercase;letter-spacing:.05em;color:var(--navy);}
+  .fc-head .t small{display:block;font-family:'Courier Prime',monospace;font-weight:400;font-size:10.5px;
+    letter-spacing:.18em;color:#6a6152;margin-top:5px;text-transform:uppercase;}
+  .fc-head .formno{font-family:'Courier Prime',monospace;font-size:10.5px;text-align:right;line-height:1.7;
+    letter-spacing:.08em;text-transform:uppercase;color:#6a6152;}
+  .fc-body{padding:24px 26px 26px;position:relative;}
+
+  .lede{font-family:'Libre Baskerville',serif;font-style:italic;font-size:14px;line-height:1.65;color:#5a5348;
+    border-bottom:1.5px solid var(--line);padding-bottom:16px;margin-bottom:20px;}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px;}
+  .field{display:flex;flex-direction:column;gap:7px;}
+  .field.full{grid-column:1/-1;}
+  .field label{font-family:'Courier Prime',monospace;font-size:10.5px;font-weight:700;letter-spacing:.18em;
+    text-transform:uppercase;color:#4a443a;display:flex;justify-content:space-between;}
+  .field label .req{color:var(--oxblood);}
+  .field .inp{border:2.5px solid var(--ink);background:var(--cream);padding:14px 15px;
+    font-family:'Courier Prime',monospace;font-size:14.5px;color:var(--ink);display:flex;justify-content:space-between;align-items:center;}
+  .field .inp .ph{color:#a2977f;}
+  .field .inp .cur{width:2px;height:18px;background:var(--ink);}
+  .field .hint{font-family:'Courier Prime',monospace;font-size:10.5px;color:#6a6152;letter-spacing:.04em;}
+  .field .hint.ok{color:#44512c;}
+
+  .consent{display:flex;gap:12px;align-items:flex-start;margin-top:20px;border-top:1.5px solid var(--line);padding-top:16px;}
+  .checkbox{width:20px;height:20px;border:2.5px solid var(--ink);flex:none;margin-top:2px;background:var(--cream);
+    display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--oxblood);line-height:1;}
+  .consent .txt{font-size:12.5px;line-height:1.6;color:#5a5348;}
+  .consent .txt b{color:var(--ink);}
+
+  .actions{display:flex;gap:18px;align-items:center;margin-top:24px;flex-wrap:wrap;}
+  .btn{display:inline-flex;align-items:center;gap:10px;font-weight:700;font-size:15px;letter-spacing:.06em;
+    text-transform:uppercase;text-decoration:none;background:var(--oxblood);color:var(--cream);
+    padding:17px 34px;border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);}
+  .btn.navy{background:var(--navy);}
+  .fine{font-family:'Courier Prime',monospace;font-size:11.5px;color:#6a6152;letter-spacing:.04em;}
+
+  /* RIGHT: notices + stats */
+  .side{display:flex;flex-direction:column;gap:22px;}
+  .notice{border:3px solid var(--ink);background:var(--cream);position:relative;box-shadow:7px 7px 0 rgba(43,38,32,.22);}
+  .notice .nh{background:var(--olive);color:var(--cream);padding:11px 20px;font-family:'Courier Prime',monospace;
+    font-size:11.5px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;display:flex;justify-content:space-between;}
+  .notice ul{list-style:none;padding:18px 22px 20px;}
+  .notice li{font-size:13.5px;line-height:1.6;padding:11px 0 11px 30px;border-bottom:1.5px solid var(--line);position:relative;color:#4a443a;}
+  .notice li:last-child{border-bottom:none;padding-bottom:0;}
+  .notice li::before{content:'§';position:absolute;left:0;top:11px;font-family:'Libre Baskerville',serif;
+    font-weight:700;color:var(--oxblood);}
+  .notice li b{color:var(--ink);}
+
+  .stats{display:grid;grid-template-columns:1fr 1fr;gap:16px;}
+  .stat{border:3px solid var(--ink);background:var(--cream2);padding:18px 20px;position:relative;}
+  .stat:nth-child(1){background:var(--navy);color:var(--cream);}
+  .stat:nth-child(4){background:#e3ead4;}
+  .stat b{font-family:'Libre Baskerville',serif;font-weight:700;font-size:34px;line-height:1;display:block;}
+  .stat span{font-family:'Courier Prime',monospace;font-size:10px;letter-spacing:.16em;text-transform:uppercase;
+    margin-top:8px;display:block;opacity:.85;}
+  .stampmin{position:absolute;top:-14px;right:14px;font-family:'Courier Prime',monospace;font-size:9.5px;
+    font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--oxblood);
+    border:2.5px solid var(--oxblood);padding:4px 9px;transform:rotate(3deg);background:rgba(239,230,211,.85);}
+
+  footer{border-top:4px double var(--ink);background:var(--cream2);padding:20px 52px;
+    display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2;margin-top:auto;
+    font-family:'Courier Prime',monospace;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#6a6152;}
+  footer .links{display:flex;gap:26px;}
+  footer a{color:var(--navy);text-decoration:none;border-bottom:1.5px solid var(--navy);}
+  footer .ox{color:var(--oxblood);font-weight:700;}
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="dochead">
+    <div class="formno">
+      <span>Form SSG-02 · Rev. 2025</span>
+      <span>Aklan Catholic College · Malay, Aklan</span>
+      <span>Office of Student Affairs</span>
+    </div>
+    <div class="title-row">
+      <div class="seal">
+        <div class="emblem">ACC</div>
+        <div class="names">
+          <h1>Aklan Catholic College</h1>
+          <div class="sub">Student Elections · School Year 2025–2026</div>
+        </div>
+      </div>
+      <nav class="docnav">
+        <a href="#">Elections</a>
+        <a href="#">How to Vote</a>
+        <a href="#">Candidates</a>
+        <a href="#" class="on">Register</a>
+        <a href="#" class="go">Log In ▸</a>
+      </nav>
+    </div>
+  </div>
+
+  <div class="band">
+    <span><b>Polling hours</b> 8:00 AM – 5:00 PM daily</span>
+    <span>Registration verified against registrar's list</span>
+    <span>Need help? ICT Office, rm. 204</span>
+  </div>
+
+  <div class="main">
+    <div class="formcard">
+      <div class="fc-head">
+        <div class="t">Voter Registration<small>One-time activation · keep your Student ID handy</small></div>
+        <div class="formno">Form SSG-02<br>Page 1 of 1</div>
+      </div>
+      <div class="fc-body">
+        <div class="lede">Fill in your credentials exactly as they appear on your identification card. Fields marked <b style="color:var(--oxblood);font-style:normal;">(required)</b> must be completed before submission.</div>
+
+        <div class="grid2">
+          <div class="field">
+            <label>Student ID <span class="req">(required)</span></label>
+            <div class="inp"><span>2023-00123-ACC</span><span class="cur"></span></div>
+            <div class="hint ok">✓ Format matches registrar records</div>
+          </div>
+          <div class="field">
+            <label>Full Name <span class="req">(required)</span></label>
+            <div class="inp"><span class="ph">Surname, First M.I.</span><span class="cur"></span></div>
+            <div class="hint">As printed on your ID card</div>
+          </div>
+          <div class="field">
+            <label>Password <span class="req">(required)</span></label>
+            <div class="inp"><span>••••••••••••</span><span class="cur"></span></div>
+            <div class="hint">Minimum 8 characters</div>
+          </div>
+          <div class="field">
+            <label>Confirm Password</label>
+            <div class="inp"><span>••••••••••••</span><span class="cur"></span></div>
+            <div class="hint ok">✓ Passwords match</div>
+          </div>
+        </div>
+
+        <div class="consent">
+          <span class="checkbox">✕</span>
+          <div class="txt"><b>I certify that I am a currently enrolled student of Aklan Catholic College</b> and that I have not cast a ballot in this election. I understand that one submission is final and cannot be amended.</div>
+        </div>
+
+        <div class="actions">
+          <a href="#" class="btn">Register &amp; Vote ▸</a>
+          <span class="fine">Already registered? <b style="color:var(--navy);">Log in instead →</b></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="side">
+      <div class="notice">
+        <div class="nh"><span>§ Notices to Voters</span><span>Read before signing</span></div>
+        <ul>
+          <li><b>Confidentiality.</b> Your name is never attached to your selections — not even for administrators.</li>
+          <li><b>One ballot per election.</b> Mark one candidate per position; blank positions are permitted.</li>
+          <li><b>Finality.</b> Once submitted, the ballot is sealed and cannot be changed or withdrawn.</li>
+          <li><b>Eligibility.</b> Only activated, currently enrolled students may cast a ballot.</li>
+        </ul>
+      </div>
+
+      <div class="stats">
+        <div class="stat"><b>1,940</b><span>Registered voters</span></div>
+        <div class="stat"><span class="stampmin">Live count</span><b>1,284</b><span>Ballots cast</span></div>
+        <div class="stat"><b>66%</b><span>Turnout to date</span></div>
+        <div class="stat"><b>2</b><span>Elections open now</span></div>
+      </div>
+    </div>
+  </div>
+
+  <footer>
+    <span>© 2025 Aklan Catholic College · <span class="ox">Every ballot counts</span> · Office of Student Affairs</span>
+    <div class="links"><a href="#">Results</a><a href="#">Help</a><a href="#">Privacy</a></div>
+  </footer>
+
+</div>
+</body>
+</html>

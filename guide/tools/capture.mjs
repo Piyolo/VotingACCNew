@@ -2,7 +2,7 @@
  * Capture the recorded screens used by the offline fallback.
  *
  * Run from the repository root: node guide/tools/capture.mjs
- * Requires the app to be served at http://localhost/voting-app3/.
+ * Requires the app to be served at http://localhost/voting-app3-qoder/.
  * Sessions are opened through the local demo bridge, so no database row
  * is written at any point.
  */
@@ -14,7 +14,7 @@ import { launch, sleep } from './cdp.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const OUT = join(HERE, '..', 'screens');
-const BASE = 'http://localhost/voting-app3/';
+const BASE = 'http://localhost/voting-app3-qoder/';
 const GUIDE = `${BASE}guide/index.php`;
 const WIDTH = 1440;
 const HEIGHT = 900;
@@ -86,7 +86,7 @@ async function main() {
         await logout(guide);
         await demo(guide, 'admin');
         await snap(session, `${BASE}admin/dashboard.php`, 'admin-dashboard');
-        for (const panel of ['election', 'students', 'results', 'archive', 'logs', 'settings']) {
+        for (const panel of ['election', 'students', 'results', 'logs', 'settings']) {
             await snap(
                 session,
                 `${BASE}admin/dashboard.php`,

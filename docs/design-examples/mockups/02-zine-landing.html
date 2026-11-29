@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Zine — Landing</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Permanent+Marker&display=swap" rel="stylesheet">
+<style>
+  :root{--paper:#f2f0ea;--ink:#0a0a0a;--red:#ff2e17;--yellow:#ffe500;--blue:#0033ff;}
+  *{box-sizing:border-box;margin:0;padding:0;}
+  body{background:#0a0a0a;font-family:'Space Mono',monospace;color:var(--ink);}
+  .page{width:1440px;background:var(--paper);position:relative;}
+  /* xerox grain */
+  .page::before{content:'';position:absolute;inset:0;z-index:4;pointer-events:none;opacity:.5;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.75' numOctaves='3'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");}
+  .tape{position:absolute;width:130px;height:34px;background:rgba(255,229,0,.72);
+    border-left:2px dashed rgba(0,0,0,.25);border-right:2px dashed rgba(0,0,0,.25);
+    transform:rotate(-6deg);z-index:5;box-shadow:0 1px 3px rgba(0,0,0,.18);}
+
+  /* HEADER */
+  header{border-bottom:5px solid var(--ink);padding:20px 44px 16px;display:flex;
+    justify-content:space-between;align-items:center;position:relative;z-index:2;background:var(--paper);}
+  .logo{font-family:'Archivo Black',sans-serif;font-size:30px;line-height:.95;text-transform:uppercase;letter-spacing:-.02em;}
+  .logo .box{background:var(--ink);color:var(--paper);padding:0 8px;display:inline-block;transform:rotate(-2deg);}
+  .logo .box.red{background:var(--red);color:#fff;transform:rotate(1.5deg);}
+  .logo small{display:block;font-family:'Space Mono',monospace;font-size:10px;letter-spacing:.3em;margin-top:6px;font-weight:700;}
+  nav{display:flex;gap:0;border:3px solid var(--ink);background:#fff;}
+  nav a{font-family:'Space Mono',monospace;font-weight:700;font-size:12px;text-transform:uppercase;
+    letter-spacing:.08em;padding:12px 18px;text-decoration:none;color:var(--ink);border-right:3px solid var(--ink);}
+  nav a:last-child{border-right:none;}
+  nav a.hi{background:var(--yellow);}
+  nav a.go{background:var(--red);color:#fff;}
+
+  /* HERO */
+  .hero{padding:38px 44px 0;position:relative;z-index:2;display:grid;grid-template-columns:1.5fr 1fr;gap:34px;}
+  .kicker{display:inline-block;background:var(--blue);color:#fff;font-weight:700;font-size:12px;
+    letter-spacing:.2em;text-transform:uppercase;padding:7px 13px;transform:rotate(-1.5deg);margin-bottom:18px;}
+  h1{font-family:'Archivo Black',sans-serif;font-size:88px;line-height:.92;text-transform:uppercase;letter-spacing:-.03em;}
+  h1 .hl{background:var(--yellow);padding:0 6px;box-decoration-break:clone;-webkit-box-decoration-break:clone;}
+  h1 .strike{position:relative;color:var(--red);}
+  h1 .strike::after{content:'';position:absolute;left:-4px;right:-4px;top:52%;height:9px;background:var(--red);transform:rotate(-2deg);}
+  .sub{font-size:16px;line-height:1.6;max-width:600px;margin-top:22px;border-left:6px solid var(--ink);padding-left:16px;}
+  .cta-row{display:flex;gap:16px;margin-top:26px;align-items:center;flex-wrap:wrap;}
+  .btn{display:inline-block;font-family:'Archivo Black',sans-serif;font-size:17px;text-transform:uppercase;
+    letter-spacing:.03em;padding:19px 34px;text-decoration:none;border:4px solid var(--ink);
+    background:var(--ink);color:var(--paper);box-shadow:7px 7px 0 var(--red);transition:none;}
+  .btn.alt{background:var(--yellow);color:var(--ink);box-shadow:7px 7px 0 var(--ink);}
+  .scribble{font-family:'Permanent Marker',cursive;color:var(--red);font-size:17px;transform:rotate(-4deg);}
+
+  /* STAMPED BALLOT CARD */
+  .card{background:#fff;border:4px solid var(--ink);box-shadow:11px 11px 0 var(--ink);
+    padding:22px 22px 20px;transform:rotate(1.4deg);position:relative;}
+  .card .cut{position:absolute;top:-16px;right:24px;background:var(--red);color:#fff;font-weight:700;
+    font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:7px 13px;transform:rotate(3deg);}
+  .card h3{font-family:'Archivo Black',sans-serif;font-size:21px;text-transform:uppercase;
+    border-bottom:4px solid var(--ink);padding-bottom:10px;margin-bottom:4px;}
+  .card .demo{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#555;margin-bottom:14px;}
+  .row{display:flex;gap:12px;align-items:flex-start;border:3px solid var(--ink);padding:11px 12px;margin-bottom:10px;background:var(--paper);}
+  .row.mark{background:var(--yellow);}
+  .bub{width:22px;height:22px;border:3px solid var(--ink);border-radius:50%;flex:none;margin-top:2px;background:#fff;}
+  .row.mark .bub{background:var(--ink);box-shadow:inset 0 0 0 3px var(--yellow);}
+  .row .nm{font-weight:700;font-size:14.5px;}
+  .row .mt{font-size:11px;color:#444;margin-top:2px;}
+  .row .pf{font-size:11.5px;margin-top:4px;font-style:italic;}
+  .prog{display:flex;align-items:center;gap:10px;margin-top:14px;border-top:4px solid var(--ink);padding-top:12px;}
+  .prog .bar{flex:1;height:18px;border:3px solid var(--ink);background:#fff;position:relative;}
+  .prog .bar i{position:absolute;inset:0;background:repeating-linear-gradient(-45deg,var(--red),var(--red) 6px,#c41f0d 6px,#c41f0d 12px);}
+  .prog .lbl{font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.1em;}
+
+  /* MARQUEE-ISH STRIP (static, no animation) */
+  .strip{margin-top:34px;background:var(--ink);color:var(--paper);padding:15px 44px;
+    display:flex;gap:38px;align-items:center;position:relative;z-index:2;overflow:hidden;}
+  .strip span{font-family:'Archivo Black',sans-serif;font-size:15px;text-transform:uppercase;letter-spacing:.06em;white-space:nowrap;}
+  .strip .y{color:var(--yellow);}
+  .strip .r{color:var(--red);}
+
+  /* SECTION: ELECTIONS */
+  .section{padding:34px 44px 0;position:relative;z-index:2;}
+  .sec-title{display:flex;align-items:baseline;gap:18px;margin-bottom:22px;}
+  .sec-title h2{font-family:'Archivo Black',sans-serif;font-size:42px;text-transform:uppercase;letter-spacing:-.02em;}
+  .sec-title h2 em{font-style:normal;background:var(--red);color:#fff;padding:0 8px;transform:rotate(-1deg);display:inline-block;}
+  .sec-title .note{font-family:'Permanent Marker',cursive;color:var(--blue);font-size:16px;transform:rotate(-2deg);}
+
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;}
+  .el{background:#fff;border:4px solid var(--ink);padding:18px;position:relative;box-shadow:6px 6px 0 var(--ink);}
+  .el:nth-child(2){transform:rotate(-.8deg);box-shadow:6px 6px 0 var(--blue);}
+  .el:nth-child(3){transform:rotate(.6deg);box-shadow:6px 6px 0 var(--red);}
+  .el .tag{position:absolute;top:-14px;left:14px;font-weight:700;font-size:10.5px;letter-spacing:.14em;
+    text-transform:uppercase;padding:6px 11px;border:3px solid var(--ink);}
+  .el .tag.live{background:var(--red);color:#fff;}
+  .el .tag.soon{background:var(--yellow);}
+  .el h3{font-family:'Archivo Black',sans-serif;font-size:19px;text-transform:uppercase;line-height:1.05;margin:10px 0 8px;}
+  .el .meta{font-size:12px;color:#444;line-height:1.5;}
+  .el .dates{margin-top:12px;border-top:3px dashed var(--ink);padding-top:9px;font-weight:700;font-size:12.5px;}
+  .el .go{display:inline-block;margin-top:12px;font-weight:700;font-size:12px;text-transform:uppercase;
+    letter-spacing:.1em;background:var(--ink);color:var(--paper);padding:8px 14px;text-decoration:none;}
+
+  /* HOW */
+  .how{margin-top:38px;background:var(--blue);color:#fff;border-top:5px solid var(--ink);border-bottom:5px solid var(--ink);
+    padding:30px 44px;position:relative;z-index:2;}
+  .how h2{font-family:'Archivo Black',sans-serif;font-size:34px;text-transform:uppercase;margin-bottom:20px;color:var(--yellow);}
+  .steps{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;}
+  .step{border:3.5px solid #fff;padding:14px;background:rgba(255,255,255,.06);position:relative;}
+  .step .n{font-family:'Archivo Black',sans-serif;font-size:34px;color:var(--yellow);line-height:1;}
+  .step h4{font-size:13.5px;text-transform:uppercase;letter-spacing:.08em;margin:8px 0 6px;}
+  .step p{font-size:11.5px;line-height:1.55;opacity:.92;}
+
+  footer{margin-top:0;background:var(--yellow);border-top:5px solid var(--ink);padding:20px 44px;
+    display:flex;justify-content:space-between;align-items:center;position:relative;z-index:2;}
+  footer .fl{font-weight:700;font-size:12.5px;text-transform:uppercase;letter-spacing:.1em;}
+  footer .fr{display:flex;gap:22px;}
+  footer a{color:var(--ink);font-weight:700;font-size:12px;text-transform:uppercase;letter-spacing:.1em;
+    text-decoration:none;border-bottom:3px solid var(--ink);}
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="tape" style="top:14px;left:36%;"></div>
+
+  <header>
+    <div class="logo">
+      <span class="box">ACC</span> <span class="box red">VOTES</span>
+      <small>Aklan Catholic College / Student Elections</small>
+    </div>
+    <nav>
+      <a href="#" class="hi">Elections</a>
+      <a href="#">How</a>
+      <a href="#">Candidates</a>
+      <a href="#">Register</a>
+      <a href="#" class="go">Log In ▸</a>
+    </nav>
+  </header>
+
+  <div class="hero">
+    <div>
+      <span class="kicker">// Student Government Elections 2026</span>
+      <h1>Your <span class="strike">Voice.</span><br>Your <span class="hl">Choice.</span></h1>
+      <p class="sub">Two minutes, one ballot, zero excuses. Pick the leaders who'll actually answer when you raise something at the council meeting.</p>
+      <div class="cta-row">
+        <a href="#" class="btn">Vote Now ▸</a>
+        <a href="#" class="btn alt">Register</a>
+        <span class="scribble">it's live rn →</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <span class="cut">Sample Ballot</span>
+      <h3>SSG General Elections</h3>
+      <div class="demo">// preview — your real ballot looks like this</div>
+      <div class="row mark">
+        <span class="bub"></span>
+        <div><div class="nm">Maria Santos</div><div class="mt">Kabataan Alliance · BS IT · 4th yr</div>
+        <div class="pf">"Transparent funds, faster Wi-Fi, longer lib hours."</div></div>
+      </div>
+      <div class="row">
+        <span class="bub"></span>
+        <div><div class="nm">Julian Reyes</div><div class="mt">Independent · BS Nursing · 3rd yr</div>
+        <div class="pf">"Cheaper photocopies, more student lounges."</div></div>
+      </div>
+      <div class="row">
+        <span class="bub"></span>
+        <div><div class="nm">Anna Cruz</div><div class="mt">ACC Youth List · BS Crim · 4th yr</div>
+        <div class="pf">"Mental-health days, student feedback hotline."</div></div>
+      </div>
+      <div class="prog">
+        <div class="bar"><i style="right:0;"></i></div>
+        <span class="lbl">1/1 answered</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="strip">
+    <span>1,284 ballots cast</span><span class="y">★</span>
+    <span class="r">2 elections live right now</span><span class="y">★</span>
+    <span>1,940 registered voters</span><span class="y">★</span>
+    <span class="r">one vote per position</span><span class="y">★</span>
+    <span>fully confidential</span>
+  </div>
+
+  <div class="section">
+    <div class="sec-title">
+      <h2>On the <em>ballot</em></h2>
+      <span class="note">check 'em before you vote!</span>
+    </div>
+    <div class="grid">
+      <div class="el">
+        <span class="tag live">● Live now</span>
+        <h3>SSG General Elections</h3>
+        <div class="meta">School-wide. President down to 8 senators + your reps.</div>
+        <div class="dates">NOV 18 → NOV 25</div>
+        <a class="go" href="#">Vote →</a>
+      </div>
+      <div class="el">
+        <span class="tag soon">Upcoming</span>
+        <h3>Criminology — DSG</h3>
+        <div class="meta">College of Criminology student government race.</div>
+        <div class="dates">NOV 22 → NOV 28</div>
+        <a class="go" href="#">Details →</a>
+      </div>
+      <div class="el">
+        <span class="tag soon">Upcoming</span>
+        <h3>Nursing — DSG</h3>
+        <div class="meta">College of Nursing student government race.</div>
+        <div class="dates">NOV 24 → NOV 30</div>
+        <a class="go" href="#">Details →</a>
+      </div>
+    </div>
+  </div>
+
+  <div class="how">
+    <h2>// How this works</h2>
+    <div class="steps">
+      <div class="step"><div class="n">01</div><h4>Activate</h4><p>One-time signup with your Student ID. No email required.</p></div>
+      <div class="step"><div class="n">02</div><h4>Log in</h4><p>Student ID + password. That's it. That's the whole thing.</p></div>
+      <div class="step"><div class="n">03</div><h4>Read up</h4><p>Check each candidate's platform. Blank lines are allowed.</p></div>
+      <div class="step"><div class="n">04</div><h4>Submit</h4><p>One ballot per election, sealed on submit. No take-backs.</p></div>
+    </div>
+  </div>
+
+  <footer>
+    <div class="fl">© 2026 ACC Student Elections — made by students, for students</div>
+    <div class="fr"><a href="#">Results</a><a href="#">Help</a><a href="#">Privacy</a></div>
+  </footer>
+</div>
+</body>
+</html>
