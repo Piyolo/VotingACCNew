@@ -9,7 +9,7 @@ services:
     name: voteacc
     runtime: docker
     plan: free
-    region: sin
+    region: singapore
     healthCheckPath: /public/health.php
     envVars:
       - key: DATABASE_URL
