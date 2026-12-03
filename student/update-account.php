@@ -181,40 +181,51 @@ $computedBlocked = $computed ? (bool) $computed['blocked'] : false;
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/style.css">
+    <link rel="stylesheet" href="../assets/theme.css?v=20261129">
+    <link rel="stylesheet" href="../assets/auth.css?v=20261202">
 <style>
+    /* Spacing and positioning for this page only. Loaded AFTER auth.css so
+       these win at equal specificity. Rules auth.css already owns (notice
+       icon, summary box, inputs, footer links, button) are intentionally
+       not duplicated here — duplicating them just left dead code. */
     html, body { margin: 0; min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
-    .page-center {
-        min-height: 100vh; min-height: 100dvh;
-        padding: max(20px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+
+    /* Center the card at every width. align-items:flex-start plus
+       margin:auto on the card centers it when the viewport is tall enough
+       and keeps it top-aligned (never clipped) when content overflows. */
+    .page-center:not(.auth-shell) {
+        justify-content: center;
+        align-items: flex-start;
+        padding: 24px;
+        padding-top: max(24px, env(safe-area-inset-top));
+        padding-bottom: max(24px, env(safe-area-inset-bottom));
     }
-    .page-center .card { max-width: 460px; text-align: left; }
-    .page-center .card-title { text-align: left; }
-    .notice-icon {
-        width: 48px; height: 48px; border-radius: 50%;
-        background: rgba(245, 158, 11, 0.14); color: #b45309;
-        display: flex; align-items: center; justify-content: center;
-        font-size: 1.4rem; margin-bottom: 1rem;
+    .page-center .card {
+        width: min(100%, 460px);
+        max-width: 460px;
+        margin: auto;
     }
-    .notice-icon.lock { background: rgba(100, 116, 139, 0.14); color: #475569; }
-    .student-summary {
-        background: var(--gray-bg); border: 1px solid var(--gray-border);
-        border-radius: 8px; padding: 0.8rem 1rem; margin-bottom: 1.25rem; font-size: 0.9rem;
-    }
-    .student-summary div { margin-bottom: 0.3rem; word-break: break-word; }
-    .student-summary div:last-child { margin-bottom: 0; }
-    .student-summary .label { color: var(--text-muted); }
-    .form select { width: 100%; box-sizing: border-box; font-size: 16px; min-height: 44px; }
-    .field-hint { font-size: .8rem; color: var(--text-muted); margin: .35rem 0 0; }
-    .footer-links { text-align: center; }
-    .footer-links a { display: inline-block; padding: .6rem .5rem; min-height: 44px; box-sizing: border-box; }
-    .btn-large { min-height: 48px; }
-    @media (max-width: 480px) {
-        .page-center { align-items: flex-start; }
-        .page-center .card { padding: 1.4rem 1.1rem; }
+
+    /* Vertical rhythm: title -> lede -> content. */
+    .page-center .card-title { margin: 0 0 8px; }
+    .card-lede { margin: 0 0 20px; }
+
+    /* The summary reads as a grouped box instead of card-on-card, with an
+       even row rhythm (--surface-2 adapts to dark mode). */
+    .student-summary { background: var(--surface-2); }
+    .student-summary div { margin-bottom: 8px; word-break: break-word; }
+
+    /* Footer sits closer to the action above it. */
+    .footer-links { margin-top: 12px; }
+
+    @media (max-width: 700px) {
+        .page-center:not(.auth-shell) {
+            padding: 16px;
+            padding-top: max(16px, env(safe-area-inset-top));
+            padding-bottom: max(16px, env(safe-area-inset-bottom));
+        }
     }
 </style>
-<link rel="stylesheet" href="../assets/theme.css?v=20261129">
-<link rel="stylesheet" href="../assets/auth.css?v=20261124">
 </head>
 <body>
 <a class="skip-link" href="#main-content">Skip to main content</a>
@@ -222,7 +233,7 @@ $computedBlocked = $computed ? (bool) $computed['blocked'] : false;
     <div class="card">
         <div class="notice-icon<?= ($lockReason !== null && !$isForced) ? ' lock' : '' ?>"><?= $isForced ? '⚠' : (($lockReason !== null) ? '🔒' : '🎓') ?></div>
         <h2 class="card-title"><?= $isForced ? 'A quick check before you continue' : 'Enrollment Details' ?></h2>
-        <p class="muted" style="margin-top: -0.5rem;">
+        <p class="muted card-lede">
             <?= $isForced
                 ? "It's been more than 4 years since your on-file start date — tell us your current year level so your record stays accurate."
                 : "Use this only if you're repeating a year or still completing requirements. Most students never need to change anything here." ?>
@@ -277,7 +288,7 @@ $computedBlocked = $computed ? (bool) $computed['blocked'] : false;
                 <p class="field-hint" style="margin-top:1rem;">You can make one change per school year, and not while voting is open.</p>
             <?php endif; ?>
 
-            <button type="submit" class="btn btn-primary btn-large" style="margin-top: 1rem; width:100%;">Save &amp; Continue</button>
+            <button type="submit" class="btn btn-primary btn-large" style="margin-top: 1.25rem; width:100%;">Save &amp; Continue</button>
         </form>
         <?php endif; ?>
 

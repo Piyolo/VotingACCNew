@@ -628,7 +628,7 @@ Assert-True "combined ballot excludes protected election 114" ($chainIds -notcon
 # submit while the elections are still unvoted.
 $homeHtml = ((curl.exe -s -b $jar "$base/student/dashboard.php?page=home") -join "")
 Assert-True "home source has Vote All button id" ($homeHtml -match 'startVoteAllBtn') ""
-Assert-True "home source has Open my ballot label" ($homeHtml -match 'Open my ballot') ""
+Assert-True "home source has Vote for all open elections label" ($homeHtml -match 'Vote for all open elections') ""
 Assert-True "home card links the combined ballot" ($homeHtml -match 'combined=1') ""
 Assert-True "home source opens remaining branch" ($homeHtml -match 'if \(remaining\.length > 0\)') ""
 Assert-True "featured hero selection removed" ($homeHtml -notmatch 'heroActionable') ""
@@ -724,7 +724,7 @@ Assert-True "voted-status compares coerce election id types" ($adminSrc -match '
 #     a segmented Results overview / Election detail switch on the left,
 #     with the primary Official reports action on the right.
 Assert-True "results mode bar keeps the view switch left" ($adminSrc -match '(?s)results-mode-bar[\s\S]{0,300}class="view-switch"[^>]*>\s*<button[^>]*>Results overview</button>\s*<button[^>]*>Election detail</button>\s*</div>') "view switch not isolated"
-Assert-True "Official reports is a standalone primary button on the right" ($adminSrc -match '(?s)results-mode-bar[\s\S]{0,700}<button type="button" class="btn btn-primary[^"]*"[^>]*resultsView=.reports.; renderResults\(\);">Official reports</button>') "reports button not primary/right-side"
+Assert-True "Official reports is a standalone primary button on the right" ($adminSrc -match '(?s)results-mode-bar[\s\S]{0,700}<button type="button" id="resultsReportsView" class="btn btn-primary[^"]*"[^>]*aria-pressed="[^"]+"[^>]*onclick="changeResultsView\(''reports''\)">Official reports</button>') "reports button not primary/right-side"
 Assert-True "reports button shows an active style on the reports view" ($adminSrc -match 'reports-btn-active') "no active style"
 Assert-True "reports active style is defined in CSS" ($adminOverrideCss -match '\.reports-btn-active\s*\{') "CSS rule missing"
 # (b) General includes ranked candidates; SSG/DSG remain winners-only and
@@ -856,14 +856,16 @@ $studentTableCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-
 Assert-True "students table uses fixed layout, no forced base min-width" ($studentTableCss -match 'table-layout:\s*fixed' -and $studentTableCss -notmatch 'min-width\s*:') "table still forced wide"
 $studentWrapCss = [regex]::Match($adminOverrideCss, '#appShell \.students-table-wrap\s*\{[^}]*\}').Value
 Assert-True "students table wrapper contains horizontal overflow" ($studentWrapCss -match '(?:^|;)\s*width:\s*100%' -and $studentWrapCss -match 'max-width:\s*100%' -and $studentWrapCss -match 'overflow-x:\s*auto') "table wrapper does not own overflow"
-$studentWidths = @(10, 18, 18, 20, 9, 7, 9, 11, 6)
+$studentWidths = @(10, 15, 14, 16, 13, 8, 9, 9, 6)
 for ($i = 0; $i -lt $studentWidths.Count; $i++) {
     $column = $i + 1
     $width = $studentWidths[$i]
     Assert-True "students table column $column uses proportional width $width%" ($adminOverrideCss -match "table\.students-table th:nth-child\($column\),\s*#appShell table\.students-table td:nth-child\($column\)\s*\{[^}]*width:\s*$width%") "column $column width missing"
 }
 Assert-True "students table omits individual ballot columns" ($adminSrc -notmatch '<th scope="col">Votes</th>' -and $adminSrc -notmatch '<th scope="col">Participation</th>' -and $adminSrc -notmatch 's\.vote_count') "individual ballot data still rendered"
-Assert-True "student cells carry explicit mobile labels" ($adminSrc -match 'data-label="Student ID"' -and $adminSrc -match 'data-label="Program"' -and $adminSrc -match 'data-label="Faculty"' -and $adminSrc -match 'data-label="School year"' -and $adminSrc -match 'data-label="Year"' -and $adminSrc -match 'data-label="Access Status"' -and $adminSrc -match 'data-label="Student Status"' -and $adminSrc -match 'data-label="Actions"') "mobile field labels missing"
+Assert-True "student cells carry explicit mobile labels" ($adminSrc -match 'data-label="Student ID"' -and $adminSrc -match 'data-label="Program"' -and $adminSrc -match 'data-label="Faculty"' -and $adminSrc -match 'data-label="School year started"' -and $adminSrc -match 'data-label="Year level"' -and $adminSrc -match 'data-label="Access Status"' -and $adminSrc -match 'data-label="Student Status"' -and $adminSrc -match 'data-label="Actions"') "mobile field labels missing"
+Assert-True "student roster uses the clarified school-year and year-level headers" ($adminSrc -match '<th scope="col">School year started</th>' -and $adminSrc -match '<th scope="col">Year level</th>' -and $adminSrc -notmatch '<th scope="col">School year</th>' -and $adminSrc -notmatch '<th scope="col">Year</th>') "student headers are not clarified"
+Assert-True "student school-year filter is wired to stable record IDs and resets" ($adminSrc -match 'aria-label="Filter by school year started"' -and $adminSrc -match '<option value="">All school years</option>' -and $adminSrc -match 'studentFilters\.schoolYear && String\(s\.school_year_id\) !== String\(studentFilters\.schoolYear\)' -and [regex]::Matches($adminSrc, "schoolYear:''").Count -ge 2) "school-year filter is incomplete"
 Assert-True "mobile student labels use field metadata" ($adminOverrideCss -match 'table\.students-table td::before\s*\{[^}]*content:\s*attr\(data-label\)' -and $adminOverrideCss -notmatch 'table\.students-table td:nth-child\(\d+\)::before\s*\{\s*content:') "mobile labels still depend on cell position"
 $studentCellCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table td\s*\{[^}]*\}').Value
 $studentHeaderCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table th\s*\{[^}]*\}').Value
@@ -873,13 +875,16 @@ $studentActionHeaderCss = [regex]::Match($adminOverrideCss, '#appShell table\.st
 Assert-True "student actions headers fit the requested narrow column" ($studentActionHeaderCss -match 'font-size:\s*9\.5px' -and $studentActionHeaderCss -match 'letter-spacing:\s*0\.01em') "actions header still clips"
 $studentFacultyCss = [regex]::Match($adminOverrideCss, '#appShell \.students-table td:nth-child\(4\)\s*\{[^}]*\}').Value
 Assert-True "student faculty names stay on one bounded line" ($studentFacultyCss -match 'white-space:\s*nowrap' -and $studentFacultyCss -match 'overflow:\s*hidden' -and $studentFacultyCss -match 'text-overflow:\s*ellipsis') "faculty names still wrap or overlap"
-Assert-True "compact student fields and actions carry alignment classes" ($adminSrc -match 'data-label="Student ID" class="student-nowrap"' -and $adminSrc -match 'data-label="School year" class="student-nowrap"' -and $adminSrc -match 'data-label="Year" class="student-nowrap"' -and $adminSrc -match 'data-label="Access Status" class="student-nowrap"' -and $adminSrc -match 'data-label="Student Status" class="student-nowrap"' -and $adminSrc -match '<th scope="col" class="student-actions">Actions</th>' -and $adminSrc -match 'data-label="Actions" class="student-actions"') "table alignment classes missing"
-$studentPillCss = [regex]::Match($adminOverrideCss, '#appShell \.students-table \.status-pill\s*\{[^}]*\}').Value
-Assert-True "student status values use compact pill badges" ($studentPillCss -match 'display:\s*inline-block' -and $studentPillCss -match 'padding:\s*10px 2\.5px' -and $studentPillCss -match 'border-radius:\s*999px' -and $studentPillCss -match 'font-size:\s*12px' -and $studentPillCss -match 'white-space:\s*nowrap') "status badges are not compact pills"
-Assert-True "long student status badges remain inside their column" ($studentPillCss -match 'box-sizing:\s*border-box' -and $studentPillCss -match 'max-width:\s*100%' -and $studentPillCss -match 'overflow:\s*hidden' -and $studentPillCss -match 'text-overflow:\s*ellipsis') "long status badges overlap adjacent columns"
+Assert-True "compact student fields and actions carry alignment classes" ($adminSrc -match 'data-label="Student ID" class="student-nowrap"' -and $adminSrc -match 'data-label="School year started" class="student-nowrap"' -and $adminSrc -match 'data-label="Year level" class="student-nowrap"' -and $adminSrc -notmatch 'data-label="Access Status" class="student-nowrap"' -and $adminSrc -notmatch 'data-label="Student Status" class="student-nowrap"' -and $adminSrc -match '<th scope="col" class="student-actions">Actions</th>' -and $adminSrc -match 'data-label="Actions" class="student-actions"') "table alignment classes missing"
+Assert-True "student status cells omit badge markup" ($adminSrc -notmatch 'data-label="Access Status"[^\r\n]*status-pill' -and $adminSrc -notmatch 'data-label="Student Status"[^\r\n]*status-pill') "student statuses still render badge markup"
+Assert-True "student status cells have no badge surface styling" ($adminOverrideCss -notmatch '#appShell \.students-table \.status-pill' -and $studentCellCss -match 'color:\s*var\(--ink\)') "student statuses still use colored badge surfaces"
 Assert-True "student cells wrap long values instead of clipping" ($studentCellCss -match 'white-space:\s*normal' -and $studentCellCss -match 'overflow-wrap:\s*anywhere' -and $studentCellCss -notmatch 'text-overflow:\s*ellipsis' -and $studentCellCss -notmatch 'overflow:\s*hidden') "cells do not wrap cleanly"
 $mobileStudentCellCss = [regex]::Match($adminOverrideCss, '#appShell table\.students-table td,\s*#appShell table\.students-table td:first-child\s*\{[^}]*\}').Value
 Assert-True "mobile student cells restore visible wrapping" ($mobileStudentCellCss -match 'white-space:\s*normal' -and $mobileStudentCellCss -match 'overflow:\s*visible' -and $mobileStudentCellCss -match 'text-overflow:\s*clip') "mobile cells retain desktop clipping"
+$mobileStudentFacultyCss = (([regex]::Matches($adminOverrideCss, '#appShell table\.students-table td:nth-child\(4\)\s*\{[^}]*\}') | Select-Object -Last 1).Value)
+Assert-True "mobile faculty values wrap instead of retaining desktop ellipsis" ($mobileStudentFacultyCss -match 'white-space:\s*normal' -and $mobileStudentFacultyCss -match 'overflow:\s*visible' -and $mobileStudentFacultyCss -match 'text-overflow:\s*clip') "mobile faculty still truncates"
+$narrowMobileStudentRowCss = (([regex]::Matches($adminOverrideCss, '#appShell table\.students-table tr\s*\{[^}]*\}') | Select-Object -Last 1).Value)
+Assert-True "narrow mobile voter records preserve full status labels" ($narrowMobileStudentRowCss -match 'grid-template-columns:\s*minmax\(0,\s*1fr\)') "narrow mobile cards still force two cramped columns"
 $studentNameCss = [regex]::Match($adminOverrideCss, '#appShell \.name-cell \.nm\s*\{[^}]*\}').Value
 $studentSubCss = [regex]::Match($adminOverrideCss, '#appShell \.name-cell \.sub\s*\{[^}]*\}').Value
 Assert-True "student names and programs explicitly override old ellipsis rules" ($studentNameCss -match 'overflow:\s*visible' -and $studentNameCss -match 'text-overflow:\s*clip' -and $studentSubCss -match 'overflow:\s*visible' -and $studentSubCss -match 'text-overflow:\s*clip') "legacy ellipsis override missing"

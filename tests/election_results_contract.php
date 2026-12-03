@@ -105,6 +105,18 @@ if (function_exists('publicResultsRowsHtml')) {
     ], 'ended');
     checkResultContract('public results do not arbitrarily highlight a cutoff-tied candidate', substr_count($cutoffTieHtml, 'cand-row is-winner') === 1 && substr_count($cutoffTieHtml, 'is-cutoff-tie') === 2 && str_contains($cutoffTieHtml, 'Cutoff tie'));
 
+    $multiSeatTieHtml = publicResultsRowsHtml([
+        'winner_count' => 3,
+        'candidates' => [
+            ['id' => 1, 'name' => 'Sophia Gray', 'vote_count' => 120],
+            ['id' => 2, 'name' => 'Mark Santos', 'vote_count' => 90],
+            ['id' => 3, 'name' => 'Ana Cruz', 'vote_count' => 90],
+            ['id' => 4, 'name' => 'Leo Ramos', 'vote_count' => 90],
+            ['id' => 5, 'name' => 'Eli Five', 'vote_count' => 50],
+        ],
+    ], 'ended');
+    checkResultContract('public multi-seat cutoff ties highlight only clear winners and every cutoff candidate', substr_count($multiSeatTieHtml, 'cand-row is-winner') === 1 && substr_count($multiSeatTieHtml, 'is-cutoff-tie') === 3 && str_contains($multiSeatTieHtml, 'Cutoff tie'));
+
     $sharedRankHtml = publicResultsRowsHtml([
         'winner_count' => 3,
         'candidates' => [
@@ -142,7 +154,7 @@ checkResultContract('admin publication status recognizes legacy ended', str_cont
 checkResultContract('admin reports recognize legacy ended as finished', str_contains($admin, "['closed', 'archived', 'ended']"));
 checkResultContract('winners-only print table contains only position and candidate columns', preg_match('/<th(?: scope="col")?>Position<\/th><th(?: scope="col")?>Candidate Name<\/th>/', $admin) === 1 && !str_contains($admin, '<th>Election</th>'));
 checkResultContract('General print keeps election titles and moves position names above tables', str_contains($admin, '<h4>${escapeHtml(position.title)}</h4>') && !str_contains($admin, '<th>Position</th><th>Ranking</th>'));
-checkResultContract('General print winner ranks use a plain underline', str_contains($admin, '.general-position-table .is-winner .candidate-rank') && str_contains($admin, 'text-decoration:underline'));
+checkResultContract('General print winners are bold red 14pt with a plain (not underlined) rank', str_contains($admin, '.general-position-table .is-winner td{color:#ee0000;font-size:14pt;font-weight:700;}') && str_contains($admin, '.general-position-table .is-winner .candidate-rank{font-weight:700;}') && !str_contains($admin, 'text-decoration:underline'));
 checkResultContract('General preview keeps vote counts in the right-hand grid column on phones', preg_match('/#appShell\s+\.general-section\s+\.ranked-candidate\s+\.candidate-votes\s*\{[^}]*grid-column:\s*auto\s*;/s', $adminStyles) === 1);
 
 if ($failures > 0) {

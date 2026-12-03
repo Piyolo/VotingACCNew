@@ -1758,14 +1758,6 @@ html[data-theme="dark"] #appShell .election-card.election-record.status-closed {
     padding: 17px;
 }
 
-#appShell .record-code {
-    color: var(--muted);
-    font-family: var(--font-mono);
-    font-size: 12px;
-    font-weight: 500;
-    letter-spacing: 0.06em;
-}
-
 #appShell .record-main {
     display: flex;
     align-items: center;
@@ -3247,35 +3239,6 @@ html[data-theme="dark"] #appShell .election-card.election-record.status-closed {
     text-align: right;
 }
 
-#appShell .students-table .status-pill {
-    display: inline-block;
-    box-sizing: border-box;
-    max-width: 100%;
-    padding: 10px 2.5px;
-    overflow: hidden;
-    border: 1px solid var(--line);
-    border-radius: 999px;
-    background: var(--surface-2);
-    color: var(--muted);
-    font-size: 12px;
-    font-weight: 500;
-    line-height: 1.25;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-#appShell .students-table .status-pill.active {
-    border-color: color-mix(in srgb, var(--success) 28%, var(--line));
-    background: var(--success-soft);
-    color: var(--success);
-}
-
-#appShell .students-table .status-pill.suspended {
-    border-color: color-mix(in srgb, var(--danger) 28%, var(--line));
-    background: var(--danger-soft);
-    color: var(--danger);
-}
-
 #appShell .row-actions {
     display: flex;
     justify-content: flex-end;
@@ -3576,13 +3539,39 @@ html[data-theme="dark"] #appShell .election-card.election-record.status-closed {
     grid-column: 1 / -1;
 }
 
+#appShell .results-chart-grid {
+    margin-bottom: 20px;
+}
+
+#appShell .chart-card-data {
+    margin: 10px 0 0;
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    line-height: 1.6;
+}
+
 #appShell .chart-card {
     min-width: 0;
-    padding: 17px;
+    padding: 24px;
     border: 1px solid var(--line);
     border-radius: var(--admin-radius);
     background: var(--surface);
     box-shadow: none;
+}
+
+/* Visually-hidden accessible equivalents (screen-reader-only data
+   summaries beside each chart, plus header cells like "Actions"). */
+#appShell .sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
 }
 
 #appShell .chart-card-head {
@@ -5578,7 +5567,7 @@ body > .idle-banner .btn {
 }
 
 #appShell .roster-filter-search {
-    grid-column: span 4;
+    grid-column: span 3;
 }
 
 #appShell .roster-filter-faculty {
@@ -5589,8 +5578,12 @@ body > .idle-banner .btn {
     grid-column: span 2;
 }
 
-#appShell .roster-filter-year {
+#appShell .roster-filter-school-year {
     grid-column: span 2;
+}
+
+#appShell .roster-filter-year {
+    grid-column: span 1;
 }
 
 #appShell .roster-filter-access {
@@ -5655,13 +5648,13 @@ body > .idle-banner .btn {
 }
 
 #appShell table.students-table th:nth-child(1), #appShell table.students-table td:nth-child(1) { width: 10%; }
-#appShell table.students-table th:nth-child(2), #appShell table.students-table td:nth-child(2) { width: 18%; }
-#appShell table.students-table th:nth-child(3), #appShell table.students-table td:nth-child(3) { width: 18%; }
-#appShell table.students-table th:nth-child(4), #appShell table.students-table td:nth-child(4) { width: 20%; }
-#appShell table.students-table th:nth-child(5), #appShell table.students-table td:nth-child(5) { width: 9%; }
-#appShell table.students-table th:nth-child(6), #appShell table.students-table td:nth-child(6) { width: 7%; }
+#appShell table.students-table th:nth-child(2), #appShell table.students-table td:nth-child(2) { width: 15%; }
+#appShell table.students-table th:nth-child(3), #appShell table.students-table td:nth-child(3) { width: 14%; }
+#appShell table.students-table th:nth-child(4), #appShell table.students-table td:nth-child(4) { width: 16%; }
+#appShell table.students-table th:nth-child(5), #appShell table.students-table td:nth-child(5) { width: 13%; }
+#appShell table.students-table th:nth-child(6), #appShell table.students-table td:nth-child(6) { width: 8%; }
 #appShell table.students-table th:nth-child(7), #appShell table.students-table td:nth-child(7) { width: 9%; }
-#appShell table.students-table th:nth-child(8), #appShell table.students-table td:nth-child(8) { width: 11%; }
+#appShell table.students-table th:nth-child(8), #appShell table.students-table td:nth-child(8) { width: 9%; }
 #appShell table.students-table th:nth-child(9), #appShell table.students-table td:nth-child(9) { width: 6%; }
 
 #appShell .students-table .row-actions .btn {
@@ -5917,8 +5910,42 @@ body > .idle-banner .btn {
     background: var(--surface);
 }
 
-#appShell .report-controls .pill-toggle {
+#appShell .report-controls .report-scope-toggle {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
     margin: 15px 0;
+    padding: 4px;
+    border: 1px solid var(--line);
+    border-radius: var(--admin-radius);
+    background: var(--surface-2);
+}
+
+#appShell .report-controls .report-scope-toggle button {
+    min-width: 0;
+    min-height: 44px;
+    padding: 7px 6px;
+    border: 1px solid transparent;
+    border-radius: calc(var(--admin-radius) - 3px);
+    background: transparent;
+    color: var(--muted);
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    cursor: pointer;
+}
+
+#appShell .report-controls .report-scope-toggle button:hover {
+    background: var(--surface);
+    color: var(--ink);
+}
+
+#appShell .report-controls .report-scope-toggle button.selected {
+    border-color: var(--brand-green-primary);
+    background: var(--brand-green-primary);
+    color: var(--on-accent);
 }
 
 #appShell .report-controls .field-inline {
@@ -6015,6 +6042,10 @@ body > .idle-banner .btn {
     font-size: 12px;
 }
 
+html[data-theme="dark"] #appShell .report-preview-label {
+    color: var(--brand-green-accent);
+}
+
 #appShell .report-actions {
     display: flex;
     flex-wrap: wrap;
@@ -6060,7 +6091,218 @@ body > .idle-banner .btn {
 }
 
 #appShell .report-section {
-    padding: 0 20px 17px;
+    padding: 10mm 25.4mm 25.4mm;
+}
+
+#appShell .report-paper {
+    font-family: Aptos, Calibri, 'Segoe UI', Arial, sans-serif;
+    border-bottom: 1px solid var(--line);
+}
+
+#appShell .report-paper:last-child {
+    border-bottom: 0;
+}
+
+/* ---- Official report paper: 1:1 with the Word templates ------------------
+   Word defaults carried over: Aptos 12pt, paragraph spacing after = 8pt and
+   line spacing "multiple 1.158" (= 1.39 x font size), table cells use single
+   spacing (1.21 x font size) with 0.075in (5.4pt) left/right cell padding.
+   Image sizes are the exact .docx EMU extents (991772 / 1983545 x 332710). */
+#appShell .report-paper {
+    --report-rest: #404040;
+    --report-win: #ee0000;
+    font-size: 12pt;
+    line-height: 1.39;
+}
+
+html[data-theme="dark"] #appShell .report-paper {
+    --report-rest: #c5ccc7;
+    --report-win: #ff5a5a;
+}
+
+#appShell .report-paper-seal,
+#appShell .report-paper-wordmark {
+    display: block;
+    margin: 0 auto;
+    border: 0;
+    max-width: 100%;
+}
+
+#appShell .report-paper-seal {
+    width: 78.09pt;
+    height: 78.09pt;
+    margin-bottom: 10.2pt;
+}
+
+#appShell .report-paper-wordmark {
+    width: 156.19pt;
+    height: 26.2pt;
+    margin-bottom: 1.2pt;
+}
+
+/* The artwork is dark-on-white; keep it legible on the dark paper. */
+html[data-theme="dark"] #appShell .report-paper-seal {
+    border-radius: 50%;
+    background: #fff;
+}
+
+html[data-theme="dark"] #appShell .report-paper-wordmark {
+    filter: invert(1);
+    mix-blend-mode: screen;
+}
+
+#appShell .report-paper-kicker,
+#appShell .report-paper-year {
+    margin: 0;
+    color: var(--ink);
+    font-size: 14pt;
+    line-height: 1.39;
+    text-align: center;
+}
+
+#appShell .report-paper-title {
+    position: relative;
+    margin: 0 0 8pt;
+    color: var(--ink);
+    font-size: 18pt;
+    font-weight: 700;
+    line-height: 1.39;
+    text-align: center;
+}
+
+/* The 1.5pt black rule drawn under the title in the template
+   (a 465.75pt connector that drops 2.2pt across its width). */
+#appShell .report-paper-title::after {
+    content: "";
+    position: absolute;
+    top: 25.2pt;
+    left: 0;
+    width: 465.75pt;
+    max-width: 100%;
+    border-top: 1.5pt solid currentColor;
+    transform: rotate(0.27deg);
+    transform-origin: left top;
+    pointer-events: none;
+}
+
+#appShell .report-paper-org {
+    margin: 0;
+    color: var(--ink);
+    font-size: 16pt;
+    font-weight: 700;
+    line-height: 1.39;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+/* 12pt bold, 8pt after, plus the template's trailing line break (one more
+   12pt line = 16.68pt). */
+#appShell .report-paper-election {
+    margin: 0 0 24.68pt;
+    color: var(--ink);
+    font-size: 12pt;
+    font-weight: 700;
+    line-height: 1.39;
+    text-align: center;
+    text-transform: uppercase;
+}
+
+/* Winners table sits ~1.5pt lower than the General heading gap in Word. */
+#appShell .winners-section .report-paper-election {
+    margin-bottom: 26.18pt;
+}
+
+#appShell .general-position-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+#appShell .general-position-table td {
+    padding: 0 5.4pt;
+    border: 0;
+    color: var(--report-rest);
+    font-size: 12pt;
+    line-height: 1.21;
+    text-align: left;
+    vertical-align: top;
+}
+
+#appShell .general-position-table .candidate-rank {
+    width: 33.33%;
+}
+
+#appShell .general-position-table .candidate-name {
+    width: 33.34%;
+}
+
+#appShell .general-position-table .candidate-votes {
+    width: 33.33%;
+    text-align: right;
+}
+
+/* First place: bold, 14pt, red (EE0000) across rank, name and votes. */
+#appShell .general-position-table .is-winner td {
+    color: var(--report-win);
+    font-size: 14pt;
+    font-weight: 700;
+}
+
+#appShell .general-position-table .is-winner .candidate-name {
+    text-transform: uppercase;
+}
+
+#appShell .report-winners-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+}
+
+#appShell .report-winners-table th,
+#appShell .report-winners-table td {
+    padding: 0 5.4pt;
+    border: 0;
+    color: var(--ink);
+    font-size: 14pt;
+    font-weight: 700;
+    line-height: 1.21;
+    text-align: left;
+    vertical-align: top;
+}
+
+#appShell .report-winners-table tbody td:last-child {
+    text-align: right;
+}
+
+#appShell .report-winners-table tbody td {
+    text-transform: uppercase;
+}
+
+#appShell .report-winners-table tbody td.tie-cell,
+#appShell .report-winners-table tbody td.who-none {
+    text-transform: none;
+}
+
+#appShell .report-winners-table thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+#appShell .report-winners-table td:first-child {
+    width: 50%;
+}
+
+#appShell .report-winners-table .who-none {
+    color: var(--muted);
+    font-style: italic;
+    font-weight: 400;
 }
 
 #appShell .report-section > h4 {
@@ -6068,19 +6310,19 @@ body > .idle-banner .btn {
 }
 
 #appShell .report-position {
-    padding: 12px 0;
-    border-top: 1px solid var(--line);
-}
-
-#appShell .report-position:first-of-type {
-    border-top: 0;
+    margin: 0 0 26.21pt;
+    break-inside: avoid;
+    page-break-inside: avoid;
 }
 
 #appShell .report-position > h5 {
-    margin: 0 0 8px;
+    margin: 0 0 9.25pt;
     color: var(--ink);
-    font-size: 13px;
-    font-weight: 600;
+    font-size: 14pt;
+    font-weight: 700;
+    line-height: 1.39;
+    text-align: left;
+    text-transform: uppercase;
 }
 
 #appShell .ranked-candidates {
@@ -6458,7 +6700,7 @@ html[data-theme="dark"] #appShell .faculty-record.is-editing .name-field {
 
 @media (max-width: 1280px) {
     #appShell table.students-table {
-        min-width: 1180px;
+        min-width: 1360px;
     }
 
     #appShell .roster-filter-grid {
@@ -6471,6 +6713,7 @@ html[data-theme="dark"] #appShell .faculty-record.is-editing .name-field {
 
     #appShell .roster-filter-faculty,
     #appShell .roster-filter-program,
+    #appShell .roster-filter-school-year,
     #appShell .roster-filter-year,
     #appShell .roster-filter-access {
         grid-column: span 3;
@@ -6528,6 +6771,7 @@ html[data-theme="dark"] #appShell .faculty-record.is-editing .name-field {
 
     #appShell .roster-filter-faculty,
     #appShell .roster-filter-program,
+    #appShell .roster-filter-school-year,
     #appShell .roster-filter-year,
     #appShell .roster-filter-access {
         grid-column: span 1;
@@ -6589,6 +6833,12 @@ html[data-theme="dark"] #appShell .faculty-record.is-editing .name-field {
         font-weight: 600;
         letter-spacing: 0.04em;
         text-transform: uppercase;
+    }
+
+    #appShell table.students-table td:nth-child(4) {
+        white-space: normal;
+        overflow: visible;
+        text-overflow: clip;
     }
 
     #appShell table.students-table .name-cell-text {
@@ -6654,8 +6904,7 @@ html[data-theme="dark"] #appShell .faculty-record.is-editing .name-field {
     }
 
     #appShell .report-section {
-        padding-right: 15px;
-        padding-left: 15px;
+        padding: 24px 15px;
     }
 
     #appShell .faculty-record {
@@ -6686,6 +6935,10 @@ html[data-theme="dark"] #appShell .faculty-record.is-editing .name-field {
 
 @media (max-width: 460px) {
     #appShell .roster-filter-grid {
+        grid-template-columns: minmax(0, 1fr);
+    }
+
+    #appShell table.students-table tr {
         grid-template-columns: minmax(0, 1fr);
     }
 

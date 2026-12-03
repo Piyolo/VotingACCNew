@@ -24,3 +24,9 @@ node_modules/
 
 # Local brainstorming companion artifacts
 .superpowers/
+
+# Browser automation artifacts
+.playwright-mcp/
+
+# One-time handoff archive (the report-export-for-claude/ folder is tracked)
+report-export-for-claude.zip

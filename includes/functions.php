@@ -141,6 +141,12 @@ function formatDisplayDate(?string $value): string
     }
 }
 
+function eligibleVoterSqlCondition(string $alias = 'u'): string
+{
+    $safeAlias = preg_replace('/[^a-z0-9_]/i', '', $alias) ?: 'u';
+    return $safeAlias . ".registration_status = 'active' AND " . $safeAlias . ".account_status NOT IN ('dropped','graduated')";
+}
+
 function electionResultsVisible(?string $visibility, ?string $status, ?string $endDate, ?int $targetSchoolYearStart, ?DateTimeInterface $now = null): bool
 {
     if ($status === 'draft' || $visibility === 'never'
@@ -187,12 +193,16 @@ function electionTieOutcome(array $positions, ?string $status = null): array
         $hasTie = $terminal && $winnerCount > 0 && count($candidates) > $winnerCount
             && $cutoffVotes > 0 && $candidates[$winnerCount]['vote_count'] === $cutoffVotes;
         $tiedIds = $hasTie ? array_column(array_filter($candidates, static fn(array $c): bool => $c['vote_count'] === $cutoffVotes), 'id') : [];
+        $hasVotes = array_sum(array_column($candidates, 'vote_count')) > 0;
         $ranked = [];
         $previousVotes = null;
         $previousRank = 0;
         foreach ($candidates as $index => $candidate) {
             $rank = $previousVotes === $candidate['vote_count'] ? $previousRank : $index + 1;
-            $ranked[] = array_replace($candidate, ['rank' => $rank, 'is_winner' => $index < $winnerCount]);
+            $isWinner = $hasVotes && ($hasTie
+                ? $candidate['vote_count'] > $cutoffVotes
+                : $index < $winnerCount);
+            $ranked[] = array_replace($candidate, ['rank' => $rank, 'is_winner' => $isWinner]);
             $previousVotes = $candidate['vote_count'];
             $previousRank = $rank;
         }

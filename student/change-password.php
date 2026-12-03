@@ -105,7 +105,7 @@ $csrfToken = csrfToken();
         .btn:hover { filter: brightness(1.05); }
     </style>
 <link rel="stylesheet" href="../assets/theme.css?v=20261129">
-<link rel="stylesheet" href="../assets/auth.css?v=20261124">
+<link rel="stylesheet" href="../assets/auth.css?v=20261202">
 </head>
 <body>
     <a class="skip-link" href="#main-content">Skip to main content</a>

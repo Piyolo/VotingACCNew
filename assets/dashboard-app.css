@@ -893,17 +893,16 @@
         vertical-align: middle;
     }
 
+    /* Candidate card layout: photo leads on the left, name + party fill the
+       middle, and the selection bubble sits on the far right, vertically
+       centered (align-items: center on the card). */
     .candidate-avatar {
-        width: 64px; height: 64px; border-radius: 50%; object-fit: cover; background: var(--card-2);
+        width: 76px; height: 76px; border-radius: 50%; object-fit: cover; background: var(--card-2);
         border: 2px solid var(--card); box-shadow: 0 2px 6px rgba(0,0,0,0.1); flex-shrink: 0;
-        margin-left: auto;
     }
     .ballot-candidate-body { display: flex; flex-direction: column; gap: 0.2rem; min-width: 0; flex: 1; }
     .ballot-candidate-name { font-weight: 700; font-size: 1.05rem; color: var(--text); }
     .ballot-candidate-party { font-size: 0.8rem; font-weight: 600; color: #166534; }
-    .ballot-candidate-meta { display: flex; flex-wrap: wrap; gap: 0.5rem; font-size: 0.78rem; color: var(--text-secondary); }
-    .ballot-candidate-meta span:not(:last-child)::after { content: '·'; margin-left: 0.5rem; color: var(--border-strong); }
-    .ballot-candidate-platform { font-size: 0.82rem; color: var(--text); margin-top: 0.35rem; line-height: 1.45; }
 
     /* End-of-ballot submit block (no review step — the confirm modal is
        the final gate) */
@@ -932,17 +931,12 @@
     .ballot-modal-card .modal-actions { display: flex; justify-content: center; gap: 0.75rem; margin-top: 0.25rem; }
 
     @media (max-width: 640px) {
-        .ballot-candidate { flex-wrap: wrap; align-items: center; }
-        .ballot-bubble { order: 1; }
-        .candidate-avatar { order: 2; margin-left: auto; }
-        .ballot-candidate-body { order: 3; flex-basis: 100%; margin-top: 0.6rem; }
+        /* Same one-row layout as desktop: photo left, name + party middle,
+           bubble right — only the sizes tighten down. */
+        .ballot-candidate { gap: 0.75rem; padding: 0.85rem 0.9rem; }
         .ballot-title { font-size: 1.1rem; }
         .ballot-position-title { font-size: 1.25rem; }
-        .candidate-avatar { width: 52px; height: 52px; }
-        /* Combined ballot heading stacks its progress bar onto its own row */
-        .ballot-election-heading { flex-wrap: wrap; }
-        .ballot-group-progress { order: 3; flex-basis: 100%; min-width: 0; flex-direction: row; align-items: center; justify-content: space-between; gap: 0.75rem; }
-        .ballot-group-track { flex: 1; width: auto; }
+        .candidate-avatar { width: 56px; height: 56px; }
     }
 
     /* ================= DASHBOARD HOME ================= */

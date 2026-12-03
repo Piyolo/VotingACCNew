@@ -28,31 +28,41 @@ function authRule(string $css, string $selector): string
 
 $authCss = file_get_contents($root . '/assets/auth.css');
 $pages = [
-    'student login' => ['student/login.php', 'auth-student', 'Student sign in', 'loginTitle', 'loginForm'],
-    'admin login' => ['admin/login.php', 'auth-admin', 'Admin sign in', 'adminLoginTitle', 'adminLoginForm'],
-    'registration' => ['student/register.php', 'auth-register', 'Activate your account', 'activationTitle', 'lookupForm'],
+    'student login' => ['student/login.php', 'auth-student', 'Student sign in', 'loginTitle', 'loginForm', 'solo'],
+    'admin login' => ['admin/login.php', 'auth-admin', 'Admin sign in', 'adminLoginTitle', 'adminLoginForm', 'solo'],
+    'registration' => ['student/register.php', 'auth-register', 'Activate your account', 'activationTitle', 'lookupForm', 'solo'],
 ];
 
-foreach ($pages as $name => [$path, $bodyClass, $heading, $headingId, $formId]) {
+foreach ($pages as $name => [$path, $bodyClass, $heading, $headingId, $formId, $shell]) {
     $page = file_get_contents($root . '/' . $path);
-    assertAuthDesign("{$name} uses the shared authentication shell", str_contains($page, '<body class="auth-page ' . $bodyClass . '">')
-        && str_contains($page, '<main class="page-center auth-shell" id="main-content">')
-        && str_contains($page, '<aside class="auth-brand-panel"')
-        && str_contains($page, '<section class="auth-form-panel"'));
+    if ($shell === 'solo') {
+        assertAuthDesign("{$name} keeps only a centered card without side panels", str_contains($page, '<body class="auth-page ' . $bodyClass . '">')
+            && str_contains($page, '<main class="page-center auth-shell auth-solo" id="main-content">')
+            && str_contains($page, '<section class="auth-form-panel"')
+            && !str_contains($page, '<aside')
+            && !str_contains($page, 'auth-brand-panel')
+            && !str_contains($page, 'auth-panel-bar')
+            && !str_contains($page, 'Back to Home'));
+    } else {
+        assertAuthDesign("{$name} uses the shared authentication shell", str_contains($page, '<body class="auth-page ' . $bodyClass . '">')
+            && str_contains($page, '<main class="page-center auth-shell" id="main-content">')
+            && str_contains($page, '<aside class="auth-brand-panel"')
+            && str_contains($page, '<section class="auth-form-panel"'));
+        assertAuthDesign("{$name} keeps school identity and purposeful access guidance", str_contains($page, 'auth-brand-lockup')
+            && str_contains($page, 'alt="Aklan Catholic College logo"')
+            && str_contains($page, 'accvote.')
+            && str_contains($page, 'Aklan Catholic College')
+            && str_contains($page, 'auth-brand-title')
+            && str_contains($page, '<ol class="auth-brand-points">')
+            && preg_match('/<ol class="auth-brand-points">[\s\S]*?<li>[\s\S]*?<li>[\s\S]*?<li>[\s\S]*?<\/ol>/', $page) === 1);
+        assertAuthDesign("{$name} keeps a project-local home action above the form", str_contains($page, 'class="auth-panel-bar"')
+            && str_contains($page, "appUrl('public/landingpage.php')")
+            && str_contains($page, 'Back to Home'));
+    }
     assertAuthDesign("{$name} loads only the current shared auth styles", str_contains($page, '../assets/theme.css?v=20261129')
-        && str_contains($page, '../assets/auth.css?v=20261129')
+        && str_contains($page, '../assets/auth.css?v=20261202')
         && !str_contains($page, '<style>')
         && !str_contains($page, '../assets/style.css'));
-    assertAuthDesign("{$name} keeps school identity and purposeful access guidance", str_contains($page, 'auth-brand-lockup')
-        && str_contains($page, 'alt="Aklan Catholic College logo"')
-        && str_contains($page, 'accvote.')
-        && str_contains($page, 'Aklan Catholic College')
-        && str_contains($page, 'auth-brand-title')
-        && str_contains($page, '<ol class="auth-brand-points">')
-        && preg_match('/<ol class="auth-brand-points">[\s\S]*?<li>[\s\S]*?<li>[\s\S]*?<li>[\s\S]*?<\/ol>/', $page) === 1);
-    assertAuthDesign("{$name} keeps a project-local home action above the form", str_contains($page, 'class="auth-panel-bar"')
-        && str_contains($page, "appUrl('public/landingpage.php')")
-        && str_contains($page, 'Back to Home'));
     assertAuthDesign("{$name} keeps its primary form and heading", str_contains($page, '<h1 class="card-title" id="' . $headingId . '">' . $heading . '</h1>')
         && str_contains($page, 'id="' . $formId . '"'));
     assertAuthDesign("{$name} removes legacy photo layers and decorative effects", !str_contains($page, 'bg-photo')
@@ -107,6 +117,23 @@ assertAuthDesign('shared shell uses a two-column desktop composition', str_conta
     && str_contains($shell, 'grid-template-columns: minmax(340px, 0.9fr) minmax(480px, 1.1fr)')
     && str_contains($shell, 'min-height: 100dvh')
     && str_contains($shell, 'max-width: 1440px'));
+$soloShell = authRule($authCss, '.auth-shell.auth-solo');
+assertAuthDesign('student auth pages center a single card on the full viewport', str_contains($soloShell, 'display: flex')
+    && str_contains($soloShell, 'align-items: center')
+    && str_contains($soloShell, 'justify-content: center')
+    && str_contains($soloShell, 'background: transparent')
+    && str_contains($soloShell, 'max-width: none'));
+$soloPanel = authRule($authCss, '.auth-shell.auth-solo .auth-form-panel');
+assertAuthDesign('solo shell drops the old form-panel chrome', str_contains($soloPanel, 'width: 100%')
+    && str_contains($soloPanel, 'min-height: 0')
+    && str_contains($soloPanel, 'padding: 0')
+    && str_contains($soloPanel, 'background: transparent'));
+$photoBackdrop = authRule($authCss, 'body.auth-student::before, body.auth-register::before');
+assertAuthDesign('student auth pages blur the school photo behind the cards', str_contains($photoBackdrop, "background-image: url('../assets/school-bg.jpg')")
+    && str_contains($photoBackdrop, 'background-size: cover')
+    && str_contains($photoBackdrop, 'position: fixed')
+    && str_contains($photoBackdrop, 'filter: blur(5px)'));
+assertAuthDesign('photo backdrop sits under a plain readable scrim', str_contains(authRule($authCss, 'body.auth-student::after, body.auth-register::after'), 'background: rgba(12, 24, 19, 0.32)'));
 $brandPanel = authRule($authCss, '.auth-shell .auth-brand-panel');
 assertAuthDesign('brand panel uses the school photo with a solid readable scrim', str_contains($brandPanel, "background-image: url('../assets/school-bg.jpg')")
     && str_contains($brandPanel, 'background-color: var(--navy-900)')
@@ -124,7 +151,7 @@ assertAuthDesign('auth form card keeps the neutral no-shadow surface', str_conta
     && str_contains($card, 'background: var(--surface)')
     && str_contains($card, 'box-shadow: none')
     && str_contains($card, 'animation: none'));
-assertAuthDesign('registration gets a wider practical form column', str_contains(authRule($authCss, '.auth-register'), '--auth-form-width: 600px'));
+assertAuthDesign('registration gets a wider practical form column', preg_match('/\n\.auth-register\s*\{\s*--auth-form-width:\s*600px/s', $authCss) === 1);
 assertAuthDesign('shared auth styles avoid glass, gradients, and ambient motion', !str_contains($authCss, 'backdrop-filter')
     && !str_contains($authCss, 'gradient')
     && !str_contains($authCss, 'bgDrift')
@@ -134,7 +161,7 @@ assertAuthDesign('shared auth styles avoid glass, gradients, and ambient motion'
 assertAuthDesign('shared loading state keeps visible submit feedback', str_contains(authRule($authCss, '.btn-primary.is-loading .btn-spinner'), 'display: inline-block')
     && str_contains(authRule($authCss, '.btn-primary.is-loading .btn-label > span'), 'display: none')
     && str_contains(authRule($authCss, '.btn-primary.is-loading .btn-label::after'), "content: 'Signing in…'"));
-assertAuthDesign('desktop brand panel remains fixed beside long activation forms', str_contains($brandPanel, 'position: sticky')
+assertAuthDesign('desktop brand panel remains fixed as a full-height identity column', str_contains($brandPanel, 'position: sticky')
     && str_contains($brandPanel, 'top: 0')
     && str_contains($brandPanel, 'height: 100dvh'));
 assertAuthDesign('mobile shell explicitly collapses to one column', str_contains($authCss, '@media (max-width: 900px)')

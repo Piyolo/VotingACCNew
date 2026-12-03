@@ -126,8 +126,7 @@ foreach (['#appShell .status-large.closed', '#appShell .status-large.paused', '#
 }
 assertSimplified('admin eyebrow labels use normal case', str_contains(simplifiedRule($admin, '#appShell .eyebrow'), 'text-transform: none'));
 assertSimplified('admin leader badges are not reset by the plain informational-label rule', !preg_match('/#appShell\s+:is\([^)]*\bleader-badge\b[^)]*\)\s*\{[^}]*background:\s*transparent/s', $admin));
-$studentStatusPill = simplifiedRule($admin, '#appShell .students-table .status-pill');
-assertSimplified('admin table status labels use compact pill badges', str_contains($studentStatusPill, 'display: inline-block') && str_contains($studentStatusPill, 'padding: 10px 2.5px') && str_contains($studentStatusPill, 'border-radius: 999px') && str_contains($studentStatusPill, 'font-size: 12px') && str_contains($studentStatusPill, 'white-space: nowrap') && str_contains($studentStatusPill, 'box-sizing: border-box') && str_contains($studentStatusPill, 'max-width: 100%') && str_contains($studentStatusPill, 'overflow: hidden') && str_contains($studentStatusPill, 'text-overflow: ellipsis'));
+assertSimplified('admin table status labels have no badge styling', !str_contains($admin, '#appShell .students-table .status-pill'));
 
 assertSimplified('guide inspector drawer has no drop shadow', str_contains(simplifiedRule($guide, '.drawer'), 'box-shadow: none'));
 assertPlainRule('guide role labels use plain text', $guide, '.role-pill');

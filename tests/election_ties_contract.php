@@ -49,7 +49,22 @@ if (function_exists('electionTieOutcome')) {
     ]], 'closed')['positions'][0]['candidates'];
     checkTieContract('shared outcomes return candidates in tally order', array_column($rankedOutcome, 'id') === [1, 2, 3, 4]);
     checkTieContract('shared outcomes replace stale ranks with competition ranks', array_column($rankedOutcome, 'rank') === [1, 2, 2, 4]);
-    checkTieContract('shared outcomes replace stale winner metadata', array_column($rankedOutcome, 'is_winner') === [true, true, false, false]);
+    checkTieContract('shared outcomes replace stale winner metadata', array_column($rankedOutcome, 'is_winner') === [true, false, false, false]);
+    $multiSeatTie = electionTieOutcome([[
+        'title' => 'Senator',
+        'winner_count' => 3,
+        'candidates' => [
+            ['id' => 1, 'vote_count' => 120],
+            ['id' => 2, 'vote_count' => 90],
+            ['id' => 3, 'vote_count' => 90],
+            ['id' => 4, 'vote_count' => 90],
+            ['id' => 5, 'vote_count' => 50],
+        ],
+    ]], 'closed');
+    checkTieContract('multi-seat cutoff ties mark only candidates above the cutoff as winners', array_column($multiSeatTie['positions'][0]['candidates'], 'is_winner') === [true, false, false, false, false]);
+    checkTieContract('multi-seat cutoff ties expose every cutoff candidate', $multiSeatTie['positions'][0]['tied_candidate_ids'] === [2, 3, 4]);
+    $zeroVoteOutcome = electionTieOutcome([$position('President', 2, [1 => 0, 2 => 0])], 'closed');
+    checkTieContract('shared outcomes do not invent zero-vote winners', array_column($zeroVoteOutcome['positions'][0]['candidates'], 'is_winner') === [false, false]);
 } else {
     checkTieContract('shared server tie outcome helper exists', false);
 }

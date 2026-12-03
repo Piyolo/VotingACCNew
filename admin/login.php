@@ -82,37 +82,14 @@ $csrfToken = csrfToken();
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/theme.css?v=20261129">
-    <link rel="stylesheet" href="../assets/auth.css?v=20261129">
+    <link rel="stylesheet" href="../assets/auth.css?v=20261202">
 </head>
 <body class="auth-page auth-admin">
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<main class="page-center auth-shell" id="main-content">
-    <aside class="auth-brand-panel" aria-label="School identity and election administration">
-        <div class="auth-brand-lockup">
-            <span class="logo-frame"><img src="../assets/logo.png" alt="Aklan Catholic College logo" class="logo" width="64" height="64"></span>
-            <span>
-                <span class="auth-wordmark">accvote.</span>
-                <span class="auth-school-name">Aklan Catholic College</span>
-            </span>
-        </div>
-        <div class="auth-brand-copy">
-            <p class="auth-brand-kicker">Election administration</p>
-            <p class="auth-brand-title">One place for every election.</p>
-            <p class="auth-brand-description">Manage schedules, student records, and verified results from the school election workspace.</p>
-            <ol class="auth-brand-points">
-                <li>Configure positions before voting opens.</li>
-                <li>Keep student records and access current.</li>
-                <li>Publish results from confirmed submissions.</li>
-            </ol>
-        </div>
-    </aside>
-
+<main class="page-center auth-shell auth-solo" id="main-content">
     <section class="auth-form-panel" aria-labelledby="adminLoginTitle">
-        <div class="auth-panel-bar">
-            <a href="<?= appUrl('public/landingpage.php') ?>">&larr; Back to Home</a>
-        </div>
-
         <div class="card" id="loginCard">
+            <p class="auth-eyebrow">Election office · staff access</p>
             <h1 class="card-title" id="adminLoginTitle">Admin sign in</h1>
             <p class="card-subtitle">Manage elections, student records, and results from one workspace.</p>
 
@@ -130,7 +107,13 @@ $csrfToken = csrfToken();
 
                 <div class="form-field">
                     <label for="password">Password</label>
-                    <input type="password" id="password" name="password" required autocomplete="current-password">
+                    <div class="password-field">
+                        <input type="password" id="password" name="password" required autocomplete="current-password">
+                        <button type="button" class="toggle-password-btn" id="togglePasswordBtn" aria-label="Show password" aria-pressed="false">
+                            <svg class="icon-eye" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7-11-7-11-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                            <svg class="icon-eye-off" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.94 10.94 0 0 1 12 19c-7 0-11-7-11-7a20.3 20.3 0 0 1 5.06-5.94M9.9 4.24A10.4 10.4 0 0 1 12 4c7 0 11 7 11 7a20.3 20.3 0 0 1-2.16 3.19M14.12 14.12a3 3 0 1 1-4.24-4.24"></path><line x1="1" y1="1" x2="23" y2="23"></line></svg>
+                        </button>
+                    </div>
                 </div>
 
                 <button type="submit" class="btn-primary" id="submitBtn">
@@ -146,6 +129,19 @@ $csrfToken = csrfToken();
     </section>
 </main>
 <script>
+    const togglePasswordBtn = document.getElementById('togglePasswordBtn');
+    const passwordInput = document.getElementById('password');
+
+    if (togglePasswordBtn && passwordInput) {
+        togglePasswordBtn.addEventListener('click', function () {
+            const isHidden = passwordInput.type === 'password';
+            passwordInput.type = isHidden ? 'text' : 'password';
+            this.classList.toggle('is-visible', isHidden);
+            this.setAttribute('aria-pressed', String(isHidden));
+            this.setAttribute('aria-label', isHidden ? 'Hide password' : 'Show password');
+        });
+    }
+
     const submitBtn = document.getElementById('submitBtn');
     const adminLoginForm = document.getElementById('adminLoginForm');
 

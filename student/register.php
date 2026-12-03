@@ -85,36 +85,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Sora:wght@500;600;700;800&family=Inter:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="../assets/theme.css?v=20261129">
-    <link rel="stylesheet" href="../assets/auth.css?v=20261129">
+    <link rel="stylesheet" href="../assets/auth.css?v=20261202">
 </head>
 <body class="auth-page auth-register">
 <a class="skip-link" href="#main-content">Skip to main content</a>
-<main class="page-center auth-shell" id="main-content">
-    <aside class="auth-brand-panel" aria-label="School identity and account activation">
-        <div class="auth-brand-lockup">
-            <span class="logo-frame"><img src="../assets/logo.png" alt="Aklan Catholic College logo" class="logo" width="64" height="64"></span>
-            <span>
-                <span class="auth-wordmark">accvote.</span>
-                <span class="auth-school-name">Aklan Catholic College</span>
-            </span>
-        </div>
-        <div class="auth-brand-copy">
-            <p class="auth-brand-kicker">Account activation</p>
-            <p class="auth-brand-title">Start with your school record.</p>
-            <p class="auth-brand-description">Use the Student ID already on the school roster. Your official enrollment details are filled in for you.</p>
-            <ol class="auth-brand-points">
-                <li>Your ID must already be in the voter roster.</li>
-                <li>Official identity details stay read-only.</li>
-                <li>Only your year level can be corrected.</li>
-            </ol>
-        </div>
-    </aside>
-
+<main class="page-center auth-shell auth-solo" id="main-content">
     <section class="auth-form-panel" aria-labelledby="activationTitle">
-        <div class="auth-panel-bar">
-            <a href="<?= h(appUrl('public/landingpage.php')) ?>">&larr; Back to Home</a>
-        </div>
-
         <div class="card activation-card<?= $error ? ' has-error' : '' ?>">
             <h1 class="card-title" id="activationTitle">Activate your account</h1>
             <p class="subtitle">Confirm your school record, then create a password for your student account.</p>

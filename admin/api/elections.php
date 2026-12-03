@@ -325,19 +325,18 @@ function electionTurnout(PDO $pdo, int $electionId, string $type, ?string $depar
     $ballotsStmt->execute(['eid' => $electionId]);
     $ballotsCast = (int) $ballotsStmt->fetchColumn();
 
+    $eligibility = eligibleVoterSqlCondition('u');
     if ($type === 'DSG' && $department !== null && $department !== '') {
         $eligStmt = $pdo->prepare("
-            SELECT COUNT(*) FROM users
-            WHERE registration_status = 'active'
-              AND account_status NOT IN ('dropped','graduated')
-              AND department = :dept
+            SELECT COUNT(*) FROM users u
+            WHERE $eligibility
+              AND u.department = :dept
         ");
         $eligStmt->execute(['dept' => $department]);
     } else {
         $eligStmt = $pdo->prepare("
-            SELECT COUNT(*) FROM users
-            WHERE registration_status = 'active'
-              AND account_status NOT IN ('dropped','graduated')
+            SELECT COUNT(*) FROM users u
+            WHERE $eligibility
         ");
         $eligStmt->execute();
     }

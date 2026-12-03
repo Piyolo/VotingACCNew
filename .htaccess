@@ -94,6 +94,14 @@ DirectoryIndex public/index.php
     RewriteEngine On
     RewriteRule ^(login|logout|dashboard|dashboard-data|vote|draft|update-account|change-password|photo|icon)\.php$ /voting-app3-qoder/student/$1.php [R=302,L]
     RewriteRule ^(index|landingpage|results|404|health)\.php$ /voting-app3-qoder/public/$1.php [R=302,L]
+    # Directory-style URLs. DirectoryIndex above only answers at the app
+    # root; inside a subfolder it would look for e.g. admin/public/index.php,
+    # miss, and answer 403 because directory listings are disabled. These
+    # internal rewrites hand /admin and /admin/ to that folder's own
+    # index.php (a session-aware router), so /admin lands on login.php and
+    # /public lands wherever public/index.php sends the session.
+    RewriteRule ^admin/?$ /voting-app3-qoder/admin/index.php [L]
+    RewriteRule ^public/?$ /voting-app3-qoder/public/index.php [L]
 </IfModule>
 
 # Sensible defaults for a PHP app with no uploaded file serving.

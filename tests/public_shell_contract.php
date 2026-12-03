@@ -33,7 +33,8 @@ checkPublicShell('landing does not query or showcase candidates', !str_contains(
 checkPublicShell('landing includes a voting guide', str_contains($landing, 'How voting works'));
 checkPublicShell('landing is a fixed viewport composition', str_contains($landing, 'landing-shell') && str_contains($landing, 'height:100dvh') && str_contains($landing, 'overflow:hidden'));
 checkPublicShell('landing page and live panel do not scroll', preg_match('/\.landing-live\s*\{[^}]*overflow:\s*hidden/s', $landing) === 1 && preg_match('/\.landing-live\s*\{[^}]*overflow-y:\s*auto/s', $landing) !== 1);
-checkPublicShell('short landing viewports compact elections and guide copy', str_contains($landing, '@media (max-width: 900px) and (max-height: 720px)') && preg_match('/\.election-row:nth-child\(n\+2\)\s*\{\s*display:\s*none/s', $landing) === 1 && preg_match('/\.guide-step p\s*\{\s*display:\s*none/s', $landing) === 1);
+checkPublicShell('short landing viewports compact elections and guide copy', str_contains($landing, '@media (max-width: 900px) and (max-height: 720px)') && preg_match('/\.election-list\.is-rotating \.election-row\s*\{\s*display:\s*none/s', $landing) === 1 && preg_match('/\.guide-step p\s*\{\s*display:\s*none/s', $landing) === 1);
+checkPublicShell('landing renders every ongoing election and rotates the reveal window', str_contains($landing, "array_slice") === false && preg_match('/foreach \(\$elections as \$election\)/s', $landing) === 1 && str_contains($landing, "list.classList.add('is-rotating')") && str_contains($landing, "classList.toggle('is-visible'"));
 checkPublicShell('short landscape landing uses both columns without clipping', str_contains($landing, '@media (max-height: 600px) and (min-width: 600px) and (max-width: 900px)') && preg_match('/grid-template-columns:\s*minmax\(0,\s*\.9fr\)\s*minmax\(0,\s*1\.1fr\)/s', $landing) === 1);
 checkPublicShell('short desktop landing limits optional election and guide detail', preg_match('/@media \(max-height: 720px\) and \(min-width: 901px\)\s*\{[\s\S]*?\.election-row:nth-child\(n\+3\)\s*\{\s*display:\s*none;?\s*\}[\s\S]*?\.guide-step p\s*\{\s*display:\s*none;?\s*\}[\s\S]*?\n    \}/', $landing) === 1);
 checkPublicShell('landing mobile grid cannot force a wider layout viewport', preg_match('/html\s*\{[^}]*min-width:\s*0/s', $theme) === 1 && preg_match('/html, body\s*\{[^}]*width:\s*100%/s', $landing) === 1 && preg_match('/@media \(max-width: 900px\)\s*\{\s*\.landing-shell\s*\{[^}]*grid-template-columns:\s*minmax\(0,\s*1fr\)/s', $landing) === 1);
@@ -46,9 +47,9 @@ checkPublicShell('auth cards have no drop shadow', str_contains($authCss, 'box-s
 checkPublicShell('public and auth logos use circular frames', preg_match('/\.brand-logo\s*\{[^}]*border-radius:\s*50%/s', $publicCss) === 1 && preg_match('/\.elec-logo\s*\{[^}]*border-radius:\s*50%/s', $publicCss) === 1 && preg_match('/\.logo-frame\s*\{[^}]*border-radius:\s*50%/s', $authCss) === 1);
 checkPublicShell('legacy and guide brand marks use circular frames', preg_match('/\.logo-small\s*\{[^}]*border-radius:\s*50%/s', $legacyCss) === 1 && preg_match('/\.brand-mark\s*\{[^}]*border-radius:\s*50%/s', $guideCss) === 1);
 $studentLogin = file_get_contents($root . '/student/login.php');
-checkPublicShell('student login identifies the school logo', str_contains($studentLogin, 'alt="Aklan Catholic College logo"'));
+checkPublicShell('student login centers its card over the school photo', str_contains($studentLogin, 'auth-shell auth-solo') && str_contains($authCss, "url('../assets/school-bg.jpg')"));
 $adminLogin = file_get_contents($root . '/admin/login.php');
-checkPublicShell('admin login uses the school logo', str_contains($adminLogin, '<img src="../assets/logo.png"') && !str_contains($adminLogin, 'admin-badge'));
+checkPublicShell('admin login centers its card without a logo lockup', str_contains($adminLogin, 'auth-shell auth-solo') && !str_contains($adminLogin, 'admin-badge') && !str_contains($adminLogin, 'class="logo-frame"'));
 $register = file_get_contents($root . '/student/register.php');
 checkPublicShell('registration links directly to student login', !str_contains($register, '../login.php'));
 $notFound = file_get_contents($root . '/public/404.php');

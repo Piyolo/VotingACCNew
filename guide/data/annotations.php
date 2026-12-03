@@ -177,7 +177,7 @@ return [
                     'id' => 'login-card',
                     'title' => 'The login card',
                     'annotation' => 'login-card',
-                    'intro' => 'The shared authentication shell pairs school identity with a plain server-rendered form, not a single-page app.',
+                    'intro' => 'A single centered card over the school photo keeps this a plain server-rendered form, not a single-page app.',
                 ],
                 [
                     'id' => 'login-form',
@@ -1488,7 +1488,7 @@ return [
             'title' => 'The login card',
             'category' => 'ui',
             'summary' => 'A server-rendered form with no client-side authentication.',
-            'behavior' => 'Shows the title, form, registration link, and a back link in the shared authentication shell. Errors re-render in a plain alert without decorative motion.',
+            'behavior' => 'Shows the title, form, and registration link inside a single card centered over a blurred school photo. Errors re-render in a plain alert without decorative motion.',
             'under_the_hood' => 'login.php starts the session, generates a CSRF token, and renders the full HTML. Authentication happens only when the same URL receives a POST.',
             'code' => [
                 [
@@ -4972,7 +4972,7 @@ return [
             'title' => 'Academic calendar and year-level rules',
             'category' => 'logic',
             'summary' => 'The current school year follows January 1; normal students are recomputed at login while manual repeater levels are preserved.',
-            'behavior' => 'Configuration shows the active calendar school year and its Current badge. Student records keep a stored year level. Activation may correct it with confirmation, and later dashboard corrections require no ongoing election.',
+            'behavior' => 'Settings shows the active calendar school year and its Current badge. Student records keep a stored year level. Activation may correct it with confirmation, and later dashboard corrections require no ongoing election.',
             'under_the_hood' => 'computeYearLevel() subtracts the student\'s school_year_id start_year from the active start year, adds 1, and maps that index against year_levels ordered by sort_order. Index 5 or higher returns blocked=true; login graduates and suspends a normal account instead. A confirmed activation correction changes normal to repeating so this computation cannot overwrite it.',
             'code' => [
                 [
@@ -5011,7 +5011,7 @@ return [
         'sy-promotion' => [
             'id' => 'sy-promotion',
             'match' => ['path' => '/student/login.php'],
-            'selector' => '.auth-brand-lockup',
+            'selector' => '#loginTitle',
             'title' => 'Students move up at first login',
             'category' => 'logic',
             'summary' => 'Normal-status students advance one year automatically on their first login after January 1.',
@@ -5801,8 +5801,8 @@ return [
             'selector' => '.auth-brand-lockup',
             'title' => 'The ACC identity panel',
             'category' => 'ui',
-            'summary' => 'A shared school identity shell for student and admin access.',
-            'behavior' => 'The circular school logo, accvote. wordmark, school photo, and solid scrim establish context. The panel collapses to a compact header on mobile and does not carry any form controls.',
+            'summary' => 'The school identity panel beside the admin sign-in card.',
+            'behavior' => 'The circular school logo, accvote. wordmark, school photo, and solid scrim establish context. The panel collapses to a compact header on mobile and does not carry any form controls. Student sign-in and registration drop this panel for a centered card over the same photo.',
             'under_the_hood' => 'admin/login.php loads the shared theme.css and auth.css files. The identity panel is presentational markup; authentication still happens only on the server.',
             'code' => [
                 [
@@ -5823,7 +5823,7 @@ return [
             'tables' => [],
             'endpoints' => ['admin/login.php'],
             'connections' => [
-                'Student login and registration use the same shell with role-specific guidance.',
+                'Student login and registration reuse the same school photo as a blurred page backdrop.',
                 'startSecureSession() and csrfToken() run before this markup renders.',
             ],
             'defense' => 'Nothing about this screen trusts the browser: no client-side validation gate and no authentication decision in the shared styles.',

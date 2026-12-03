@@ -26,7 +26,8 @@ $currentSchoolYearStart = currentSchoolYearStartYear();
 $elections = array_values(array_filter($elections, function ($e) use ($currentSchoolYearStart) {
     return (int) ($e['target_school_year_start'] ?? 0) === $currentSchoolYearStart;
 }));
-$visibleElections = array_slice($elections, 0, 3);
+// Every ongoing election is rendered; the carousel below reveals a moving
+// window of them (3 on desktop, 2 on most phones, 1 on short phones).
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -91,20 +92,33 @@ $visibleElections = array_slice($elections, 0, 3);
     .hero h1 span::after { content: ""; position: absolute; left: 0; right: 0; bottom: -7px; height: 7px; background: var(--yellow); }
     .hero p { max-width: 35ch; margin: 26px 0 0; color: rgba(255,255,255,.76); font-size: clamp(.94rem, 1.25vw, 1.08rem); line-height: 1.55; }
     .landing-actions { display: flex; flex-wrap: wrap; gap: 10px; }
-    .landing-actions a { min-height: 46px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px; border: 1px solid transparent; border-radius: 6px; font-size: .9rem; font-weight: 700; text-decoration: none; transition: transform .16s ease, background .16s ease, border-color .16s ease; }
-    .landing-actions a:active { transform: translateY(1px); }
+    .landing-actions a { min-height: 46px; display: inline-flex; align-items: center; gap: 10px; padding: 0 22px; border: 1px solid transparent; border-radius: 999px; font-size: .9rem; font-weight: 700; text-decoration: none; transition: transform .32s cubic-bezier(.32,.72,0,1), background-color .32s cubic-bezier(.32,.72,0,1), border-color .32s cubic-bezier(.32,.72,0,1), color .32s cubic-bezier(.32,.72,0,1); }
+    .landing-actions a:hover { transform: translateY(-1px); }
+    .landing-actions a:active { transform: translateY(0) scale(.97); transition-duration: .12s; }
     .landing-actions a:focus-visible, .wordmark:focus-visible { outline: 3px solid var(--yellow); outline-offset: 3px; }
     .action-login { background: var(--yellow); color: var(--ink); }
     .action-login:hover { background: #ffda6a; }
-    .action-register { border-color: rgba(255,255,255,.5); color: var(--white); }
-    .action-register:hover { border-color: var(--white); background: rgba(255,255,255,.08); }
-    .action-results { padding-right: 4px; color: var(--white); text-decoration: underline; text-underline-offset: 4px; }
+    /* Register uses the same filled-pill design as Login (already applied
+       through its .action-login class); no separate visual rule needed. */
+    .action-orb { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; margin-right: -8px; border-radius: 50%; background: rgba(16,60,47,.14); font-size: .8rem; line-height: 1; transition: transform .32s cubic-bezier(.32,.72,0,1), background-color .32s cubic-bezier(.32,.72,0,1); }
+    a:hover .action-orb { transform: translateX(2px); background: rgba(16,60,47,.22); }
+    .action-results { color: var(--white); text-decoration: underline; text-underline-offset: 4px; gap: 6px; }
+    .action-results .action-orb { background: transparent; border: 1px solid rgba(255,255,255,.45); }
+    .action-results:hover { color: #ffda6a; }
+    .action-results:hover .action-orb { border-color: #ffda6a; background: rgba(16,60,47,.1); }
     .privacy-note { margin: 26px 0 0; color: rgba(255,255,255,.58); font-size: .74rem; line-height: 1.5; }
     .landing-live { min-width: 0; min-height: 0; display: flex; flex-direction: column; overflow: hidden; padding: clamp(28px, 4vw, 58px); background: var(--paper); }
     .live-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; padding-bottom: 22px; border-bottom: 1px solid var(--line); }
     .live-heading h2 { margin: 0; font-size: clamp(1.8rem, 2.7vw, 2.65rem); line-height: 1.05; letter-spacing: -.05em; }
     .live-count { flex: none; color: var(--green); font-size: .78rem; font-weight: 700; }
-    .election-list { flex: none; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+    .election-list { flex: none; min-height: 0; display: flex; flex-direction: column; justify-content: center; transition: opacity .3s cubic-bezier(.32,.72,0,1); }
+    /* Static reveal fallback (first rows only) used when the rotation
+       script is not running; the script swaps these for a moving window
+       (3 rows desktop, 2 phones, 1 short phone) with a cross-fade. */
+    .election-row:nth-child(n+4) { display: none; }
+    .election-list.is-rotating .election-row { display: none; }
+    .election-list.is-rotating .election-row.is-visible { display: grid; }
+    .election-list.is-fading { opacity: 0; }
     .election-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 16px; align-items: center; padding: 22px 0; border-bottom: 1px solid var(--line); }
     .election-row:last-child { border-bottom: 0; }
     .election-type { margin: 0 0 7px; color: var(--green); font-size: .69rem; font-weight: 800; letter-spacing: .09em; }
@@ -141,6 +155,8 @@ $visibleElections = array_slice($elections, 0, 3);
         .election-list { justify-content: flex-start; }
         .election-row { padding: 14px 0; }
         .election-row:nth-child(n+3) { display: none; }
+        .election-list.is-rotating .election-row { display: none; }
+        .election-list.is-rotating .election-row.is-visible { display: grid; }
         .guide { padding-top: 14px; }
         .guide h2 { margin-bottom: 12px; }
         .guide-steps { gap: 14px; }
@@ -174,6 +190,8 @@ $visibleElections = array_slice($elections, 0, 3);
         .live-heading { padding-bottom: 10px; }
         .election-row { padding: 10px 0; }
         .election-row:nth-child(n+2) { display: none; }
+        .election-list.is-rotating .election-row { display: none; }
+        .election-list.is-rotating .election-row.is-visible { display: grid; }
         .election-meta { font-size: .72rem; }
         .guide { padding-top: 10px; }
         .guide h2 { margin-bottom: 8px; }
@@ -220,8 +238,8 @@ $visibleElections = array_slice($elections, 0, 3);
         </div>
         <nav class="landing-actions" aria-label="Primary actions">
             <a class="action-login" href="<?= appUrl('student/login.php') ?>">Login</a>
-            <a class="action-register" href="<?= appUrl('student/register.php') ?>">Register</a>
-            <a class="action-results" href="<?= appUrl('public/results.php') ?>">Live Results</a>
+            <a class="action-login action-register" href="<?= appUrl('student/register.php') ?>">Register</a>
+            <a class="action-results" href="<?= appUrl('public/results.php') ?>">Live Results <span class="action-orb" aria-hidden="true">&rarr;</span></a>
         </nav>
         <p class="privacy-note">Ballots are anonymous. Administrators can see who voted, never what they chose.</p>
     </section>
@@ -232,9 +250,9 @@ $visibleElections = array_slice($elections, 0, 3);
             <span class="live-count"><?= count($elections) ?> ongoing</span>
         </header>
 
-        <div class="election-list" aria-live="polite">
-            <?php if ($visibleElections): ?>
-                <?php foreach ($visibleElections as $election): ?>
+        <div class="election-list">
+            <?php if ($elections): ?>
+                <?php foreach ($elections as $election): ?>
                     <article class="election-row">
                         <div>
                             <p class="election-type"><?= $election['type'] === 'dsg' ? 'DSG' : 'SSG' ?><?= $election['type'] === 'dsg' && !empty($election['department_name']) ? ' / ' . h($election['department_name']) : '' ?></p>
@@ -263,5 +281,80 @@ $visibleElections = array_slice($elections, 0, 3);
         <p class="landing-foot">Aklan Catholic College student elections</p>
     </section>
 </main>
+<script>
+(function () {
+    var list = document.querySelector('.election-list');
+    var rows = list ? Array.prototype.slice.call(list.querySelectorAll('.election-row')) : [];
+    var reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var ROTATE_MS = 5000;
+    var FADE_MS = 300;
+    var start = 0;
+    var slots = slotsVisible();
+    var paused = false;
+    var timer = null;
+
+    function slotsVisible() {
+        if (window.matchMedia('(min-width: 901px)').matches) {
+            return window.matchMedia('(max-height: 720px)').matches ? 2 : 3;
+        }
+        if (window.matchMedia('(min-width: 600px) and (max-height: 600px)').matches) {
+            return 2;
+        }
+        return window.matchMedia('(max-height: 720px)').matches ? 1 : 2;
+    }
+
+    function paint() {
+        slots = Math.min(slots, rows.length);
+        start = Math.min(start, Math.max(0, rows.length - slots));
+        for (var i = 0; i < rows.length; i++) {
+            rows[i].classList.toggle('is-visible', i >= start && i < start + slots);
+        }
+    }
+
+    function advance() {
+        start = (start + 1) % rows.length;
+        if (reducedMotion) {
+            paint();
+            return;
+        }
+        list.classList.add('is-fading');
+        window.setTimeout(function () {
+            paint();
+            list.classList.remove('is-fading');
+        }, FADE_MS);
+    }
+
+    function schedule() {
+        window.clearInterval(timer);
+        if (rows.length > slots) {
+            timer = window.setInterval(function () {
+                if (!paused && !document.hidden) {
+                    advance();
+                }
+            }, ROTATE_MS);
+        }
+    }
+
+    if (rows.length > slots) {
+        list.classList.add('is-rotating');
+        var panel = list.closest('.landing-live');
+        panel.addEventListener('mouseenter', function () { paused = true; });
+        panel.addEventListener('mouseleave', function () { paused = false; });
+        document.addEventListener('visibilitychange', function () {
+            if (document.hidden) { paused = true; } else { paused = false; }
+        });
+        window.addEventListener('resize', function () {
+            var next = slotsVisible();
+            if (next !== slots) {
+                slots = next;
+                paint();
+                schedule();
+            }
+        });
+        paint();
+        schedule();
+    }
+})();
+</script>
 </body>
 </html>

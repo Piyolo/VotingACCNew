@@ -94,7 +94,7 @@
             $statusText = 'Paused';
             $statusClass = 'paused';
         } elseif (in_array($config['status'], ['draft', 'scheduled'], true) || $now < $start) {
-            $statusText = 'Not started';
+            $statusText = 'Upcoming';
             $statusClass = 'scheduled';
         } else {
             // Covers 'closed' and 'archived' — archiving just tidies up the
@@ -333,7 +333,6 @@
             <a href="dashboard.php?page=vote" class="active"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 12l3 3 6-6.5"/></svg></span><span>Vote Now</span></a>
             <a href="dashboard.php?page=candidates"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Candidate guide</span></a>
             <a href="dashboard.php?page=results"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Live results</span></a>
-            <a href="dashboard.php?page=rules"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span>Rules &amp; Guidelines</span></a>
         </nav>
         <div class="theme-switcher">
             <span class="ts-label" id="themeLabel"><span class="nav-icon" id="themeIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span> Light Mode</span>
@@ -463,19 +462,6 @@
                                     $groupTotal = count($group['positions']);
                             ?>
                             <section class="ballot-election-block" data-election-id="<?= $groupEid ?>" data-election-type="<?= h($groupConfig['type']) ?>" data-election-name="<?= h($groupConfig['name']) ?>" data-group-total="<?= $groupTotal ?>">
-                                <?php if ($isCombined): ?>
-                                <div class="ballot-election-heading">
-                                    <div class="ballot-election-icon"><?= $groupConfig['icon'] ?></div>
-                                    <div class="ballot-election-info">
-                                        <h3><?= h($groupConfig['name']) ?></h3>
-                                        <p><?= h($groupConfig['subtitle']) ?><?= !empty($groupConfig['target_school_year_label']) ? ' · SY ' . h($groupConfig['target_school_year_label']) : '' ?></p>
-                                    </div>
-                                    <div class="ballot-group-progress" aria-hidden="true">
-                                        <div class="ballot-group-track"><div class="ballot-group-fill" data-group-fill="<?= $groupEid ?>"></div></div>
-                                        <span data-group-count="<?= $groupEid ?>">0/<?= $groupTotal ?></span>
-                                    </div>
-                                </div>
-                                <?php endif; ?>
 
                                 <?php foreach ($group['positions'] as $position): $positionNumber++; ?>
                                     <?php
@@ -514,21 +500,13 @@
                                                     $partyLabel = (!empty($candidate['party']) && $candidate['party'] !== 'No Party / Independent') ? $candidate['party'] : 'Independent';
                                                 ?>
                                                     <label class="ballot-candidate">
-                                                        <input type="<?= $inputType ?>" class="ballot-radio-input" name="<?= $inputName ?>" value="<?= (int) $candidate['id'] ?>" data-candidate-name="<?= h($candidate['name']) ?>">
-                                                        <span class="ballot-bubble<?= $isMulti ? ' multi' : '' ?>" aria-hidden="true"><span class="ballot-bubble-fill"></span></span>
+                                                        <img class="candidate-avatar" loading="lazy" src="<?= !empty($candidate['photo']) ? h('photo.php?c=' . (int) $candidate['id']) : '../assets/default-avatar.svg' ?>" alt="" onerror="this.onerror=null;this.src='../assets/default-avatar.svg'" onload="if(this.naturalWidth<2){this.onerror=null;this.onload=null;this.src='../assets/default-avatar.svg'}">
                                                         <span class="ballot-candidate-body">
                                                             <span class="ballot-candidate-name"><?= h($candidate['name']) ?></span>
                                                             <span class="ballot-candidate-party"><?= h($partyLabel) ?></span>
-                                                            <span class="ballot-candidate-meta">
-                                                                <?php if (!empty($candidate['department'])): ?><span><?= h($candidate['department']) ?></span><?php endif; ?>
-                                                                <?php if (!empty($candidate['course'])): ?><span><?= h($candidate['course']) ?></span><?php endif; ?>
-                                                                <?php if (!empty($candidate['year_level'])): ?><span><?= h($candidate['year_level']) ?></span><?php endif; ?>
-                                                            </span>
-                                                            <?php if (!empty($candidate['platform'])): ?>
-                                                                <span class="ballot-candidate-platform"><strong>Platform:</strong> <?= h($candidate['platform']) ?></span>
-                                                            <?php endif; ?>
                                                         </span>
-                                                        <img class="candidate-avatar" loading="lazy" src="<?= !empty($candidate['photo']) ? h('photo.php?c=' . (int) $candidate['id']) : '../assets/default-avatar.svg' ?>" alt="" onerror="this.onerror=null;this.src='../assets/default-avatar.svg'" onload="if(this.naturalWidth<2){this.onerror=null;this.onload=null;this.src='../assets/default-avatar.svg'}">
+                                                        <input type="<?= $inputType ?>" class="ballot-radio-input" name="<?= $inputName ?>" value="<?= (int) $candidate['id'] ?>" data-candidate-name="<?= h($candidate['name']) ?>">
+                                                        <span class="ballot-bubble<?= $isMulti ? ' multi' : '' ?>" aria-hidden="true"><span class="ballot-bubble-fill"></span></span>
                                                     </label>
                                                 <?php endforeach; ?>
                                             </fieldset>
@@ -546,7 +524,7 @@
                                         Review your choices above, then submit when you're ready. Blank positions are allowed, and your selections can't be changed afterward.
                                     <?php endif; ?>
                                 </p>
-                                <button type="submit" class="btn btn-primary" id="submitBtn"<?= $isPreview ? ' disabled' : '' ?>><?= $isCombined ? 'Review my ballot' : 'Review my vote' ?></button>
+                                <button type="submit" class="btn btn-primary" id="submitBtn"<?= $isPreview ? ' disabled' : '' ?>>Submit</button>
                             </div>
                         </form>
                     </div>
@@ -699,36 +677,8 @@
         // the student is. No per-step show/hide, no wizard navigation.
         const positionSteps = Array.from(voteForm.querySelectorAll('.ballot-step[data-kind="position"]'));
 
-        const ballotLayout = document.createElement('div');
-        ballotLayout.className = 'ballot-layout';
-        const ballotRail = document.createElement('aside');
-        ballotRail.className = 'ballot-rail';
-        ballotRail.setAttribute('aria-label', 'Ballot sections');
-        ballotRail.innerHTML = `
-            <div class="ballot-rail-head"><span class="micro-label">On this ballot</span><strong>${positionSteps.length} position${positionSteps.length === 1 ? '' : 's'}</strong><span>Jump to any section. Blank choices are allowed.</span></div>
-            <nav>${positionSteps.map((step, index) => `<button type="button" class="ballot-rail-link${index === 0 ? ' active' : ''}" data-rail-step="${index}"><span>${String(index + 1).padStart(2, '0')}</span>${escHtml(step.dataset.positionTitle)}</button>`).join('')}</nav>`;
-        voteForm.parentNode.insertBefore(ballotLayout, voteForm);
-        ballotLayout.appendChild(ballotRail);
-        ballotLayout.appendChild(voteForm);
-        ballotRail.querySelectorAll('[data-rail-step]').forEach(button => {
-            button.addEventListener('click', () => {
-                const step = positionSteps[Number(button.dataset.railStep)];
-                if (!step) return;
-                ballotRail.querySelectorAll('.ballot-rail-link').forEach(link => link.classList.remove('active'));
-                button.classList.add('active');
-                step.scrollIntoView({ behavior: 'smooth', block: 'start' });
-            });
-        });
-        if ('IntersectionObserver' in window) {
-            const railObserver = new IntersectionObserver(entries => {
-                entries.forEach(entry => {
-                    if (!entry.isIntersecting) return;
-                    const index = positionSteps.indexOf(entry.target);
-                    ballotRail.querySelectorAll('.ballot-rail-link').forEach((link, i) => link.classList.toggle('active', i === index));
-                });
-            }, { rootMargin: '-22% 0px -68% 0px', threshold: 0 });
-            positionSteps.forEach(step => railObserver.observe(step));
-        }
+        // No section rail: the ballot is one continuous scroll, so the form
+        // renders at full width without a jump-list sidebar.
 
         const progressFill = document.getElementById('ballotProgressFill');
         const progressLabel = document.getElementById('ballotProgressLabel');
@@ -875,7 +825,7 @@
         async function performBallotSubmit() {
             if (!submitBtn) return;
             const isCombined = voteForm.dataset.combined === '1';
-            const submitLabel = isCombined ? 'Review my ballot' : 'Review my vote';
+            const submitLabel = 'Submit';
             submitBtn.disabled = true;
             submitBtn.innerHTML = '<span class="btn-spinner"></span> Submitting...';
             const confirmBtn = document.getElementById('confirmSubmitBtn');
@@ -979,7 +929,6 @@
             <a data-panel="vote" class="nav-link" onclick="showPanel('vote')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2.5"/><path d="M7.5 12l3 3 6-6.5"/></svg></span><span>Vote Now</span></a>
             <a data-panel="candidates" class="nav-link" onclick="showPanel('candidates')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span><span>Candidate guide</span></a>
             <a data-panel="results" class="nav-link" onclick="showPanel('results')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span><span>Live results</span></a>
-            <a data-panel="rules" class="nav-link" onclick="showPanel('rules')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg></span><span>Rules &amp; Guidelines</span></a>
         </nav>
         <div class="theme-switcher">
             <span class="ts-label" id="themeLabel"><span class="nav-icon" id="themeIcon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg></span> Light Mode</span>
@@ -1011,7 +960,6 @@
         <div class="panel" id="panel-vote"></div>
         <div class="panel" id="panel-candidates"></div>
         <div class="panel" id="panel-results"></div>
-        <div class="panel" id="panel-rules"></div>
     </div>
 
     <script>
@@ -1188,7 +1136,7 @@
         let statusText, statusClass;
         if (isOpen) { statusText = 'Ongoing'; statusClass = ''; }
         else if (config.status === 'paused') { statusText = 'Paused'; statusClass = 'paused'; }
-        else if (['draft', 'scheduled'].includes(config.status) || now < start) { statusText = 'Not started'; statusClass = 'scheduled'; }
+        else if (['draft', 'scheduled'].includes(config.status) || now < start) { statusText = 'Upcoming'; statusClass = 'scheduled'; }
         else { statusText = 'Ended'; statusClass = 'closed'; }
         return { isOpen, statusText, statusClass, start, end };
     }
@@ -1213,7 +1161,7 @@
     }
 
     const GROUP_LABELS = { ongoing: 'Ongoing', paused: 'Paused', scheduled: 'Upcoming', closed: 'Ended' };
-    const GROUP_DOT_COLOR = { ongoing: '#22c55e', paused: '#f59e0b', scheduled: '#6366f1', closed: '#ef4444' };
+    const GROUP_DOT_COLOR = { ongoing: '#22c55e', paused: '#f59e0b', scheduled: '#facc15', closed: '#ef4444' };
 
     // ------------------------------------------------------------------
     // SKELETON LOADERS — shown immediately on panel switch, before the
@@ -1261,7 +1209,7 @@
     // ------------------------------------------------------------------
     // NAV / PANEL SWITCHING
     // ------------------------------------------------------------------
-    const panelTitles = { home: 'Your voting desk', vote: 'Choose your ballot', candidates: 'Candidate guide', results: 'Live results', rules: 'Rules & guidelines' };
+    const panelTitles = { home: 'Your voting desk', vote: 'Choose your ballot', candidates: 'Candidate guide', results: 'Live results' };
     let currentPanel = 'home';
 
     function showPanel(name) {
@@ -1280,7 +1228,6 @@
         if (name === 'vote') renderVotePanel();
         if (name === 'candidates') renderCandidatesPanel();
         if (name === 'results') renderResultsPanel(null); // plain nav click always shows all results, not a leftover filter from a "View Results" deep link
-        if (name === 'rules') renderRulesPanel();
     }
 
     // ------------------------------------------------------------------
@@ -1290,19 +1237,8 @@
     function renderElectionCard(election, now, countdownIdPrefix) {
         const config = election.config;
         const { isOpen, statusText, statusClass, start, end } = electionUiStatus(config, now);
-        const diff = isOpen ? (end - now) / 1000 : 0;
         const canVote = isOpen && !election.hasVoted && election.totalPositions > 0;
         const hasOpened = now >= start;
-
-        let metaHtml = `<span class="ec-meta-item">📅 ${formatDisplayDate(start)} &ndash; ${formatDisplayDate(end)}</span>`;
-        if (isOpen) {
-            metaHtml += `<span class="ec-meta-item ec-meta-countdown">⏱ <span id="${countdownIdPrefix}_${election.id}">${formatCountdown(diff)}</span></span>`;
-        } else if (now < start) {
-            metaHtml += `<span class="ec-meta-item">🚀 Starts ${formatDisplayDate(start)} at ${start.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}</span>`;
-        }
-        if (config.target_school_year_label) {
-            metaHtml += `<span class="ec-meta-item">🎓 SY ${escHtml(config.target_school_year_label)}</span>`;
-        }
 
         let bodyHtml = '';
         if (election.totalPositions === 0) {
@@ -1319,23 +1255,21 @@
 
         let primaryLabel = null, primaryHref = null;
         if (canVote) {
-            primaryLabel = 'Open ballot';
+            primaryLabel = 'Vote';
             primaryHref = `dashboard.php?page=vote&election_id=${election.id}`;
         }
 
         return `
         <article class="election-card status-${electionStatusKey(isOpen, statusClass)}" style="--ec-accent: ${config.accent};">
-            <div class="ec-index"><span>${escHtml(config.type || 'VOTE')}</span><small>${String(election.id).padStart(2, '0')}</small></div>
             <div class="ec-main">
+                <div class="status-large ${statusClass || 'ongoing'}"><span class="status-dot"></span> ${statusText}</div>
                 <div class="ec-header">
                     <div class="ec-icon">${electionIconHtml(config)}</div>
                     <div class="ec-heading">
                         <h2 class="election-title">${escHtml(config.name)}</h2>
                         <p class="ec-subtitle">${escHtml(config.subtitle)}</p>
                     </div>
-                    <div class="status-large ${statusClass}"><span class="status-dot"></span>${statusText}</div>
                 </div>
-                <div class="ec-meta">${metaHtml}</div>
                 ${bodyHtml}
             </div>
             <div class="card-actions">
@@ -1447,10 +1381,11 @@
             previousRank = rank;
             return {...candidate, rank};
         });
+        const cutoffVotes = ranked[winnerCount - 1]?.vote_count || 0;
         return ranked.map((candidate, index) => ({
             ...candidate,
-            isWinner: hasVotes && (hasTie ? candidate.rank < winnerCount : index < winnerCount),
-            isTiedCutoff: hasTie && candidate.rank === winnerCount,
+            isWinner: hasVotes && (hasTie ? candidate.vote_count > cutoffVotes : index < winnerCount),
+            isTiedCutoff: hasVotes && hasTie && candidate.vote_count === cutoffVotes,
         }));
     }
 
@@ -1475,6 +1410,104 @@
     }
 
     // ------------------------------------------------------------------
+    // OVERVIEW CARDS - the live school-wide vote count (votes cast across
+    // every organization and faculty, current school year) and the one
+    // shared schedule block (date, voting window, time left, school year).
+    // These used to repeat on every election card; cards carry identity and
+    // status only.
+    // ------------------------------------------------------------------
+    // The window the whole school is voting on: the open window while
+    // voting runs, otherwise the next opening, otherwise the last close.
+    function homeSchedule(elections, now) {
+        const rows = elections.map(e => {
+            const s = electionUiStatus(e.config, now);
+            return { start: s.start, end: s.end, isOpen: s.isOpen, year: e.config.target_school_year_label };
+        }).filter(r => !isNaN(r.start.getTime()) && !isNaN(r.end.getTime()));
+        if (!rows.length) return null;
+
+        const fmtTime = d => d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        const open = rows.filter(r => r.isOpen);
+        const upcoming = rows.filter(r => now < r.start).sort((a, b) => a.start - b.start);
+        let start, end, mode;
+        if (open.length) {
+            start = new Date(Math.min.apply(null, open.map(r => r.start)));
+            end = new Date(Math.max.apply(null, open.map(r => r.end)));
+            mode = 'live';
+        } else if (upcoming.length) {
+            start = upcoming[0].start;
+            end = upcoming[0].end;
+            mode = 'next';
+        } else {
+            const last = rows.slice().sort((a, b) => b.end - a.end)[0];
+            start = last.start;
+            end = last.end;
+            mode = 'closed';
+        }
+        return {
+            mode: mode,
+            start: start,
+            end: end,
+            date: formatDisplayDate(start),
+            hours: `${fmtTime(start)} - ${fmtTime(end)}`,
+            schoolYear: (rows.map(r => r.year).filter(Boolean)[0]) || ''
+        };
+    }
+
+    function formatWindow(seconds) {
+        if (!(seconds > 0)) return 'Closed';
+        const days = Math.floor(seconds / 86400);
+        const hours = Math.floor((seconds % 86400) / 3600);
+        const minutes = Math.floor((seconds % 3600) / 60);
+        if (days > 0) return `${days}d ${hours}h`;
+        if (hours > 0) return `${hours}h ${minutes}m`;
+        return `${minutes}m`;
+    }
+
+    function homeTimeLeftText(schedule, now) {
+        if (schedule.mode === 'live') return formatWindow((schedule.end - now) / 1000);
+        if (schedule.mode === 'next') return `Opens in ${formatWindow((schedule.start - now) / 1000)}`;
+        return 'Voting closed';
+    }
+
+    function renderOverviewCards(summary, schedule) {
+        const none = formatDisplayDate('');
+        return `
+            <div class="home-lead-cards">
+                <aside class="ballot-status-card tally-schedule-card" aria-label="Election schedule">
+                    <dl class="tally-schedule">
+                        <div class="tally-row"><dt>Election date</dt><dd id="tallyDate">${schedule ? schedule.date : none}</dd></div>
+                        <div class="tally-row"><dt>Voting hours</dt><dd id="tallyHours">${schedule ? schedule.hours : none}</dd></div>
+                        <div class="tally-row"><dt>Time left</dt><dd id="tallyTimeLeft">${schedule ? homeTimeLeftText(schedule, new Date()) : none}</dd></div>
+                        <div class="tally-row"><dt>School year</dt><dd id="tallyYear">${escHtml(summary.school_year || (schedule && schedule.schoolYear) || '') || none}</dd></div>
+                    </dl>
+                </aside>
+            </div>`;
+    }
+
+    function setTallyText(id, text) {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+    }
+
+    // Live ticker: the schedule row ticks every second.
+    let homeTallyTimers = [];
+    function stopHomeTally() {
+        homeTallyTimers.forEach(id => clearInterval(id));
+        homeTallyTimers = [];
+    }
+    function startHomeTally(elections, now) {
+        stopHomeTally();
+        const schedule = homeSchedule(elections, now);
+        if (schedule) {
+            const tick = () => {
+                if (currentPanel !== 'home') return;
+                setTallyText('tallyTimeLeft', homeTimeLeftText(schedule, new Date()));
+            };
+            tick();
+            homeTallyTimers.push(setInterval(tick, 1000));
+        }
+    }
+    // ------------------------------------------------------------------
     // HOME PANEL
     // ------------------------------------------------------------------
     async function renderHomePanel() {
@@ -1492,88 +1525,54 @@
         const elections = data.elections;
         const ballotElections = studentVoteElections(elections);
 
-        // Progress covers only elections a student can still join; completed
-        // results remain available below without inflating the ballot count.
-        const totalEligible = ballotElections.length;
-        const votedCount = ballotElections.filter(e => e.hasVoted).length;
-        const pct = totalEligible ? Math.round((votedCount / totalEligible) * 100) : 0;
-        function typeProgress(type){
-            const list = ballotElections.filter(e => e.config.type === type);
-            return { total: list.length, voted: list.filter(e => e.hasVoted).length };
-        }
-        const ssgProgress = typeProgress('SSG');
-        const dsgProgress = typeProgress('DSG');
-        function typeBar(label, progress){
-            if (!progress.total) return '';
-            const p = Math.round((progress.voted / progress.total) * 100);
-            return `
-            <div class="progress-split-item">
-                <span class="progress-split-label">${label}</span>
-                <div class="progress-split-track"><div class="progress-split-fill" style="width:${p}%;"></div></div>
-                <span class="progress-split-count">${progress.voted}/${progress.total}</span>
-            </div>`;
-        }
         const remaining = ballotElections.filter(e => {
             if (e.hasVoted) return false;
             return electionUiStatus(e.config, now).isOpen;
         });
 
-        const progressHtml = totalEligible ? `
-            <aside class="ballot-status-card" aria-label="Your ballot progress">
-                <div class="ballot-status-top">
-                    <span class="micro-label">Ballot checklist</span>
-                    <strong>${votedCount}<span> / ${totalEligible}</span></strong>
-                </div>
-                <div class="progress-strip-track"><div class="progress-strip-fill" style="width:${pct}%;"></div></div>
-                <div class="progress-split">
-                    ${typeBar('School-wide', ssgProgress)}
-                    ${typeBar('Department', dsgProgress)}
-                </div>
-                <p class="ballot-status-note">${votedCount === totalEligible ? 'Every available ballot has been recorded.' : `${totalEligible - votedCount} ballot${totalEligible - votedCount === 1 ? '' : 's'} still waiting for you.`}</p>
-            </aside>` : '';
-
-        // The election counter sits at the top right of the lead, level with
-        // the headline. It replaces the old "On your voting desk" row.
-        const homeCountHtml = `<span class="home-lead-count"><strong>${elections.length}</strong> election${elections.length === 1 ? '' : 's'}</span>`;
+        // The overview carries the live school-wide vote count (votes cast
+        // across every organization and faculty, filtered to the current
+        // school year) plus the one shared schedule block -- election date,
+        // voting hours, time left, school year -- that used to repeat on
+        // every election card.
+        const summary = data.summary || { votes_submitted: 0, school_year: '' };
+        const cardsHtml = renderOverviewCards(summary, homeSchedule(elections, now));
 
         let leadHtml;
         if (remaining.length > 0) {
             leadHtml = `
             <section class="home-lead">
-                ${homeCountHtml}
+                ${cardsHtml}
                 <div class="home-lead-copy">
                     <h2>One ballot.<br>Every open election.</h2>
                     <p>Review the school-wide and department elections together. Choose at your own pace, then send everything in one final step.</p>
                     <div class="home-lead-actions">
-                        <a href="dashboard.php?page=vote&combined=1" id="startVoteAllBtn" class="btn btn-primary">Open my ballot <span aria-hidden="true">&rarr;</span></a>
+                        <a href="dashboard.php?page=vote&combined=1" id="startVoteAllBtn" class="btn btn-primary">Vote for all open elections <span aria-hidden="true">&rarr;</span></a>
                     </div>
                 </div>
-                ${progressHtml}
             </section>`;
         } else if (ballotElections.some(e => e.hasVoted)) {
             leadHtml = `
             <section class="home-lead is-complete">
-                ${homeCountHtml}
+                ${cardsHtml}
                 <div class="home-lead-copy">
                     <h2>You've had your say.</h2>
                     <p>Your recorded ballots are complete. Any upcoming elections will appear below before voting opens.</p>
                 </div>
-                ${progressHtml}
             </section>`;
         } else if (ballotElections.length > 0) {
             leadHtml = `
             <section class="home-lead is-complete">
-                ${homeCountHtml}
+                ${cardsHtml}
                 <div class="home-lead-copy">
                     <h2>Watch for voting to open.</h2>
                     <p>Your upcoming elections are listed below. The ballot will be ready when the shared election day begins.</p>
                 </div>
-                ${progressHtml}
             </section>`;
         } else if (elections.length > 0) {
             leadHtml = `
             <section class="home-lead is-complete">
-                ${homeCountHtml}
+                ${cardsHtml}
                 <div class="home-lead-copy">
                     <h2>Results are ready.</h2>
                     <p>Completed elections from the current school year are listed below. Published tallies remain available for one calendar month after each election ends.</p>
@@ -1582,7 +1581,7 @@
         } else {
             leadHtml = `
             <section class="home-lead is-complete">
-                ${homeCountHtml}
+                ${cardsHtml}
                 <div class="home-lead-copy">
                     <h2>Get ready for the next election.</h2>
                     <p>When an election opens for your year level and department, your ballot will be ready on this page.</p>
@@ -1590,7 +1589,7 @@
             </section>`;
         }
 
-        let electionsSectionHtml = '<div class="empty-ledger"><span class="micro-label">No elections assigned</span><h3>Your ballot is clear for now.</h3><p>Check back when the election administrator opens voting for your department.</p></div>';
+        let electionsSectionHtml = '<div class="empty-ledger"><h3>Your ballot is clear for now.</h3><p>Check back when the election administrator opens voting for your department.</p></div>';
         if (elections.length > 0) {
             const { filterBar, groupsHtml } = renderElectionFilterBarAndGroups(elections, now, 'home', 'countdown');
             electionsSectionHtml = `${filterBar}<div id="homeElectionGroups">${groupsHtml}</div>`;
@@ -1601,6 +1600,7 @@
             ${electionsSectionHtml}
         `;
         startCountdowns(elections, now, 'countdown');
+        startHomeTally(elections, now);
     }
 
     // ------------------------------------------------------------------
@@ -1996,57 +1996,6 @@
     }
 
     // ------------------------------------------------------------------
-    // RULES & GUIDELINES PANEL — static editorial page (no fetch). The
-    // policy copy mirrors how the backend actually enforces each rule:
-    // registration_status gate, winner_count caps, vote_drafts lifecycle,
-    // the ballot_submissions (user_id, election_id) lock, and the
-    // results_visibility values ('always' / 'after' / 'never').
-    // ------------------------------------------------------------------
-    function renderRulesPanel() {
-        const el = document.getElementById('panel-rules');
-        if (!el) return;
-
-        const rules = [
-            {
-                index: '01',
-                title: 'Voter eligibility &amp; scope',
-                body: 'Only officially enrolled Aklan Catholic College students with an active account can vote. You can vote in school-wide Supreme Student Government (SSG) elections, and only in the Department Student Government (DSG) election assigned to your department &mdash; and only the year levels each position is restricted to.'
-            },
-            {
-                index: '02',
-                title: 'Ballot limits &amp; draft saving',
-                body: 'Each position caps how many candidates you can select. Leaving a position unmarked is counted as an abstention &mdash; it never invalidates your ballot. Anything you do not submit is saved as a private draft you can resume before the deadline; drafts are never counted as final votes.'
-            },
-            {
-                index: '03',
-                title: 'One-vote rule &amp; finality',
-                body: 'Each eligible student is limited to one submitted ballot per election, enforced by the database itself. Once you confirm and submit, your votes are final: they cannot be edited, undone, or resubmitted, and any saved draft is discarded.'
-            },
-            {
-                index: '04',
-                title: 'Ballot secrecy &amp; live results',
-                body: 'Your student ID verifies eligibility and blocks duplicate voting, while your individual choices stay confidential. When results appear &mdash; always public, after the election closes, or never &mdash; is controlled by the election administrators.'
-            }
-        ];
-
-        const cardsHtml = rules.map(rule => `
-            <article class="rule-card">
-                <span class="rule-card-index">${rule.index}</span>
-                <h3>${rule.title}</h3>
-                <p>${rule.body}</p>
-            </article>`).join('');
-
-        el.innerHTML = `
-            <header class="rules-hero">
-                <h2>Election rules &amp; guidelines.</h2>
-                <p>Understand voter eligibility, ballot rules, and vote security before casting your ballot for SSG and DSG elections.</p>
-            </header>
-            <div class="rules-grid">
-                ${cardsHtml}
-            </div>`;
-    }
-
-    // ------------------------------------------------------------------
     // INIT — figure out which panel to open based on ?page= in the URL
     // (so a bookmarked/shared link like dashboard.php?page=results still
     // lands on the right panel), then render it.
@@ -2054,7 +2003,7 @@
     (function init() {
         const params = new URLSearchParams(window.location.search);
         const requestedPage = params.get('page');
-        const validPanels = ['home', 'vote', 'candidates', 'results', 'rules'];
+        const validPanels = ['home', 'vote', 'candidates', 'results'];
         const initial = validPanels.includes(requestedPage) ? requestedPage : 'home';
         showPanel(initial);
     })();

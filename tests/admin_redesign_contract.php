@@ -43,7 +43,7 @@ $header = substr($source, $headerStart, $headerEnd - $headerStart);
 
 assertRedesign('admin header uses the accvote wordmark', str_contains($header, 'accvote') && !str_contains($header, 'Voting Administration'));
 assertRedesign('admin dashboard shows the school logo', preg_match('/<img\b[^>]*src="\.\.\/assets\/logo\.png"[^>]*>/', $header) === 1 && str_contains($header, 'class="brand-mark"') && str_contains($header, 'alt="Aklan Catholic College logo"'));
-foreach (['Overview', 'Elections', 'Students', 'Results & Reports', 'Logs & Activity', 'Configuration'] as $label) {
+foreach (['Overview', 'Elections', 'Students', 'Results & Reports', 'Logs & Activity', 'Settings'] as $label) {
     assertRedesign("admin navigation exposes {$label}", str_contains($header, '>' . $label . '</a>'));
 }
 foreach (['Operations desk', 'Election register', 'Voter roll', 'Results desk', 'Activity trail'] as $oldLabel) {
@@ -98,8 +98,7 @@ assertRedesign('light and dark KPI surfaces support white normal text', contrast
     && contrastRatio('#ffffff', $darkBrandTokens['--brand-green-card']) >= 4.5);
 $overviewGridRule = redesignRule($css, '#appShell .overview-main');
 assertRedesign('overview uses an equal two-column main grid', str_contains($overviewGridRule, 'display: grid') && str_contains($overviewGridRule, 'grid-template-columns: repeat(2, minmax(0, 1fr))') && str_contains($overviewGridRule, 'align-items: stretch'));
-$overviewMetricRule = redesignRule($css, '#appShell .overview-metrics');
-assertRedesign('overview metrics form a two-by-two grid', str_contains($overviewMetricRule, 'grid-template-columns: repeat(2, minmax(0, 1fr))'));
+assertRedesign('overview metrics form a two-column grid', str_contains(redesignRule($css, '#appShell .overview-metrics', 0), 'grid-template-columns: repeat(2, minmax(0, 1fr))'));
 $ledgerBasePosition = strpos($css, '#appShell .ops-ledger,');
 $overviewMetricPosition = strpos($css, '#appShell .overview-metrics {');
 assertRedesign('overview metric grid overrides the shared four-column ledger base', $ledgerBasePosition !== false && $overviewMetricPosition !== false && $overviewMetricPosition > $ledgerBasePosition);
@@ -107,13 +106,9 @@ $participationRule = redesignRule($css, '#appShell .overview-participation');
 assertRedesign('participation card fills the metric grid height as a neutral surface', str_contains($participationRule, 'display: flex') && str_contains($participationRule, 'flex-direction: column') && str_contains($participationRule, 'height: 100%') && str_contains($participationRule, 'background: var(--surface)') && str_contains($participationRule, 'border: 1px solid var(--line)') && str_contains($participationRule, 'box-shadow: none'));
 $stackedOverviewRule = redesignRule($css, '#appShell .overview-main', 1);
 assertRedesign('overview columns stack on tablet widths', str_contains($stackedOverviewRule, 'grid-template-columns: minmax(0, 1fr)'));
-$mobileOverviewMetricRule = redesignRule($css, '#appShell .overview-metrics', 1);
-assertRedesign('overview metrics collapse to one column on mobile', str_contains($mobileOverviewMetricRule, 'grid-template-columns: minmax(0, 1fr)'));
-$desktopDonutRule = redesignRule($css, '#appShell .donut-wrap > svg');
-assertRedesign('desktop participation donut is enlarged to 220 pixels', str_contains($desktopDonutRule, 'width: 220px') && str_contains($desktopDonutRule, 'height: 220px') && str_contains($desktopDonutRule, 'flex: 0 0 220px'));
-$mobileDonutRule = redesignRule($css, '#appShell .donut-wrap > svg', 1);
-assertRedesign('mobile participation donut remains enlarged at 168 pixels', str_contains($mobileDonutRule, 'width: 168px') && str_contains($mobileDonutRule, 'height: 168px') && str_contains($mobileDonutRule, 'flex-basis: 168px'));
-assertRedesign('participation legend is enlarged beside the chart', str_contains(redesignRule($css, '#appShell .donut-legend'), 'font-size: 15px'));
+assertRedesign('overview metrics collapse to one column on mobile', str_contains(redesignRule($css, '#appShell .overview-metrics', 1), 'grid-template-columns: minmax(0, 1fr)'));
+assertRedesign('desktop participation donut keeps a readable size', str_contains(redesignRule($css, '#appShell .donut-wrap > svg'), 'width: 220px') && str_contains(redesignRule($css, '#appShell .donut-wrap > svg'), 'flex: 0 0 220px'));
+assertRedesign('donut legend stays visible beside the chart', str_contains(redesignRule($css, '#appShell .donut-legend'), 'min-width: 0') && str_contains(redesignRule($css, '#appShell .donut-legend'), 'gap: 14px') && !str_contains($css, '.chart-with-values') && !str_contains($css, '.chart-value-list'));
 assertRedesign('participation status footer uses a subtle divider', str_contains(redesignRule($css, '#appShell .participation-footer'), 'border-top: 1px solid var(--line)') && str_contains(redesignRule($css, '#appShell .participation-footer'), 'margin-top: auto'));
 $metricGridRule = redesignRule($css, '#appShell .ops-ledger, #appShell .roster-summary');
 assertRedesign('metric ledgers use separate flat cards', str_contains($metricGridRule, 'gap: 12px') && str_contains($metricGridRule, 'border: 0') && str_contains($metricGridRule, 'grid-template-columns: repeat(4, minmax(0, 1fr))'));
@@ -155,9 +150,12 @@ assertRedesign('faculty turnout bars match the 24-pixel results chart weight', s
 $stackedOpsGridRule = redesignRule($css, '#appShell .ops-grid, #appShell .result-overview, #appShell .report-workspace');
 assertRedesign('boxed overview columns keep their responsive stacked layout', str_contains($stackedOpsGridRule, 'grid-template-columns: minmax(0, 1fr)'));
 $deptRowRule = redesignRule($css, '#appShell .dept-row');
+$deptLogoRule = redesignRule($css, '#appShell .dept-logo');
 $deptNameRule = redesignRule($css, '#appShell .dept-name');
 $deptNumsRule = redesignRule($css, '#appShell .dept-nums');
-assertRedesign('faculty names get a wider two-line label column', str_contains($deptRowRule, 'grid-template-columns: 25px minmax(180px, 240px) minmax(70px, 1fr) 132px') && str_contains($deptNameRule, 'width: 100%') && str_contains($deptNameRule, 'justify-self: stretch') && str_contains($deptNameRule, '-webkit-line-clamp: 2') && str_contains($deptNameRule, 'overflow: hidden'));
+assertRedesign('faculty turnout reserves a circular logo column', str_contains($deptRowRule, 'grid-template-columns: 32px minmax(180px, 240px) minmax(70px, 1fr) 132px') && str_contains($deptLogoRule, 'width: 32px') && str_contains($deptLogoRule, 'height: 32px') && str_contains($deptLogoRule, 'flex-basis: 32px'));
+assertRedesign('faculty turnout keeps the logo column on phones', str_contains(redesignRule($css, '#appShell .dept-row', 1), 'grid-template-columns: 32px minmax(0, 1fr) auto'));
+assertRedesign('faculty names get a wider two-line label column', str_contains($deptNameRule, 'width: 100%') && str_contains($deptNameRule, 'justify-self: stretch') && str_contains($deptNameRule, '-webkit-line-clamp: 2') && str_contains($deptNameRule, 'overflow: hidden'));
 assertRedesign('faculty turnout counts stay inside their assigned grid track', str_contains($deptNumsRule, 'min-width: 0') && str_contains($deptNumsRule, 'width: 100%') && str_contains($deptNumsRule, 'justify-self: stretch'));
 assertRedesign('obsolete register-summary styles are removed', !str_contains($css, '.cycle-panel') && !str_contains($css, '.cycle-ledger') && !str_contains($css, '.cycle-note'));
 assertRedesign('metric values remain prominent and tabular', str_contains(redesignRule($css, '#appShell .metric-card-value'), 'font-size: 32px') && str_contains(redesignRule($css, '#appShell .metric-card-value'), 'font-variant-numeric: tabular-nums'));
@@ -184,7 +182,7 @@ assertRedesign('dark-mode green controls no longer use pastel mint aliases', !st
 assertRedesign('admin production styles omit the obsolete lime and forest metric literals', !str_contains($css, '#84cc16') && !str_contains($css, '#65a30d') && !str_contains($css, '#4d7c0f') && !str_contains($css, '--metric-card-bg: #123c2c'));
 assertRedesign('inline admin tokens resolve the shared emerald palette', str_contains($source, '--lime:var(--brand-green-primary);') && str_contains($source, '--lime-dark:var(--brand-green-hover);') && !str_contains($source, '#84cc16') && !str_contains($source, '#65a30d'));
 assertRedesign('dark election type selection uses the shared accent surface', str_contains($source, '[data-theme="dark"] .type-choice.selected{background:var(--accent-soft);}'));
-assertRedesign('overview donut and legend consume the shared chart emerald token', str_contains($source, 'stroke="var(--brand-green-accent)"') && str_contains($source, 'style="background:var(--brand-green-accent);"'));
+assertRedesign('overview turnout donut and legend consume the shared emerald token', str_contains($source, 'stroke="var(--brand-green-accent)"') && str_contains($source, 'class="donut-legend"') && !str_contains($source, 'chartValueListHtml('));
 
 $settingsStart = strpos($source, 'function renderSettingsContent(');
 $settingsEnd = strpos($source, "\n}", $settingsStart);

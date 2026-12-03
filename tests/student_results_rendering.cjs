@@ -65,6 +65,35 @@ check('a cutoff tie highlights only candidates clear of the tied seat', () => {
     assert.equal(ranked.filter(candidate => candidate.isTiedCutoff).length, 2);
 });
 
+check('multi-seat cutoff ties keep only candidates above the cutoff as winners', () => {
+    const ranked = context.rankStudentResults({
+        winner_count: 3,
+        has_tie: true,
+        candidates: [
+            { id: 1, name: 'Sophia Gray', vote_count: 120 },
+            { id: 2, name: 'Mark Santos', vote_count: 90 },
+            { id: 3, name: 'Ana Cruz', vote_count: 90 },
+            { id: 4, name: 'Leo Ramos', vote_count: 90 },
+            { id: 5, name: 'Eli Five', vote_count: 50 },
+        ],
+    });
+    assert.deepEqual(Array.from(ranked.filter(candidate => candidate.isWinner), candidate => candidate.name), ['Sophia Gray']);
+    assert.deepEqual(Array.from(ranked.filter(candidate => candidate.isTiedCutoff), candidate => candidate.name), ['Mark Santos', 'Ana Cruz', 'Leo Ramos']);
+});
+
+check('zero-vote positions do not produce student winners', () => {
+    const ranked = context.rankStudentResults({
+        winner_count: 2,
+        has_tie: false,
+        candidates: [
+            { id: 1, name: 'Avery One', vote_count: 0 },
+            { id: 2, name: 'Blair Two', vote_count: 0 },
+        ],
+    });
+    assert.equal(ranked.filter(candidate => candidate.isWinner).length, 0);
+    assert.equal(ranked.filter(candidate => candidate.isTiedCutoff).length, 0);
+});
+
 check('winner rows are larger and identify the winning rank, name, and vote count', () => {
     const ranked = context.rankStudentResults(position);
     const html = context.studentResultsRowsHtml(position, ranked);

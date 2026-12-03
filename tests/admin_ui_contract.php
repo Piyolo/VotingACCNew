@@ -94,18 +94,17 @@ $dashboard = functionSource($source, 'renderDashboard');
 $metricCard = functionSource($source, 'metricCard');
 assertContract('overview removes the editorial hero copy', !str_contains($dashboard, 'class="ops-hero"') && !str_contains($dashboard, 'Every vote, clearly accounted for.') && !str_contains($dashboard, 'Participation, open contests, and the latest administrative actions'));
 assertContract('overview uses a two-column main grid with metrics and participation', str_contains($dashboard, 'class="overview-main"') && str_contains($dashboard, 'class="ops-ledger overview-metrics"') && str_contains($dashboard, 'class="turnout-panel overview-participation"'));
-assertContract('overview uses a shared metric-card ledger instead of stat cards', str_contains($dashboard, 'class="ops-ledger overview-metrics"') && substr_count($dashboard, 'metricCard(') === 4 && !str_contains($dashboard, 'class="stat-box"'));
+assertContract('overview uses four shared metric cards instead of stat cards', str_contains($dashboard, 'class="ops-ledger overview-metrics"') && substr_count($dashboard, 'metricCard(') === 4 && !str_contains($dashboard, 'class="stat-box"'));
 assertContract('metric cards escape stored text and clamp ratio widths', str_contains($metricCard, 'escapeHtml(label)') && str_contains($metricCard, 'escapeHtml(detail)') && str_contains($metricCard, 'Math.min(100, numericPercent)') && str_contains($metricCard, 'aria-hidden="true"'));
 assertContract('metric cards omit numeric index labels', !str_contains($metricCard, 'metric-card-index') && !str_contains($metricCard, 'index') && !str_contains($source, 'metricCard({index:'));
 assertContract('metric cards have no highlighted primary option', !str_contains($metricCard, 'primary') && !str_contains($source, 'metric-card-primary') && !str_contains($source, 'primary: true'));
-assertContract('participation card keeps its header count without the redundant subtitle', str_contains($dashboard, '<h2 id="participationTitle">Distinct participation</h2><strong>${voted} of ${eligibleVoters}</strong>') && !str_contains($dashboard, 'class="turnout-context"'));
-assertContract('participation card keeps the device-only status footer', str_contains($dashboard, 'class="participation-footer"') && str_contains($dashboard, 'No change since your last check') && str_contains($dashboard, '(this device only)'));
-assertContract('overview stacks recent elections and latest activity on the right', str_contains($dashboard, 'class="ops-grid"') && str_contains($dashboard, 'class="ops-side-stack"') && str_contains($dashboard, 'class="ops-panel recent-elections"') && strpos($dashboard, 'Recent elections') < strpos($dashboard, 'Latest activity'));
+assertContract('participation card restores its header count and donut legend', str_contains($dashboard, '<h2 id="participationTitle">Distinct participation</h2><strong>${voted} of ${eligibleVoters}</strong>') && str_contains($dashboard, 'class="donut-legend"') && !str_contains($dashboard, 'class="chart-with-values"') && !str_contains($source, 'chartValueListHtml('));
+assertContract('participation card keeps the persistent timestamp footer', str_contains($dashboard, 'class="participation-footer"') && str_contains($dashboard, 'Persistent ballot timestamps') && !str_contains($dashboard, 'No change since your last check') && !str_contains($dashboard, '(this device only)'));
+assertContract('overview stacks recent elections and latest activity in the lower grid', str_contains($dashboard, 'class="ops-grid"') && str_contains($dashboard, 'class="ops-panel recent-elections"') && strpos($dashboard, 'Recent elections') < strpos($dashboard, 'Latest activity'));
 assertContract('overview removes the register summary', !str_contains($dashboard, 'Register summary') && !str_contains($dashboard, 'cycle-panel') && !str_contains($dashboard, 'cycle-ledger'));
-assertContract('recent elections and latest activity keep their preview limits', str_contains($dashboard, 'elections.slice(0,4)') && str_contains($dashboard, 'logs.slice(0,5)') && str_contains($dashboard, '?limit=5'));
+assertContract('recent elections and latest activity keep their preview limits', str_contains($dashboard, 'data.recent_elections') && str_contains($dashboard, 'logs.slice(0,5)') && str_contains($dashboard, '?limit=5'));
 assertContract('recent election actions use an unambiguous View label', str_contains($dashboard, 'onclick="viewElectionResults(${e.id})">View</button>') && !str_contains($dashboard, '>Open</button>'));
-assertContract('faculty names expose their full text while clamping the visible label', str_contains($dashboard, 'class="dept-name" title="${escapeHtml(d)}"'));
-assertContract('overview faculty turnout exposes a scoped panel for larger bars and boxed layout', str_contains($dashboard, '<section class="ops-panel faculty-panel" aria-labelledby="facultyTurnoutTitle">') && str_contains($dashboard, '<div class="dept-ledger">'));
+assertContract('overview faculty turnout restores the department ledger rows', str_contains($dashboard, '<section class="ops-panel faculty-panel" aria-labelledby="facultyTurnoutTitle">') && str_contains($dashboard, 'class="dept-row"') && str_contains($dashboard, 'data.departments') && !str_contains($dashboard, 'overviewDepartmentChart'));
 
 $electionCard = functionSource($source, 'renderElectionCard');
 assertContract('elections render as register records', str_contains($electionCard, 'class="election-card election-record'));
@@ -165,22 +164,24 @@ assertContract(
 );
 
 $students = functionSource($source, 'renderStudentList');
-assertContract('student roster uses four shared summary cards', str_contains($students, 'class="roster-summary"') && substr_count($students, 'metricCard(') === 4 && !str_contains($students, 'class="stat-box"'));
+assertContract('student roster restores four summary metric cards without analytics charts', substr_count($students, 'metricCard(') === 4 && str_contains($students, "label:'Active accounts'") && !str_contains($students, 'class="registration-health"') && !str_contains($students, 'class="health-filter-list"') && !str_contains($students, 'id="studentRegistrationChart"') && !str_contains($students, 'class="stat-box"'));
 assertContract('student roster retains search and registration controls', str_contains($students, 'id="stuSearch"') && str_contains($students, 'openRegisterStudent()'));
 assertContract('student filters label search and place program directly after faculty', preg_match('/<label class="[^"]*filter-field[^"]*roster-search[^"]*"><span>Search<\/span><input type="search" id="stuSearch"/', $students) === 1 && preg_match('/aria-label="Filter by faculty"[\s\S]*?<\/select><\/label>\s*<label class="[^"]*filter-field[^"]*roster-filter-program[^"]*"><span>Program<\/span><select aria-label="Filter by program"/', $students) === 1);
 assertContract('student search opts out of saved credential autofill', preg_match('/<input type="search" id="stuSearch" name="student-filter-query" autocomplete="off" data-form-type="other"/', $students) === 1);
 assertContract('student program options come from faculty-linked reference data and reset with faculty changes', str_contains($students, 'settingsData.programs') && str_contains($students, '<option value="">All programs</option>') && str_contains($students, "studentFilters.program=''"));
 assertContract('student program filtering updates matches and both filter reset actions', str_contains($students, 'studentFilters.program && String(s.program_id) !== String(studentFilters.program)') && str_contains($students, 'studentFilters.program ||') && substr_count($students, "program:''") >= 2 && str_contains($students, '${filtered.length} matching'));
+assertContract('student school-year filter uses reference labels and stable record IDs', str_contains($students, '<span>School year started</span>') && str_contains($students, 'aria-label="Filter by school year started"') && str_contains($students, '<option value="">All school years</option>') && str_contains($students, 'schoolYearOptions.map') && str_contains($students, 'studentFilters.schoolYear && String(s.school_year_id) !== String(studentFilters.schoolYear)'));
+assertContract('student school-year filtering updates matches and both filter reset actions', str_contains($students, 'studentFilters.schoolYear ||') && substr_count($students, "schoolYear:''") >= 2 && str_contains($students, '${filtered.length} matching') && str_contains($students, 'school year started, year level, or access status'));
 $filterGrid = cssRule($styles, '#appShell .roster-filter-grid');
 assertContract('student filters use a full-width twelve-column grid with consistent gaps', str_contains(cssRule($styles, '#appShell .roster-tools'), 'grid-template-columns: minmax(0, 1fr);') && str_contains($filterGrid, 'grid-template-columns: repeat(12, minmax(0, 1fr));') && str_contains($filterGrid, 'gap: 12px;'));
-assertContract('student filter proportions balance search, faculty, program, year, and access', str_contains(cssRule($styles, '#appShell .roster-filter-search'), 'grid-column: span 4;') && str_contains(cssRule($styles, '#appShell .roster-filter-faculty'), 'grid-column: span 2;') && str_contains(cssRule($styles, '#appShell .roster-filter-program'), 'grid-column: span 2;') && str_contains(cssRule($styles, '#appShell .roster-filter-year'), 'grid-column: span 2;') && str_contains(cssRule($styles, '#appShell .roster-filter-access'), 'grid-column: span 2;'));
+assertContract('student filter proportions balance search, faculty, program, school year, year, and access', str_contains(cssRule($styles, '#appShell .roster-filter-search'), 'grid-column: span 3;') && str_contains(cssRule($styles, '#appShell .roster-filter-faculty'), 'grid-column: span 2;') && str_contains(cssRule($styles, '#appShell .roster-filter-program'), 'grid-column: span 2;') && str_contains(cssRule($styles, '#appShell .roster-filter-school-year'), 'grid-column: span 2;') && str_contains(cssRule($styles, '#appShell .roster-filter-year'), 'grid-column: span 1;') && str_contains(cssRule($styles, '#appShell .roster-filter-access'), 'grid-column: span 2;'));
 $studentSearchControl = cssRule($styles, '#appShell .roster-search input');
 $studentSelectControl = cssRule($styles, '#appShell .filter-field select');
 assertContract('student search and dropdown controls share 40px heights and radii', str_contains($studentSearchControl, 'height: 40px;') && str_contains($studentSearchControl, 'border-radius: var(--radius-sm);') && str_contains($studentSelectControl, 'height: 40px;') && str_contains($studentSelectControl, 'border-radius: var(--radius-sm);'));
 assertContract('student roster exposes exactly nine management columns', substr_count($students, '<th scope="col"') === 9 && !str_contains($students, '<th scope="col">Votes</th>') && !str_contains($students, '<th scope="col">Participation</th>'));
 assertContract('student roster labels access status and student status clearly', str_contains($students, '<span>Access Status</span>') && str_contains($students, '<option value="">All access statuses</option>') && str_contains($students, '<th scope="col">Access Status</th>') && str_contains($students, '<th scope="col">Student Status</th>'));
-assertContract('student roster labels the year-level column clearly', str_contains($students, '<th scope="col">Year</th>') && !str_contains($students, '<th scope="col">Year level</th>'));
-assertContract('student rows carry explicit labels for mobile field mapping', str_contains($students, '<td data-label="Student ID"') && str_contains($students, '<td data-label="Program"') && str_contains($students, '<td data-label="Faculty"') && str_contains($students, '<td data-label="School year"') && str_contains($students, '<td data-label="Year"') && str_contains($students, '<td data-label="Access Status"') && str_contains($students, '<td data-label="Student Status"') && str_contains($students, '<td data-label="Actions"'));
+assertContract('student roster labels the school-year-started and year-level columns clearly', str_contains($students, '<th scope="col">School year started</th>') && str_contains($students, '<th scope="col">Year level</th>') && !str_contains($students, '<th scope="col">School year</th>') && !str_contains($students, '<th scope="col">Year</th>'));
+assertContract('student rows carry explicit labels for mobile field mapping', str_contains($students, '<td data-label="Student ID"') && str_contains($students, '<td data-label="Program"') && str_contains($students, '<td data-label="Faculty"') && str_contains($students, '<td data-label="School year started"') && str_contains($students, '<td data-label="Year level"') && str_contains($students, '<td data-label="Access Status"') && str_contains($students, '<td data-label="Student Status"') && str_contains($students, '<td data-label="Actions"'));
 assertContract('mobile student labels follow field metadata instead of cell positions', str_contains(cssRule($styles, '#appShell table.students-table td::before'), 'content: attr(data-label)') && preg_match('/table\.students-table td:nth-child\(\d+\)::before\s*\{\s*content:/s', $styles) !== 1);
 assertContract('student editing resolves string and numeric record IDs', str_contains(functionSource($source, 'editStudent'), 'students.find(s => String(s.id) === String(id))'));
 
@@ -279,14 +280,15 @@ assertContract('student table wrapper owns horizontal overflow', preg_match('/(?
 $tabletRulesStart = strpos($styles, '@media (max-width: 1280px)');
 $tabletRulesEnd = strpos($styles, '@media (max-width: 1040px)', $tabletRulesStart);
 $tabletRules = substr($styles, $tabletRulesStart, $tabletRulesEnd - $tabletRulesStart);
-assertContract('student table preserves readable columns on smaller desktop screens', str_contains(cssRule($tabletRules, '#appShell table.students-table'), 'min-width: 1180px'));
+assertContract('student table preserves readable columns on smaller desktop screens', str_contains(cssRule($tabletRules, '#appShell table.students-table'), 'min-width: 1360px'));
+assertContract('tablet student filters keep the school-year control in the responsive grid', str_contains($tabletRules, '#appShell .roster-filter-school-year') && preg_match('/#appShell \.roster-filter-school-year[\s\S]*?grid-column:\s*span 3;/', $tabletRules) === 1);
 $studentHeaderCss = cssRule($styles, '#appShell table.students-table th');
 $studentCellCss = cssRule($styles, '#appShell table.students-table td');
 assertContract('student headers and cells share balanced padding', str_contains($studentHeaderCss, 'padding: 14px 16px') && str_contains($studentCellCss, 'padding: 14px 16px'));
 assertContract('student headers fit their compact columns', str_contains($studentHeaderCss, 'font-size: 10px') && str_contains($studentHeaderCss, 'letter-spacing: 0.02em'));
 $studentActionHeaderCss = cssRule($styles, '#appShell table.students-table th.student-actions');
 assertContract('student actions headers fit the requested narrow column', str_contains($studentActionHeaderCss, 'font-size: 9.5px') && str_contains($studentActionHeaderCss, 'letter-spacing: 0.01em'));
-$studentWidths = [10, 18, 18, 20, 9, 7, 9, 11, 6];
+$studentWidths = [10, 15, 14, 16, 13, 8, 9, 9, 6];
 foreach ($studentWidths as $index => $width) {
     $column = $index + 1;
     $columnCss = cssRule($styles, "#appShell table.students-table th:nth-child({$column}), #appShell table.students-table td:nth-child({$column})");
@@ -296,9 +298,9 @@ $studentFacultyCss = cssRule($styles, '#appShell .students-table td:nth-child(4)
 assertContract('student faculty names stay on one bounded line', str_contains($studentFacultyCss, 'white-space: nowrap') && str_contains($studentFacultyCss, 'overflow: hidden') && str_contains($studentFacultyCss, 'text-overflow: ellipsis'));
 assertContract('compact student fields stay on one line', str_contains(cssRule($styles, '#appShell .students-table .student-nowrap'), 'white-space: nowrap'));
 assertContract('student actions header and cells align right', str_contains(cssRule($styles, '#appShell .students-table .student-actions'), 'text-align: right'));
-$studentPillCss = cssRule($styles, '#appShell .students-table .status-pill');
-assertContract('student status values use compact pill badges', str_contains($studentPillCss, 'display: inline-block') && str_contains($studentPillCss, 'padding: 10px 2.5px') && str_contains($studentPillCss, 'border-radius: 999px') && str_contains($studentPillCss, 'font-size: 12px') && str_contains($studentPillCss, 'font-weight: 500') && str_contains($studentPillCss, 'white-space: nowrap'));
-assertContract('long student status badges remain inside their column', str_contains($studentPillCss, 'box-sizing: border-box') && str_contains($studentPillCss, 'max-width: 100%') && str_contains($studentPillCss, 'overflow: hidden') && str_contains($studentPillCss, 'text-overflow: ellipsis'));
+$studentListSource = functionSource($source, 'renderStudentList');
+assertContract('student status cells render plain text without badge markup', !str_contains($studentListSource, 'status-pill') && str_contains($studentListSource, 'data-label="Access Status"') && str_contains($studentListSource, 'data-label="Student Status"'));
+assertContract('student status cells have no badge surface styling', !str_contains($styles, '#appShell .students-table .status-pill') && str_contains($studentCellCss, 'color: var(--ink)'));
 assertContract('student row actions preserve visible button labels', str_contains($styles, '.row-actions button:not(.btn)'));
 assertContract('student empty states remain visible', str_contains($styles, '.empty-row td > div:first-child:not(.empty-state)'));
 assertContract('voter identity and enrollment details wrap instead of truncating', str_contains($studentCellCss, 'white-space: normal') && str_contains($studentCellCss, 'overflow-wrap: anywhere') && str_contains(cssRule($styles, '#appShell .name-cell .nm'), 'overflow: visible') && str_contains(cssRule($styles, '#appShell .name-cell .nm'), 'text-overflow: clip') && str_contains(cssRule($styles, '#appShell .name-cell .sub'), 'overflow: visible') && str_contains(cssRule($styles, '#appShell .name-cell .sub'), 'text-overflow: clip'));
@@ -316,6 +318,13 @@ assertContract('mobile voter records reset the desktop table minimum width', str
 preg_match('/#appShell table\.students-table td,\s*#appShell table\.students-table td:first-child\s*\{([^}]*)\}/', $mobileRules, $mobileStudentCellRule);
 $mobileStudentCellCss = $mobileStudentCellRule[1] ?? '';
 assertContract('mobile student cells restore visible wrapping', str_contains($mobileStudentCellCss, 'white-space: normal') && str_contains($mobileStudentCellCss, 'overflow: visible') && str_contains($mobileStudentCellCss, 'text-overflow: clip'));
+assertContract('mobile student filters keep the school-year control in the two-column grid', str_contains($mobileRules, '#appShell .roster-filter-school-year') && preg_match('/#appShell \.roster-filter-school-year[\s\S]*?grid-column:\s*span 1;/', $mobileRules) === 1);
+$mobileStudentFacultyCss = cssRule($mobileRules, '#appShell table.students-table td:nth-child(4)');
+assertContract('mobile faculty values wrap instead of retaining desktop ellipsis', str_contains($mobileStudentFacultyCss, 'white-space: normal') && str_contains($mobileStudentFacultyCss, 'overflow: visible') && str_contains($mobileStudentFacultyCss, 'text-overflow: clip'));
+$narrowMobileRulesStart = strpos($styles, '@media (max-width: 460px)');
+$narrowMobileRulesEnd = strpos($styles, '@media (max-width: 900px)', $narrowMobileRulesStart);
+$narrowMobileRules = substr($styles, $narrowMobileRulesStart, $narrowMobileRulesEnd - $narrowMobileRulesStart);
+assertContract('narrow mobile voter records use one column to preserve full status labels', str_contains(cssRule($narrowMobileRules, '#appShell table.students-table tr'), 'grid-template-columns: minmax(0, 1fr)'));
 
 assertContract('archive-specific styling is removed', !str_contains($styles, '.archive-record') && !str_contains($styles, '.archive-sort'));
 
@@ -325,9 +334,13 @@ assertContract('overview charts are enlarged for readable comparisons', (int) ($
 preg_match('/#appShell \.chart-box\s*\{\s*height:\s*(\d+)px;/', substr($styles, strpos($styles, '@media (max-width: 768px)')), $mobileChartHeight);
 assertContract('mobile charts retain a useful reading height', (int) ($mobileChartHeight[1] ?? 0) >= 260);
 assertContract('empty chart cards release their fixed reading height', str_contains(functionSource($source, 'chartShowEmpty'), "classList.add('is-empty')") && str_contains(cssRule($styles, '#appShell .chart-box.is-empty'), 'height: auto'));
+preg_match('/margin-bottom:\s*(\d+)px;/', cssRule($styles, '#appShell .results-chart-grid'), $resultsChartGap);
+assertContract('results charts leave a visible gap before the register border', (int) ($resultsChartGap[1] ?? 0) >= 16);
+assertContract('overview keeps its base two-column metric grid', str_contains(cssRule($styles, '#appShell .overview-metrics'), 'grid-template-columns: repeat(2, minmax(0, 1fr))') && !str_contains($styles, '.chart-with-values') && !str_contains($styles, '.chart-value-list'));
+assertContract('elections panel has no register chart markup or styling', !str_contains($source, 'electionRegisterChart') && !str_contains($styles, '.election-register-chart') && !str_contains($styles, '.status-summary-row'));
 
 $resultsOverview = functionSource($source, 'renderOverviewView');
-assertContract('results overview uses four informative metric cards', substr_count($resultsOverview, 'metricCard(') === 4 && str_contains($resultsOverview, 'totalDecided') && str_contains($resultsOverview, 'Contests with ballots'));
+assertContract('results overview restores four summary metric cards', substr_count($resultsOverview, 'metricCard(') === 4 && str_contains($resultsOverview, 'totalWithVotes') && str_contains($resultsOverview, 'Contests tracked') && str_contains($resultsOverview, 'Ballot positions') && str_contains($resultsOverview, 'Ballots recorded') && str_contains($resultsOverview, 'Highest turnout'));
 assertContract(
     'results overview renders real chart canvases',
     str_contains($resultsOverview, 'id="resultsTurnoutChart"')
@@ -339,15 +352,30 @@ assertContract(
     !str_contains($resultsOverview, 'if (!chartLibReady())')
         && str_contains(functionSource($source, 'renderResultsCharts'), 'chartLibReady()')
 );
-assertContract('results summaries share a bounded turnout percentage', str_contains($resultsOverview, 'resultTurnoutPercent(bestTurnout)') && str_contains($resultsOverview, 'const pct = resultTurnoutPercent(d)') && str_contains(functionSource($source, 'renderDetailView'), 'const turnoutPct = resultTurnoutPercent(detail)'));
+assertContract('results charts expose accessible data equivalents', str_contains($resultsOverview, 'aria-describedby="resultsTurnoutData"') && str_contains($resultsOverview, 'aria-describedby="resultsBallotsData"') && str_contains($resultsOverview, 'id="resultsTurnoutData"') && str_contains($resultsOverview, 'id="resultsBallotsData"') && str_contains($resultsOverview, 'resultsTurnoutSeries(details)') && str_contains($resultsOverview, 'resultsBallotSeries(details)'));
+assertContract('results status table scroll region is named and keyboard focusable', str_contains($resultsOverview, '<h3 id="resultsStatusHeading">Contest-by-contest turnout</h3>') && str_contains($resultsOverview, 'role="region" aria-labelledby="resultsStatusHeading" tabindex="0"'));
+$resultsTabBar = functionSource($source, 'resultsTabBar');
+assertContract('Results view controls expose pressed state and stable focus targets', substr_count($resultsTabBar, 'aria-pressed=') === 3 && str_contains($resultsTabBar, 'id="resultsOverviewView"') && str_contains($resultsTabBar, 'id="resultsDetailView"') && str_contains($resultsTabBar, 'id="resultsReportsView"') && substr_count($resultsTabBar, 'changeResultsView(') === 3);
+assertContract('theme changes rebuild Results charts with current colors', str_contains(functionSource($source, 'setTheme'), 'updateResultsChartsTheme()') && str_contains(functionSource($source, 'updateResultsChartsTheme'), 'destroyResultsCharts()') && str_contains(functionSource($source, 'updateResultsChartsTheme'), 'renderResultsCharts('));
+$reducedMotionStart = strpos($styles, '@media (prefers-reduced-motion: reduce)');
+$reducedMotionCss = $reducedMotionStart !== false ? substr($styles, $reducedMotionStart) : '';
+assertContract('reduced motion also disables progress bars and loading shimmer', str_contains($reducedMotionCss, '.progress-bar-fill') && str_contains($reducedMotionCss, '.skeleton'));
+$resultsStatusStart = strpos($resultsOverview, '<h3 id="resultsStatusHeading">Contest-by-contest turnout</h3>');
+$resultsStatusEnd = strpos($resultsOverview, '</table>', $resultsStatusStart);
+$resultsStatusTable = $resultsStatusStart !== false && $resultsStatusEnd !== false ? substr($resultsOverview, $resultsStatusStart, $resultsStatusEnd - $resultsStatusStart) : '';
+assertContract('results register restores ballots and turnout columns beside the charts', str_contains(functionSource($source, 'resultsTurnoutSeries'), 'resultTurnoutPercent(detail)') && !str_contains($source, 'electionAnalyticsChartsHtml') && str_contains($resultsStatusTable, '<th scope="col" class="num">Ballots</th>') && str_contains($resultsStatusTable, '<th scope="col">Turnout</th>') && str_contains($resultsStatusTable, '<h3 id="resultsStatusHeading">Contest-by-contest turnout</h3>'));
+$reportPreview = functionSource($source, 'renderReportPreview');
+assertContract('report section checkboxes have stable focus targets', str_contains($reportPreview, 'id="reportSection${index}"'));
+assertContract('admin dark report preview labels use readable emerald', str_contains(cssRule($styles, 'html[data-theme="dark"] #appShell .report-preview-label'), 'color: var(--brand-green-accent);'));
 
 $resultsOptions = functionSource($source, 'resultsSchoolYearOptions');
 $resultsPicker = functionSource($source, 'resultsSchoolYearPicker');
 $resultsFilter = functionSource($source, 'filterResultsElections');
 $resultsDetail = functionSource($source, 'renderDetailView');
-assertContract('election detail uses three scoped metric cards', substr_count($resultsDetail, 'metricCard(') === 3 && str_contains($resultsDetail, 'voteDensity') && str_contains($resultsDetail, 'Ballots cast'));
+assertContract('election detail restores turnout, positions, and candidate-vote metric cards', substr_count($resultsDetail, 'metricCard(') === 3 && str_contains($resultsDetail, "label:'Turnout'") && str_contains($resultsDetail, "label:'Positions'") && str_contains($resultsDetail, "label:'Candidate votes'") && !str_contains($resultsDetail, 'Vote records') && !str_contains($resultsDetail, 'electionAnalyticsChartsHtml') && !str_contains($resultsDetail, 'electionPositionChart_'));
 $resultsReports = functionSource($source, 'renderReportsView');
 $reportGenerate = functionSource($source, 'generateReport');
+assertContract('reports expose a persistent live status and busy preview region', str_contains($resultsReports, 'id="resultsStatus"') && str_contains($resultsReports, 'role="status"') && str_contains($resultsReports, 'aria-live="polite"') && str_contains($resultsReports, 'aria-busy="false"') && str_contains($reportGenerate, "setAttribute('aria-busy', 'true')") && str_contains($reportGenerate, "setAttribute('aria-busy', 'false')") && str_contains($reportGenerate, 'setResultsStatus('));
 assertContract('results use one concrete school-year state', str_contains($source, 'let resultsSchoolYearId = null;') && !str_contains($source, 'reportTargetSchoolYearId'));
 assertContract('results year options never offer all school years', str_contains($resultsOptions, 'schoolYearOptions') && !str_contains($resultsOptions, 'All school years') && !str_contains($resultsOptions, 'value="all"'));
 assertContract('results picker follows the election register pattern', str_contains($resultsPicker, 'id="resultsSchoolYearFilter"') && str_contains($resultsPicker, 'changeResultsSchoolYear(this.value)') && str_contains($resultsPicker, 'register-tools'));

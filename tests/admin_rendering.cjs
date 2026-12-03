@@ -124,6 +124,7 @@ const context = vm.createContext({
     currentSchoolYearStartYearClient() { return 2026; },
     computeYearLevelClient() { return { label: '1st Year', blocked: false }; },
     resultsSchoolYearId: '10',
+    resultsElectionId: null,
     resultsRenderToken: 0,
     resultsView: 'overview',
     electionDetailsCache: {},
@@ -1481,7 +1482,7 @@ async function main() {
             account_status: 'normal',
         };
         context.fetchStudents = async () => [student];
-        context.studentFilters = { search: '', department: '', program: '', year: '', account: '' };
+        context.studentFilters = { search: '', department: '', program: '', schoolYear: '', year: '', account: '' };
         context.studentPage = 1;
         await context.renderStudentList();
         const html = elements['panel-students'].innerHTML;
@@ -1489,15 +1490,19 @@ async function main() {
         assert.ok(row, 'student row renders');
         assert.ok(html.includes('<th scope="col" class="student-actions">Actions</th>'), 'actions header carries its alignment class');
         assert.ok(row.includes('<td data-label="Actions" class="student-actions">'), 'actions cell matches the header alignment');
-        for (const label of ['Student ID', 'School year', 'Year', 'Access Status', 'Student Status']) {
+        for (const label of ['Student ID', 'School year started', 'Year level']) {
             assert.ok(row.includes(`<td data-label="${label}" class="student-nowrap"`), `${label} stays on one line`);
+        }
+        for (const label of ['Access Status', 'Student Status']) {
+            assert.ok(row.includes(`<td data-label="${label}" title=`), `${label} renders as plain text without a badge class`);
+            assert.ok(!row.includes(`<td data-label="${label}" class="student-nowrap"`), `${label} has no compact badge class`);
         }
         const cells = [...row.matchAll(/<td data-label="([^"]+)"[^>]*>([\s\S]*?)<\/td>/g)].map(match => [
             match[1],
             match[2].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
         ]);
         assert.deepEqual(cells.map(cell => cell[0]), [
-            'Student ID', 'Student', 'Program', 'Faculty', 'School year', 'Year', 'Access Status', 'Student Status', 'Actions',
+            'Student ID', 'Student', 'Program', 'Faculty', 'School year started', 'Year level', 'Access Status', 'Student Status', 'Actions',
         ]);
         assert.equal(cells[0][1], '202614385');
         assert.ok(cells[1][1].includes('Albert Gutierrez'));
@@ -1539,7 +1544,7 @@ async function main() {
         };
         try {
             context.fetchStudents = async () => [student];
-            context.studentFilters = { search: '', department: '', program: '', year: '', account: '' };
+            context.studentFilters = { search: '', department: '', program: '', schoolYear: '', year: '', account: '' };
             context.studentPage = 1;
             await context.renderStudentList();
             const rosterHtml = elements['panel-students'].innerHTML;
@@ -1548,7 +1553,7 @@ async function main() {
             assert.ok(accessFilter.includes('<option value="">All access statuses</option>'), 'access filter default names all statuses');
             assert.deepEqual(
                 [...rosterHtml.matchAll(/<th scope="col"(?: class="[^"]+")?>([^<]+)<\/th>/g)].map(match => match[1]),
-                ['Student ID', 'Student', 'Program', 'Faculty', 'School year', 'Year', 'Access Status', 'Student Status', 'Actions']
+                ['Student ID', 'Student', 'Program', 'Faculty', 'School year started', 'Year level', 'Access Status', 'Student Status', 'Actions']
             );
 
             await context.editStudent(42);

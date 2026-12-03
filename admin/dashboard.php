@@ -527,7 +527,7 @@ table.students-table tr:hover td{background:var(--surface-hover);}
 
 /* Visible focus rings — helps anyone navigating by keyboard or with
    assistive tech on mobile, without adding an outline to every mouse click. */
-.btn:focus-visible,.pill-toggle button:focus-visible,.view-switch button:focus-visible,.sidebar nav a:focus-visible,
+.btn:focus-visible,.pill-toggle button:focus-visible,.view-switch button:focus-visible,.report-scope-toggle button:focus-visible,.sidebar nav a:focus-visible,
 .row-actions button:focus-visible,.type-choice:focus-visible{
     outline:2px solid var(--lime-dark);outline-offset:2px;
 }
@@ -885,7 +885,7 @@ body,.sidebar,.card,.stat-box,.election-card,.wizard-section,.students-table-wra
             <a data-panel="students" class="nav-link" onclick="showPanel('students')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg></span>Students</a>
             <a data-panel="results" class="nav-link" onclick="showPanel('results')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>Results & Reports</a>
             <a data-panel="logs" class="nav-link" onclick="showPanel('logs')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15.5 14"/></svg></span>Logs & Activity</a>
-            <a data-panel="settings" class="nav-link" onclick="showPanel('settings')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Configuration</a>
+            <a data-panel="settings" class="nav-link" onclick="showPanel('settings')"><span class="nav-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></span>Settings</a>
         </nav>
         <div class="admin-topbar-tools">
             <div class="theme-switcher">
@@ -1044,7 +1044,7 @@ function showElectionExitModal(){
 // ------------------------------------------------------------------
 // SIDEBAR / NAV
 // ------------------------------------------------------------------
-const panelTitles = {dashboard:'Overview', election:'Elections', students:'Students', results:'Results & Reports', logs:'Logs & Activity', settings:'Configuration'};
+const panelTitles = {dashboard:'Overview', election:'Elections', students:'Students', results:'Results & Reports', logs:'Logs & Activity', settings:'Settings'};
 async function showPanel(name, focusId){
     if (wizardIsDirty() || electionSetupIsDirty()) {
         if (electionSetupDraft || wizardMode === 'setup') {
@@ -1135,6 +1135,7 @@ function setTheme(theme){
     document.documentElement.setAttribute('data-theme', theme);
     localStorage.setItem('adminTheme', theme);
     applyThemeUI(theme);
+    updateResultsChartsTheme();
 }
 
 themeToggleBtn.addEventListener('click', () => {
@@ -1543,7 +1544,7 @@ async function loadElectionList(){
     }
 }
 
-const ELECTION_STATUS_DOT_COLOR = {ongoing:'var(--success)', scheduled:'var(--accent)', draft:'var(--muted)', closed:'var(--danger)'};
+const ELECTION_STATUS_DOT_COLOR = {ongoing:'var(--success)', scheduled:'#f59e0b', draft:'var(--muted)', closed:'var(--danger)'};
 
 function renderElectionCard(e){
     const lifecycle = electionStatusGroup(e.status);
@@ -3085,7 +3086,7 @@ async function saveDraftElection(){
 // ------------------------------------------------------------------
 // STUDENTS PANEL (already uses API)
 // ------------------------------------------------------------------
-let studentFilters = { search:'', department:'', program:'', year:'', account:'' };
+let studentFilters = { search:'', department:'', program:'', schoolYear:'', year:'', account:'' };
 let studentDraft = null;
 let allStudentsCache = null;   // cached student list — avoids refetching on every keystroke/filter change
 let studentPage = 1;
@@ -3439,6 +3440,7 @@ async function renderStudentList(forceRefresh = false){
             }
             if (studentFilters.department && s.department !== studentFilters.department) return false;
             if (studentFilters.program && String(s.program_id) !== String(studentFilters.program)) return false;
+            if (studentFilters.schoolYear && String(s.school_year_id) !== String(studentFilters.schoolYear)) return false;
             if (studentFilters.year && s.year_level !== studentFilters.year) return false;
             if (studentFilters.account && s.status !== studentFilters.account) return false;
             return true;
@@ -3460,10 +3462,10 @@ async function renderStudentList(forceRefresh = false){
                 <td data-label="Student" class="name-cell" title="${escapeHtml(s.name)}${s.email ? ' - ' + escapeHtml(s.email) : ''}"><span class="name-cell-text"><span class="nm">${escapeHtml(s.name)}</span>${s.email ? `<div class="sub">${escapeHtml(s.email)}</div>` : ''}</span></td>
                 <td data-label="Program" title="${escapeHtml(s.program || 'Not assigned')}">${escapeHtml(s.program || 'Not assigned')}</td>
                 <td data-label="Faculty" title="${escapeHtml(s.department)}">${escapeHtml(s.department)}</td>
-                <td data-label="School year" class="student-nowrap" title="${escapeHtml(s.school_year_label || '-')}">${escapeHtml(s.school_year_label || '-')}</td>
-                <td data-label="Year" class="student-nowrap">${escapeHtml(s.year_level || '-')}</td>
-                <td data-label="Access Status" class="student-nowrap" title="${escapeHtml(statusLabelMap[s.status] || s.status)}"><span class="status-pill ${escapeHtml(s.status)}">${escapeHtml(statusLabelMap[s.status] || s.status)}</span></td>
-                <td data-label="Student Status" class="student-nowrap" title="${(s.account_status && s.account_status !== 'normal') ? escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status) : 'Normal'}">${(s.account_status && s.account_status !== 'normal') ? `<span class="status-pill suspended">${escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status)}</span>` : '<span class="status-pill normal">Normal</span>'}</td>
+                <td data-label="School year started" class="student-nowrap" title="${escapeHtml(s.school_year_label || '-')}">${escapeHtml(s.school_year_label || '-')}</td>
+                <td data-label="Year level" class="student-nowrap">${escapeHtml(s.year_level || '-')}</td>
+                <td data-label="Access Status" title="${escapeHtml(statusLabelMap[s.status] || s.status)}">${escapeHtml(statusLabelMap[s.status] || s.status)}</td>
+                <td data-label="Student Status" title="${(s.account_status && s.account_status !== 'normal') ? escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status) : 'Normal'}">${(s.account_status && s.account_status !== 'normal') ? escapeHtml(ACCOUNT_STATUS_LABEL[s.account_status] || s.account_status) : 'Normal'}</td>
                 <td data-label="Actions" class="student-actions">
                     <div class="row-actions">
                         <button class="btn btn-primary btn-sm" title="Edit student record" onclick="editStudent(${s.id})">Edit</button>
@@ -3472,7 +3474,7 @@ async function renderStudentList(forceRefresh = false){
             </tr>
         `).join('');
 
-        const anyFilterActive = !!(studentFilters.search || studentFilters.department || studentFilters.program || studentFilters.year || studentFilters.account);
+        const anyFilterActive = !!(studentFilters.search || studentFilters.department || studentFilters.program || studentFilters.schoolYear || studentFilters.year || studentFilters.account);
 
         // A completely empty roster (first-run, no filters) gets a proper
         // "get started" prompt instead of a bare "no matches" table row.
@@ -3480,7 +3482,7 @@ async function renderStudentList(forceRefresh = false){
             ? `<tr class="empty-row"><td colspan="9">
                     <div class="empty-state"><span class="empty-code">00</span><h3>The voter roll is empty</h3><p>Add the first student to establish enrollment and voting eligibility.</p><button class="btn btn-primary btn-sm" onclick="openRegisterStudent()">Register a student</button></div>
                </td></tr>`
-            : `<tr class="empty-row"><td colspan="9"><div class="empty-state compact"><h3>No matching records</h3><p>Try a different name, ID, faculty, program, year, or access status.</p><button class="btn btn-secondary btn-sm" onclick="studentFilters={search:'',department:'',program:'',year:'',account:''};studentPage=1;renderStudentList();">Clear all filters</button></div></td></tr>`;
+            : `<tr class="empty-row"><td colspan="9"><div class="empty-state compact"><h3>No matching records</h3><p>Try a different name, ID, faculty, program, school year started, year level, or access status.</p><button class="btn btn-secondary btn-sm" onclick="studentFilters={search:'',department:'',program:'',schoolYear:'',year:'',account:''};studentPage=1;renderStudentList();">Clear all filters</button></div></td></tr>`;
 
         // Clickable page numbers - every page when few, a windowed
         // "1 ... p-1 p p+1 ... n" when many; arrows stay at both ends.
@@ -3544,14 +3546,15 @@ async function renderStudentList(forceRefresh = false){
                         <label class="filter-field roster-search roster-filter-search"><span>Search</span><input type="search" id="stuSearch" name="student-filter-query" autocomplete="off" data-form-type="other" placeholder="Search name or student ID" value="${escapeHtml(studentFilters.search)}" oninput="studentFilters.search=this.value; studentPage=1; renderStudentList();"></label>
                         <label class="filter-field roster-filter-faculty"><span>Faculty</span><select aria-label="Filter by faculty" onchange="studentFilters.department=this.value; studentFilters.program=''; studentPage=1; renderStudentList();"><option value="">All faculties</option>${departmentOptions.map(d => { const v = escapeHtml(d); return `<option value="${v}" ${studentFilters.department===d?'selected':''}>${v}</option>`; }).join('')}</select></label>
                         <label class="filter-field roster-filter-program"><span>Program</span><select aria-label="Filter by program" onchange="studentFilters.program=this.value; studentPage=1; renderStudentList();"><option value="">All programs</option>${programFilterOptions.map(p => { const id = escapeHtml(String(p.id)); return `<option value="${id}" ${String(studentFilters.program)===String(p.id)?'selected':''}>${escapeHtml(p.name)}</option>`; }).join('')}</select></label>
+                        <label class="filter-field roster-filter-school-year"><span>School year started</span><select aria-label="Filter by school year started" onchange="studentFilters.schoolYear=this.value; studentPage=1; renderStudentList();"><option value="">All school years</option>${schoolYearOptions.map(y => { const id = escapeHtml(String(y.id)); return `<option value="${id}" ${String(studentFilters.schoolYear)===String(y.id)?'selected':''}>${escapeHtml(y.label)}</option>`; }).join('')}</select></label>
                         <label class="filter-field roster-filter-year"><span>Year level</span><select aria-label="Filter by year level" onchange="studentFilters.year=this.value; studentPage=1; renderStudentList();"><option value="">All years</option>${yearOptions.map(y => { const v = escapeHtml(y); return `<option value="${v}" ${studentFilters.year===y?'selected':''}>${v}</option>`; }).join('')}</select></label>
                         <label class="filter-field roster-filter-access"><span>Access Status</span><select aria-label="Filter by access status" onchange="studentFilters.account=this.value; studentPage=1; renderStudentList();"><option value="">All access statuses</option><option value="active" ${studentFilters.account==='active'?'selected':''}>Active</option><option value="unregistered" ${studentFilters.account==='unregistered'?'selected':''}>Unregistered</option><option value="suspended" ${studentFilters.account==='suspended'?'selected':''}>Suspended</option></select></label>
                     </div>
-                    <div class="roster-tools-meta"><span>${filtered.length} matching ${filtered.length === 1 ? 'record' : 'records'}</span>${anyFilterActive ? `<button type="button" class="btn btn-ghost btn-sm" onclick="studentFilters={search:'',department:'',program:'',year:'',account:''};studentPage=1;renderStudentList();">Reset filters</button>` : ''}</div>
+                    <div class="roster-tools-meta"><span>${filtered.length} matching ${filtered.length === 1 ? 'record' : 'records'}</span>${anyFilterActive ? `<button type="button" class="btn btn-ghost btn-sm" onclick="studentFilters={search:'',department:'',program:'',schoolYear:'',year:'',account:''};studentPage=1;renderStudentList();">Reset filters</button>` : ''}</div>
                 </div>
                 <div class="students-table-wrap">
                     <table class="students-table">
-                        <thead><tr><th scope="col">Student ID</th><th scope="col">Student</th><th scope="col">Program</th><th scope="col">Faculty</th><th scope="col">School year</th><th scope="col">Year</th><th scope="col">Access Status</th><th scope="col">Student Status</th><th scope="col" class="student-actions">Actions</th></tr></thead>
+                        <thead><tr><th scope="col">Student ID</th><th scope="col">Student</th><th scope="col">Program</th><th scope="col">Faculty</th><th scope="col">School year started</th><th scope="col">Year level</th><th scope="col">Access Status</th><th scope="col">Student Status</th><th scope="col" class="student-actions">Actions</th></tr></thead>
                         <tbody>${rows || emptyState}</tbody>
                     </table>
                     ${paginationBar}
@@ -3908,6 +3911,7 @@ function exportResultsCSV(detail){
 //   'reports'  print-only official documents for the selected school year.
 let resultsView = 'overview'; // 'overview' | 'detail' | 'reports'
 let resultsSchoolYearId = null;
+let resultsElectionId = null;
 let resultsRenderToken = 0;
 let reportGenerateToken = 0;
 
@@ -3959,8 +3963,17 @@ function resultsSchoolYearPicker(elections){
 function changeResultsSchoolYear(value){
     if (!value || value === 'all') return;
     resultsSchoolYearId = String(value);
+    resultsElectionId = null;
     lastReportData = null;
     reportGenerateToken++;
+    renderResults();
+}
+
+function changeResultsElection(value){
+    resultsElectionId = value ? String(value) : null;
+    lastReportData = null;
+    reportGenerateToken++;
+    resultsView = 'detail';
     renderResults();
 }
 
@@ -3970,12 +3983,25 @@ function changeResultsSchoolYear(value){
 // the canvas it was bound to goes stale.
 const resultsCharts = {};
 
+// Details backing the overview charts, kept so a light/dark switch can
+// re-render them without re-fetching the elections API.
+let overviewDetailsCache = [];
+
 function destroyResultsCharts(){
     Object.keys(resultsCharts).forEach(id => {
         const c = resultsCharts[id];
         if (c) { try { c.destroy(); } catch (e) { /* already gone */ } }
         delete resultsCharts[id];
     });
+}
+
+// Re-renders the live Results charts after a light/dark switch so grid,
+// text, and slice-separation colors follow the active theme.
+function updateResultsChartsTheme(){
+    const hasLiveCharts = Object.values(resultsCharts).some(Boolean);
+    if (!hasLiveCharts) return;
+    destroyResultsCharts();
+    if (resultsView === 'overview') renderResultsCharts(overviewDetailsCache);
 }
 
 function chartLibReady(){ return typeof Chart !== 'undefined'; }
@@ -4026,15 +4052,69 @@ function chartTheme(){
     return {
         text: dark ? '#9ca3af' : '#475569',
         grid: dark ? 'rgba(156,163,175,.16)' : 'rgba(100,116,139,.14)',
+        // Softer vertical gridline tint for the turnout chart, plus strong
+        // ink for value labels drawn onto the canvas.
+        gridSoft: dark ? 'rgba(148,163,184,.12)' : 'rgba(100,116,139,.10)',
+        ink: dark ? '#e7ecf5' : '#0f172a',
+        value: dark ? '#cbd5e1' : '#334155',
+        surface: styles.getPropertyValue('--surface').trim() || (dark ? '#111a2c' : '#ffffff'),
         tooltipBg: dark ? '#181b1e' : '#0f172a',
         accent: accent || (dark ? '#2ea062' : '#16a34a'),
         primary: primary || (dark ? '#1f7a4c' : '#15803d'),
     };
 }
 
+// Draws the exact percentage just past each turnout bar's rounded right
+// end, so the figures are readable without hovering.
+const turnoutValueLabelsPlugin = {
+    id: 'turnoutValueLabels',
+    afterDatasetsDraw(chart){
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data.length) return;
+        const theme = chartTheme();
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.fillStyle = theme.value;
+        ctx.font = '600 11px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+        meta.data.forEach((bar, index) => {
+            ctx.fillText(`${chart.data.datasets[0].data[index]}%`, bar.x + 6, bar.y);
+        });
+        ctx.restore();
+    },
+};
+
+// Fills the doughnut hole with the shared total, so the headline figure
+// sits exactly in the hollow center the slices ring around.
+const donutCenterLabelPlugin = {
+    id: 'donutCenterLabel',
+    afterDraw(chart){
+        const meta = chart.getDatasetMeta(0);
+        if (!meta || !meta.data || !meta.data.length) return;
+        const { x, y } = meta.data[0].getProps(['x', 'y'], true);
+        const total = chart.data.datasets[0].data.reduce((sum, value) => sum + value, 0);
+        const theme = chartTheme();
+        const ctx = chart.ctx;
+        ctx.save();
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = theme.ink;
+        ctx.font = '700 24px Sora, system-ui, sans-serif';
+        ctx.fillText(total.toLocaleString(), x, y - 9);
+        ctx.fillStyle = theme.text;
+        ctx.font = '500 11px Inter, system-ui, sans-serif';
+        ctx.fillText('Total ballots', x, y + 12);
+        ctx.restore();
+    },
+};
+
 function chartPalette(){
     const theme = chartTheme();
-    return [theme.accent, theme.primary, '#ca8a04', '#2563eb', '#9333ea', '#dc2626', '#0891b2', '#a16207'];
+    // Brand greens lead (the largest slice is always in the accent), then a
+    // muted supporting set sharing one saturation weight so the slices read
+    // as one family instead of clashing defaults.
+    return [theme.accent, theme.primary, '#0d9488', '#0284c7', '#d97706', '#64748b', '#7c3aed', '#be123c'];
 }
 
 function chartBaseOptions(extra){
@@ -4158,19 +4238,21 @@ function renderResultsCharts(details){
     if (!turnout.length) {
         chartShowEmpty(turnoutCanvas, 'Turnout appears after an election opens.');
     } else {
+        const theme = chartTheme();
+        // The chart is already scoped to one school year, so bar labels carry
+        // the organization only; the year is named once in the card subtitle.
+        const labels = turnout.map(item => item.label.split(' · ').pop());
         const options = chartBaseOptions({
             indexAxis: 'y',
-            layout: { padding: { right: 12 } },
+            layout: { padding: { right: 48 } },
             plugins: { legend: { display: false } },
         });
         options.scales.x.beginAtZero = true;
         options.scales.x.max = 100;
         options.scales.x.ticks.callback = value => `${value}%`;
+        options.scales.x.grid.color = theme.gridSoft;
+        options.scales.x.border = { display: false };
         options.scales.y.ticks.autoSkip = false;
-        options.scales.y.ticks.callback = (value, index) => {
-            const parts = turnout[index].label.split(' · ');
-            return parts.length > 1 ? parts : parts[0];
-        };
         options.scales.y.grid.display = false;
         options.plugins.tooltip.callbacks = {
             title: items => turnout[items[0].dataIndex].fullName,
@@ -4182,17 +4264,21 @@ function renderResultsCharts(details){
         resultsCharts.turnout = new Chart(turnoutCanvas, {
             type: 'bar',
             data: {
-                labels: turnout.map(item => item.label),
+                labels,
                 datasets: [{
                     label: 'Turnout',
                     data: turnout.map(item => item.turnout),
-                    backgroundColor: chartTheme().accent,
-                    borderColor: chartTheme().accent,
-                    borderRadius: 3,
+                    backgroundColor: theme.accent,
+                    borderColor: theme.accent,
+                    // Only the right end rounds: 'start' keeps the axis edge
+                    // square so the bar reads as growing out of the y-axis.
+                    borderRadius: 4,
+                    borderSkipped: 'start',
                     maxBarThickness: 24,
                 }],
             },
             options,
+            plugins: [turnoutValueLabelsPlugin],
         });
     }
 
@@ -4201,33 +4287,43 @@ function renderResultsCharts(details){
         chartShowEmpty(ballotsCanvas, 'Ballot totals appear after voting begins.');
     } else {
         const options = chartBaseOptions({
-            indexAxis: 'y',
-            layout: { padding: { right: 12 } },
-            plugins: { legend: { display: false } },
+            cutout: '68%',
+            plugins: {
+                legend: {
+                    display: true,
+                    position: 'right',
+                    labels: { boxWidth: 10, boxHeight: 10, padding: 12 },
+                },
+            },
         });
-        options.scales.x.beginAtZero = true;
-        options.scales.x.ticks.callback = value => Number(value).toLocaleString();
-        options.scales.y.ticks.autoSkip = false;
-        options.scales.y.grid.display = false;
+        // A doughnut is angular, not cartesian: dropping the scale config
+        // keeps stray axes, tick numbers and gridlines off the canvas.
+        delete options.scales;
         options.plugins.tooltip.callbacks = {
             title: items => ballots[items[0].dataIndex].fullName,
-            label: item => `${ballots[item.dataIndex].ballots.toLocaleString()} ballots across started elections`,
+            label: item => {
+                const total = ballots.reduce((sum, row) => sum + row.ballots, 0);
+                const share = total ? Math.round(ballots[item.dataIndex].ballots / total * 1000) / 10 : 0;
+                return `${ballots[item.dataIndex].ballots.toLocaleString()} ballots · ${share}% of total`;
+            },
         };
         const palette = chartPalette();
         resultsCharts.ballots = new Chart(ballotsCanvas, {
-            type: 'bar',
+            type: 'doughnut',
             data: {
-                labels: ballots.map(item => shortName(item.label, 34)),
+                // Counts live in the legend so the chart body stays clean.
+                labels: ballots.map(item => `${shortName(item.label, 24)} (${item.ballots.toLocaleString()})`),
                 datasets: [{
                     label: 'Ballots recorded',
                     data: ballots.map(item => item.ballots),
                     backgroundColor: ballots.map((_, index) => palette[index % palette.length]),
-                    borderWidth: 0,
-                    borderRadius: 3,
-                    maxBarThickness: 24,
+                    borderColor: chartTheme().surface,
+                    borderWidth: 2,
+                    hoverOffset: 6,
                 }],
             },
             options,
+            plugins: [donutCenterLabelPlugin],
         });
     }
 }
@@ -4270,6 +4366,8 @@ async function renderOverviewView(renderToken = resultsRenderToken){
     if (renderToken !== resultsRenderToken) return;
     // Cache for the CSV export button on the Detail tab.
     details.forEach(d => { electionDetailsCache[d.id] = d; });
+    // Snapshot for theme-driven chart re-renders (updateResultsChartsTheme).
+    overviewDetailsCache = details;
 
     const totalPositions = details.reduce((a,d) => a + (d.positions || []).length, 0);
     const totalBallots   = details.reduce((a,d) => a + (d.ballots_cast || 0), 0);
@@ -4306,17 +4404,24 @@ async function renderOverviewView(renderToken = resultsRenderToken){
         ${metricCard({label:'Highest turnout', value:`${bestTurnoutPct}%`, detail:bestTurnout ? shortName(bestTurnout.name, 32) : 'No participation yet', percent:bestTurnoutPct, ratioLabel:'Highest turnout'})}
     </section>`;
 
+    const turnoutData = resultsTurnoutSeries(details);
+    const ballotsData = resultsBallotSeries(details);
+    const orgBallotTotal = ballotsData.reduce((sum, item) => sum + item.ballots, 0);
+    const resultsYear = (resultsSchoolYearList().find(year => String(year.id) === String(resultsSchoolYearId)) || {}).label;
+
     const charts = `
     <div class="chart-grid results-chart-grid" aria-label="Results comparisons">
         <section class="chart-card">
             <div class="chart-card-head"><h3 class="chart-card-title">Recent election turnout</h3><span>Up to 8 contests</span></div>
-            <p class="chart-card-sub">Share of eligible students who submitted a ballot in each election's own scope.</p>
-            <div class="chart-box tall"><canvas id="resultsTurnoutChart" role="img" aria-label="Turnout for the eight most recent started elections. Exact figures are in the participation register below."></canvas></div>
+            <p class="chart-card-sub">Share of eligible students who submitted a ballot in each election's own scope${resultsYear ? ` · SY ${escapeHtml(resultsYear)}` : ''}.</p>
+            <div class="chart-box tall"><canvas id="resultsTurnoutChart" role="img" aria-describedby="resultsTurnoutData" aria-label="Turnout for the eight most recent started elections. The exact percentage appears beside each bar."></canvas></div>
+            <p class="chart-card-data sr-only" id="resultsTurnoutData">${turnoutData.map(item => `${escapeHtml(item.fullName)}: ${item.turnout}% turnout`).join(' &middot; ') || 'No turnout recorded yet.'}</p>
         </section>
         <section class="chart-card">
             <div class="chart-card-head"><h3 class="chart-card-title">Ballots by organization</h3><span>Started elections</span></div>
             <p class="chart-card-sub">These are ballot records, not unique students; one student may vote in SSG and faculty contests.</p>
-            <div class="chart-box tall"><canvas id="resultsBallotsChart" role="img" aria-label="Ballots recorded for each school-wide or faculty organization. Exact figures are in the participation register below."></canvas></div>
+            <div class="chart-box tall"><canvas id="resultsBallotsChart" role="img" aria-describedby="resultsBallotsData" aria-label="Donut chart of ballots recorded for each school-wide or faculty organization. The center shows the total ballots and the legend lists each organization's count."></canvas></div>
+            <p class="chart-card-data sr-only" id="resultsBallotsData">${ballotsData.map(item => `${escapeHtml(item.label)}: ${item.ballots.toLocaleString()} ballots of ${orgBallotTotal.toLocaleString()} total`).join(' &middot; ') || 'No ballots recorded yet.'}</p>
         </section>
     </div>`;
 
@@ -4330,7 +4435,6 @@ async function renderOverviewView(renderToken = resultsRenderToken){
         return `
         <tr>
             <td>
-                <span class="record-code">E-${String(d.id).padStart(3, '0')}</span>
                 <span class="ov-name">${escapeHtml(d.name)}</span>
                 <span class="ov-sub">${d.type === 'DSG' ? escapeHtml(d.department || 'No faculty set') : 'School-wide (SSG)'}${d.target_school_year_label ? ' · SY ' + escapeHtml(d.target_school_year_label) : ''}</span>
             </td>
@@ -4468,15 +4572,20 @@ async function renderDetailView(focusId, renderToken = resultsRenderToken){
         }
         ensureResultsSchoolYearId();
         const scopedElections = filterResultsElections(allElections, resultsSchoolYearId);
+        // A focused deep-link still narrows to its own record; otherwise the
+        // optional election filter narrows the school-year list to one contest.
         const elections = focusId
             ? scopedElections.filter(e => String(e.id) === String(focusId))
-            : scopedElections.filter(e => e.status !== 'draft');
+            : scopedElections.filter(e => e.status !== 'draft' && (!resultsElectionId || String(e.id) === String(resultsElectionId)));
 
         let html = (!focusId ? resultsTabBar() : '');
         if (focusId) {
             html += `<div class="results-back-row"><button class="btn btn-secondary btn-sm" onclick="resultsView='detail'; renderResults()">&larr; Results desk</button></div>`;
         }
         html += resultsSchoolYearPicker(allElections);
+        if (!focusId && scopedElections.length) {
+            html += `<div class="register-tools results-year-tools"><div class="register-tools-summary"><span class="eyebrow">Filter the results</span><span>${elections.length} of ${scopedElections.length} contests in view</span></div><label class="field-inline" for="resultsElectionFilter"><span>Election</span><select id="resultsElectionFilter" onchange="changeResultsElection(this.value)"><option value="">All elections</option>${scopedElections.filter(e => e.status !== 'draft').map(e => { const id = escapeHtml(String(e.id)); return `<option value="${id}" ${String(resultsElectionId) === String(e.id) ? 'selected' : ''}>${escapeHtml(e.name)}</option>`; }).join('')}</select></label></div>`;
+        }
         html += `
             <div class="register-heading compact">
                 <div><span class="eyebrow">${focusId ? 'Selected contest' : 'Candidate tallies'}</span><h2>${focusId ? 'Official result record' : 'Election detail'}</h2><p>Administrators can always inspect live results. Student publication is controlled separately for each election.</p></div>
@@ -4520,7 +4629,6 @@ async function renderDetailView(focusId, renderToken = resultsRenderToken){
                 <article class="ops-panel election-result-record">
                     <header class="result-record-heading">
                         <div>
-                            <span class="record-code">E-${String(detail.id).padStart(3, '0')}</span>
                             <h3>${escapeHtml(detail.name)}</h3>
                             <div class="record-badges"><span class="status-large ${statusClass(detail.status)}"><span class="status-dot"></span>${statusLabel(detail.status)}</span>${syBadgeHtml(detail.target_school_year_label)}</div>
                         </div>
@@ -4608,9 +4716,12 @@ function computeWinners(position){
     const candidates = (position.candidates || []).slice().sort((a,b) => (b.vote_count||0) - (a.vote_count||0));
     const noVotes = candidates.length > 0 && candidates.every(c => !(c.vote_count||0));
     const tie = !!position.has_tie;
+    // The cutoff is the rank of the candidate occupying the last seat; a
+    // cutoff tie leaves every candidate at that rank unfilled.
+    const boundaryRank = candidates.length >= winnerCount ? Number(candidates[winnerCount - 1].rank || 0) : Infinity;
     return {
-        winners: tie ? candidates.filter(c => (c.rank || 0) < winnerCount) : candidates.slice(0, winnerCount),
-        tiedCandidates: tie ? candidates.filter(c => (c.rank || 0) === winnerCount) : [],
+        winners: noVotes ? [] : (tie ? candidates.filter(c => (c.rank || 0) < boundaryRank) : candidates.slice(0, winnerCount)),
+        tiedCandidates: tie && !noVotes ? candidates.filter(c => (c.rank || 0) === boundaryRank) : [],
         tie,
         noVotes,
         cutoffVotes: position.cutoff_votes || 0,
@@ -4646,6 +4757,36 @@ function buildReportSections(details){
     });
 }
 
+// The official documents use a spaced en-dash school year ("2026 – 2027")
+// rather than the raw label from settings ("2026-2027").
+function reportYearLabel(label){
+    const value = String(label || '').trim();
+    const match = value.match(/^(\d{4})\s*[-–]\s*(\d{4})$/);
+    return match ? `${match[1]} \u2013 ${match[2]}` : value;
+}
+
+function reportOrganizationName(section){
+    if (section.type === 'SSG') return 'SUPREME STUDENT GOVERNMENT (SSG)';
+    return String(section.electionLabel || '').replace(/^DSG\s*·\s*/, '').toUpperCase();
+}
+
+// Shared by the on-screen preview and the printable document so both show
+// the same official header on every election page.
+function reportPaperHeader(section, type, schoolYearLabel){
+    const title = type === 'General' ? 'GENERAL RESULTS' : 'WINNERS RESULTS';
+    // Seal (1.08in square) and script wordmark (2.17 x 0.36in), centered above
+    // the title block exactly as in the official .docx templates. Paths are
+    // relative to admin/; the print window gets a <base> so they resolve there too.
+    return `
+        <img class="report-paper-seal" src="../assets/images/acc-seal.png" alt="Aklan Catholic College seal" width="104" height="104">
+        <img class="report-paper-wordmark" src="../assets/images/acc-wordmark.jpeg" alt="Aklan Catholic College" width="208" height="35">
+        <p class="report-paper-kicker">Official Elections</p>
+        <p class="report-paper-year">${escapeHtml(reportYearLabel(schoolYearLabel))}</p>
+        <h3 class="report-paper-title">${title}</h3>
+        <p class="report-paper-org">${escapeHtml(reportOrganizationName(section))}</p>
+        <p class="report-paper-election">${escapeHtml(String(section.electionName || '').toUpperCase())}</p>`;
+}
+
 async function renderReportsView(renderToken = resultsRenderToken){
     destroyResultsCharts();
     const el = document.getElementById('panel-results');
@@ -4666,7 +4807,7 @@ async function renderReportsView(renderToken = resultsRenderToken){
     const scopedElections = filterResultsElections(allElections, resultsSchoolYearId);
     const matching = scopedElections.filter(reportMatchesType);
     const typePills = `
-        <div class="pill-toggle" role="group" aria-label="Report scope">
+        <div class="report-scope-toggle" role="group" aria-label="Report scope">
             <button type="button" class="${reportType==='General'?'selected':''}" aria-pressed="${reportType==='General'}" onclick="reportType='General'; renderReportsView();">General</button>
             <button type="button" class="${reportType==='SSG'?'selected':''}" aria-pressed="${reportType==='SSG'}" onclick="reportType='SSG'; renderReportsView();">School-wide SSG</button>
             <button type="button" class="${reportType==='DSG'?'selected':''}" aria-pressed="${reportType==='DSG'}" onclick="reportType='DSG'; renderReportsView();">Faculty DSG</button>
@@ -4684,6 +4825,7 @@ async function renderReportsView(renderToken = resultsRenderToken){
             <div class="activity-heading"><span class="live-dot"></span>${matching.length} source ${matching.length === 1 ? 'election' : 'elections'}</div>
         </div>
         ${resultsSchoolYearPicker(allElections)}
+        <p class="settings-note results-live-status" id="resultsStatus" role="status" aria-live="polite">Ready to generate an official report for ${escapeHtml((resultsSchoolYearList().find(sy => String(sy.id) === String(resultsSchoolYearId)) || {}).label || 'this school year')}.</p>
         <div class="report-workspace">
             <aside class="report-controls">
                 <div class="settings-section-heading"><div><h3>Report scope</h3><p>Choose the report type. The school year follows the Results filter.</p></div></div>
@@ -4693,7 +4835,7 @@ async function renderReportsView(renderToken = resultsRenderToken){
                 <button class="btn btn-primary btn-large" ${!matching.length?'disabled':''} onclick="generateReport()">Generate official report</button>
                 <p class="settings-note">Unfinished elections and tied positions are clearly marked in the document.</p>
             </aside>
-            <div id="reportPreviewArea" class="report-preview"></div>
+            <div id="reportPreviewArea" class="report-preview" aria-busy="false"></div>
         </div>`;
 }
 
@@ -4714,8 +4856,16 @@ function toggleReportSection(index, on){
     renderReportPreview();
 }
 
+// Announces report progress in the persistent status region (role="status").
+function setResultsStatus(message){
+    const status = document.getElementById('resultsStatus');
+    if (status) status.textContent = message;
+}
+
 async function generateReport(){
     const previewArea = document.getElementById('reportPreviewArea');
+    previewArea.setAttribute('aria-busy', 'true');
+    setResultsStatus('Building the official document…');
     previewArea.innerHTML = '<div class="skeleton skel-card" style="height:160px;"></div>';
     const requestToken = ++reportGenerateToken;
     const schoolYearId = ensureResultsSchoolYearId();
@@ -4725,7 +4875,9 @@ async function generateReport(){
     if (requestToken !== reportGenerateToken || String(resultsSchoolYearId) !== String(schoolYearId)) return;
     const matching = filterResultsElections(allElections, resultsSchoolYearId).filter(reportMatchesType);
     if (!matching.length) {
+        previewArea.setAttribute('aria-busy', 'false');
         previewArea.innerHTML = '<div class="alert alert-warning">Nothing to report — no matching elections.</div>';
+        setResultsStatus('No matching elections for this scope.');
         return;
     }
     try {
@@ -4740,8 +4892,14 @@ async function generateReport(){
             anyUnfinished: matching.some(e => !['closed', 'archived', 'ended'].includes(e.status)),
         };
         renderReportPreview();
+        previewArea.setAttribute('aria-busy', 'false');
+        setResultsStatus(`Report ready — ${sections.length} ${sections.length === 1 ? 'election' : 'elections'} included.`);
     } catch (error) {
-        if (requestToken === reportGenerateToken) previewArea.innerHTML = '<div class="alert alert-error">Could not generate the report.</div>';
+        if (requestToken === reportGenerateToken) {
+            previewArea.setAttribute('aria-busy', 'false');
+            previewArea.innerHTML = '<div class="alert alert-error">Could not generate the report.</div>';
+            setResultsStatus('Could not generate the report.');
+        }
     }
 }
 
@@ -4758,38 +4916,35 @@ function renderReportPreview(){
         <section class="report-section-picker">
             <div class="report-picker-heading"><h4>Choose report sections</h4><label><input type="checkbox" id="reportSelectAll" ${allSelected ? 'checked' : ''} onchange="toggleAllReportSections(this.checked)"> Select all</label></div>
             <div id="reportSectionList">
-                ${lastReportData.sections.map((section, index) => `<div class="report-section-row"><input type="checkbox" aria-label="Include ${escapeHtml(section.heading)}" ${lastReportData.selected[index] ? 'checked' : ''} onchange="toggleReportSection(${index}, this.checked)"><span>${escapeHtml(section.heading)}</span></div>`).join('')}
+                ${lastReportData.sections.map((section, index) => `<div class="report-section-row"><input type="checkbox" id="reportSection${index}" ${lastReportData.selected[index] ? 'checked' : ''} onchange="toggleReportSection(${index}, this.checked)"><label for="reportSection${index}">${escapeHtml(section.heading)}</label></div>`).join('')}
             </div>
             <p class="settings-note">The printed report includes every checked election.</p>
         </section>`;
-    const sectionsHtml = sections.map(section => `
-        <section class="report-section ${type === 'General' ? 'general-section' : ''}">
-            <h4>${escapeHtml(section.heading)}</h4>
-            ${section.positions.map(position => type === 'General' ? `
+    const sectionsHtml = sections.map(section => {
+        const general = type === 'General';
+        const body = general ? section.positions.map(position => `
                 <div class="report-position">
                     <h5>${escapeHtml(position.title)}</h5>
-                    <div class="ranked-candidates">
+                    <table class="general-position-table"><tbody>
                         ${position.candidates.length ? position.candidates.map(candidate => `
-                            <div class="ranked-candidate ${reportCandidateClass(candidate)}">
-                                <span class="candidate-rank">${reportOrdinal(candidate.rank)}</span>
-                                <strong>${escapeHtml(candidate.name)}</strong>
-                                <span class="candidate-votes">${candidate.vote_count.toLocaleString('en-US')} ${candidate.vote_count === 1 ? 'vote' : 'votes'}</span>
-                            </div>`).join('') : '<p class="muted">No candidates on this position</p>'}
-                    </div>
+                            <tr class="${reportCandidateClass(candidate)}"><td class="candidate-rank">${reportOrdinal(candidate.rank)}</td><td class="candidate-name">${escapeHtml(candidate.name)}</td><td class="candidate-votes">${candidate.vote_count.toLocaleString('en-US')}</td></tr>`).join('') : `<tr><td colspan="3" class="muted">No candidates on this position</td></tr>`}
+                    </tbody></table>
                     ${position.tie ? '<p class="tie-note">Tie at the cutoff — the tied seat remains unfilled.</p>' : ''}
-                </div>` : `
-                <div class="report-row">
-                    <span class="pos">${escapeHtml(position.title)}</span>
-                    <span class="who">
-                        ${position.winners.length ? position.winners.map(winner => escapeHtml(winner.name)).join(', ') : `<span class="who-none">${position.noVotes ? 'No votes cast for this position' : 'No candidates on this position'}</span>`}
-                        ${position.tie ? `<span class="status-pill suspended">Tie — seat unfilled</span>${position.tiedCandidates.length ? `<span class="tied-names">Cutoff: ${position.tiedCandidates.map(candidate => escapeHtml(candidate.name)).join(', ')}</span>` : ''}` : ''}
-                    </span>
-                </div>`).join('')}
-        </section>`).join('');
+                </div>`).join('') : `<table class="report-winners-table"><thead><tr><th scope="col">Position</th><th scope="col">Candidate Name</th></tr></thead><tbody>${section.positions.map(position => {
+                const winnerRows = position.winners.map(winner => `<tr><td>${escapeHtml(position.title)}</td><td>${escapeHtml(winner.name)}</td></tr>`).join('');
+                const tieRow = position.tie ? `<tr><td>${escapeHtml(position.title)}</td><td class="tie-cell"><strong>Tie — seat unfilled</strong>${position.tiedCandidates.length ? `<br>Cutoff: ${position.tiedCandidates.map(candidate => escapeHtml(candidate.name)).join(', ')}` : ''}</td></tr>` : '';
+                return winnerRows || tieRow || `<tr><td>${escapeHtml(position.title)}</td><td class="who-none">${position.noVotes ? 'No votes cast for this position' : 'No candidates on this position'}</td></tr>`;
+            }).join('')}</tbody></table>`;
+        return `
+        <section class="report-section report-paper ${general ? 'general-section' : 'winners-section'}">
+            ${reportPaperHeader(section, type, schoolYearLabel)}
+            ${body}
+        </section>`;
+    }).join('');
     previewArea.innerHTML = `
         <article class="ops-panel report-document">
             <header class="report-document-heading">
-                <div><span class="eyebrow">Official results · ${escapeHtml(schoolYearLabel)}</span><h3>${type === 'General' ? 'General candidate rankings' : `${type} elected officers`}</h3><span>${type === 'General' ? `${totalCandidates} candidates` : `${totalWinners} winners`} · ${sections.length} included ${sections.length === 1 ? 'election' : 'elections'}</span></div>
+                <div><span class="eyebrow report-preview-label">Official results · ${escapeHtml(schoolYearLabel)}</span><h3>${type === 'General' ? 'General candidate rankings' : `${type} elected officers`}</h3><span>${type === 'General' ? `${totalCandidates} candidates` : `${totalWinners} winners`} · ${sections.length} included ${sections.length === 1 ? 'election' : 'elections'}</span></div>
                 <div class="report-actions">
                     <button class="btn btn-secondary btn-sm" onclick="openReportPrintPreview(false)"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M6 9V3h12v6M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><path d="M6 14h12v7H6z"/></svg>Print preview</button>
                 </div>
@@ -4807,7 +4962,6 @@ function reportPrintableHTML(){
     const {type, schoolYearLabel} = lastReportData;
     const sections = reportSectionsForPrint();
     if (!sections.length) return null;
-    const title = `${type === 'General' ? 'General Results' : `${type} Winners`} Report — ${schoolYearLabel}`;
     const sectionsHtml = sections.map(section => {
         const general = type === 'General';
         const generalPositions = section.positions.map(position => {
@@ -4818,31 +4972,59 @@ function reportPrintableHTML(){
         }).join('');
         const winnerRows = section.positions.map(position => {
             const rows = position.winners.map(winner => `<tr><td>${escapeHtml(position.title)}</td><td>${escapeHtml(winner.name)}</td></tr>`).join('');
-            const tieRow = position.tie ? `<tr><td>${escapeHtml(position.title)}</td><td><strong>Tie — seat unfilled</strong>${position.tiedCandidates.length ? `<br>Cutoff: ${position.tiedCandidates.map(candidate => escapeHtml(candidate.name)).join(', ')}` : ''}</td></tr>` : '';
-            return rows || tieRow || `<tr><td>${escapeHtml(position.title)}</td><td>${position.noVotes ? 'No votes cast for this position' : 'No candidates on this position'}</td></tr>`;
+            const tieRow = position.tie ? `<tr><td>${escapeHtml(position.title)}</td><td class="tie-cell"><strong>Tie — seat unfilled</strong>${position.tiedCandidates.length ? `<br>Cutoff: ${position.tiedCandidates.map(candidate => escapeHtml(candidate.name)).join(', ')}` : ''}</td></tr>` : '';
+            return rows || tieRow || `<tr><td>${escapeHtml(position.title)}</td><td class="who-none">${position.noVotes ? 'No votes cast for this position' : 'No candidates on this position'}</td></tr>`;
         }).join('');
-        return `<section class="${general ? 'general-section' : 'winners-section'}">
-            <h3>${escapeHtml(section.heading)}</h3>
-            ${general ? generalPositions : `<table><thead><tr><th scope="col">Position</th><th scope="col">Candidate Name</th></tr></thead><tbody>${winnerRows}</tbody></table>`}
+        return `<section class="${general ? 'general-section' : 'winners-section'} report-paper">
+            ${reportPaperHeader(section, type, schoolYearLabel)}
+            ${general ? generalPositions : `<table class="report-winners-table"><thead><tr><th scope="col">Position</th><th scope="col">Candidate Name</th></tr></thead><tbody>${winnerRows}</tbody></table>`}
             ${section.positions.some(position => position.tie) ? '<p class="tie-note">A cutoff tie leaves the affected seat unfilled.</p>' : ''}
         </section>`;
     }).join('');
-    return `<!DOCTYPE html><html><head><meta charset="UTF-8"><title>${escapeHtml(title)}</title>
+    // The print window is an about:blank document; a <base> keeps the relative
+    // logo paths from reportPaperHeader() pointing at this page's assets.
+    const baseHref = (document && document.baseURI) || '';
+    // <title> is intentionally empty: browsers print document.title in the
+    // top-center header of every printed page, and the official document
+    // must not carry that label. (The date, URL and page-number labels in
+    // the print preview come from the browser's "Headers and footers"
+    // print setting, not from this document.)
+    return `<!DOCTYPE html><html><head><meta charset="UTF-8">${baseHref ? `<base href="${escapeHtml(baseHref)}">` : ''}<title></title>
     <style>
-        body{font-family:Arial,sans-serif;color:#0f172a;padding:16mm;max-width:1000px;margin:0 auto;line-height:1.45;}
-        h1{font-size:22px;margin:0 0 18px;} h3{font-size:16px;margin:0 0 10px;border-bottom:2px solid #3157d5;padding-bottom:6px;}
-        h4{font-size:14px;margin:16px 0 6px;} table{width:100%;border-collapse:collapse;margin-bottom:14px;} th,td{text-align:left;border-bottom:1px solid #dbe1ea;padding:8px;vertical-align:top;}
-        th{font-size:12px;background:#f1f5f9;} td{font-size:12px;} .tie-note{color:#8a5700;font-size:12px;font-weight:700;}
+        body{font-family:Aptos,Calibri,'Segoe UI',Arial,sans-serif;color:#000;margin:0;padding:10mm 25.4mm 25.4mm;font-size:12pt;line-height:1.39;-webkit-print-color-adjust:exact;print-color-adjust:exact;}
+        .report-paper{margin:0;}
+        .report-paper-seal,.report-paper-wordmark{display:block;margin:0 auto;border:0;}
+        .report-paper-seal{width:78.09pt;height:78.09pt;margin-bottom:10.2pt;}
+        .report-paper-wordmark{width:156.19pt;height:26.2pt;margin-bottom:1.2pt;}
+        .report-paper-kicker,.report-paper-year{margin:0;text-align:center;font-size:14pt;}
+        .report-paper-title{position:relative;margin:0 0 8pt;text-align:center;font-size:18pt;font-weight:700;}
+        .report-paper-title::after{content:"";position:absolute;top:25.2pt;left:0;width:465.75pt;border-top:1.5pt solid #000;transform:rotate(0.27deg);transform-origin:left top;}
+        .report-paper-org{margin:0;text-align:center;font-size:16pt;font-weight:700;}
+        .report-paper-election{margin:0 0 24.68pt;text-align:center;font-size:12pt;font-weight:700;}
+        table{width:100%;border-collapse:collapse;table-layout:fixed;margin:0;}
+        td{border:0;padding:0 5.4pt;text-align:left;font-size:12pt;line-height:1.21;vertical-align:top;color:#404040;}
+        .general-position{margin:0 0 26.21pt;break-inside:avoid;page-break-inside:avoid;}
+        .general-position h4{margin:0 0 9.25pt;font-size:14pt;font-weight:700;text-transform:uppercase;}
+        .general-position-table .candidate-rank{width:33%;}
+        .general-position-table .candidate-name{width:34%;}
+        .general-position-table .candidate-votes{width:33%;text-align:right;}
+        .general-position-table .is-winner td{color:#ee0000;font-size:14pt;font-weight:700;}
+        .general-position-table .is-winner .candidate-rank{font-weight:700;}
+        .general-position-table .is-winner .candidate-name{text-transform:uppercase;}
+        .general-position-table .is-winner .candidate-votes{font-weight:700;}
+        .winners-section .report-paper-election{margin-bottom:26.18pt;}
+        .report-winners-table td{font-size:14pt;font-weight:700;color:#000;}
+        .report-winners-table td:first-child{width:50%;}
+        .report-winners-table td:last-child{text-align:right;}
+        .report-winners-table tbody td{text-transform:uppercase;}
+        .report-winners-table tbody td.tie-cell,.report-winners-table tbody td.who-none{text-transform:none;}
+        .report-winners-table thead{display:none;}
+        .tie-note{margin:0 0 8pt;font-size:12pt;font-weight:700;color:#333;}
         .general-section + .general-section{break-before:page;page-break-before:always;}
-        .general-position{margin-bottom:14px;} .general-position-table{margin-bottom:6px;} .general-position-table td{padding:9px 10px;font-size:13px;}
-        .general-position-table .candidate-rank{width:16%;font-variant-numeric:tabular-nums;} .general-position-table .candidate-votes{width:20%;text-align:right;font-variant-numeric:tabular-nums;}
-        .general-position-table .is-winner .candidate-rank{font-size:16px;font-weight:700;text-decoration:underline;text-underline-offset:3px;}
-        .general-position-table .is-winner .candidate-name{font-size:18px;font-weight:700;color:#0f172a;} .general-position-table .is-winner .candidate-votes{font-size:16px;font-weight:700;color:#0f172a;}
-        .general-position-table .rank-2:not(.is-winner) .candidate-name{font-size:14px;font-weight:600;color:#475467;}
-        .general-position-table .rank-3 .candidate-name,.general-position-table .rank-4 .candidate-name,.general-position-table .rank-5 .candidate-name{color:#667085;}
-        @media print{body{padding:0;}@page{margin:14mm;}h3,h4{break-after:avoid;page-break-after:avoid;}.general-position,tr{break-inside:avoid;page-break-inside:avoid;}}
+        .winners-section + .winners-section{break-before:page;page-break-before:always;}
+        @media print{body{padding:0;}@page{margin:10mm 25.4mm 25.4mm;}.report-paper-seal,.report-paper-wordmark,.report-paper-kicker,.report-paper-year,.report-paper-title,.report-paper-org,.report-paper-election,.general-position h4{break-after:avoid;page-break-after:avoid;}}
     </style></head>
-    <body><h1>${escapeHtml(title)}</h1>${sectionsHtml}</body></html>`;
+    <body>${sectionsHtml}</body></html>`;
 }
 
 function openReportPrintPreview(autoPrint = false){
@@ -5099,7 +5281,7 @@ function renderSettingsContent(){
 
     document.getElementById('panel-settings').innerHTML = `
         <div class="register-heading">
-            <div><h2>Configuration</h2><p>Maintain institutional identity, enrollment rules, data retention, and access to this workspace.</p></div>
+            <div><h2>Settings</h2><p>Maintain institutional identity, enrollment rules, data retention, and access to this workspace.</p></div>
             <div class="activity-heading"><span class="live-dot"></span>Changes are audit logged</div>
         </div>
         <div class="settings-grid">

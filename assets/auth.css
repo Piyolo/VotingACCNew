@@ -17,6 +17,76 @@ body {
     box-sizing: border-box;
 }
 
+body.auth-student,
+body.auth-register,
+body.auth-admin {
+    background: var(--navy-950);
+}
+
+/* Staff-access extras, scoped to the admin card only so the student and
+   registration layouts are untouched. */
+.auth-admin .auth-eyebrow {
+    margin: 0 0 8px;
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 0.72rem;
+    letter-spacing: 0.02em;
+}
+
+body.auth-student::before,
+body.auth-register::before {
+    content: "";
+    display: block;
+    position: fixed;
+    inset: -24px;
+    z-index: 0;
+    background-image: url('../assets/school-bg.jpg');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    filter: blur(5px);
+    pointer-events: none;
+}
+
+body.auth-student::after,
+body.auth-register::after {
+    content: "";
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgba(12, 24, 19, 0.32);
+    pointer-events: none;
+}
+
+/* Admin sign-in shares the same campus-photo backdrop as the student
+   pages (same base tint, blurred school photo, plain scrim) so all three
+   auth entrances read as one system; stated as a separate rule set to
+   keep the student page treatment byte-identical to its contract. */
+body.auth-admin::before {
+    content: "";
+    display: block;
+    position: fixed;
+    inset: -24px;
+    z-index: 0;
+    background-image: url('../assets/school-bg.jpg');
+    background-position: center;
+    background-repeat: no-repeat;
+    background-size: cover;
+    filter: blur(5px);
+    pointer-events: none;
+}
+
+body.auth-admin::after {
+    content: "";
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    background: rgba(12, 24, 19, 0.32);
+    pointer-events: none;
+}
+
 .auth-shell {
     position: relative;
     z-index: 2;
@@ -29,6 +99,25 @@ body {
     grid-template-columns: minmax(340px, 0.9fr) minmax(480px, 1.1fr);
     border-inline: 1px solid var(--line);
     background: var(--bg);
+}
+
+.auth-shell.auth-solo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    max-width: none;
+    border-inline: 0;
+    background: transparent;
+    padding: clamp(20px, 5vw, 56px);
+    padding-top: max(clamp(20px, 5vw, 56px), env(safe-area-inset-top));
+    padding-bottom: max(clamp(20px, 5vw, 56px), env(safe-area-inset-bottom));
+}
+
+.auth-shell.auth-solo .auth-form-panel {
+    width: 100%;
+    min-height: 0;
+    padding: 0;
+    background: transparent;
 }
 
 .auth-shell .auth-brand-panel {

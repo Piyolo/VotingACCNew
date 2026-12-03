@@ -151,7 +151,7 @@ assertLogoContainer('admin navbar wraps the school image in its circular frame',
 assertLogoContainer('both student sidebar branches wrap the school image', substr_count($studentSource, 'class="school-logo-frame"') === 2);
 foreach (['admin/login.php', 'student/login.php', 'student/register.php'] as $page) {
     $source = file_get_contents($root . '/' . $page);
-    assertLogoContainer("{$page} wraps the school image in its circular frame", str_contains($source, 'class="logo-frame"'));
+    assertLogoContainer("{$page} centers its card without a logo lockup", !str_contains($source, 'class="logo-frame"') && !str_contains($source, '<img'));
 }
 assertLogoContainer('landing page keeps the accessible image inside its clipping frame', str_contains($landingSource, 'class="school-seal-frame"')
     && str_contains($landingSource, 'class="school-seal"'));

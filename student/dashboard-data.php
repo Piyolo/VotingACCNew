@@ -31,6 +31,53 @@ header('Content-Type: application/json');
 $pdo = getDbConnection();
 syncElectionStatuses($pdo);
 
+/**
+ * Live overview headline: every vote cast in a current-school-year
+ * election (every organization and every faculty).
+ *
+ * - Counts vote ROWS, so a student who ballots in both SSG and DSG
+ *   contributes one vote per ballot -- the number the hero shows is the
+ *   raw number of votes recorded, not a percentage.
+ * - COUNT(DISTINCT v.id) guards against election_positions fan-out (the
+ *   same position can appear in more than one election's roster).
+ * - Scoped through election_positions the same way electionVoteCount()
+ *   does, then filtered to the current school year.
+ *
+ * Kept to a single COUNT query: the overview polls it through ?summary=1
+ * while the student sits on the page.
+ */
+function studentVoteSummary(PDO $pdo): array
+{
+    $startYear = currentSchoolYearStartYear();
+
+    $votesStmt = $pdo->prepare('
+        SELECT COUNT(DISTINCT v.id)
+        FROM votes v
+        JOIN election_positions ep ON ep.position_id = v.position_id
+        JOIN elections e ON e.id = ep.election_id
+        JOIN school_years sy ON sy.id = e.target_school_year_id
+        WHERE sy.start_year = :start_year
+    ');
+    $votesStmt->execute(['start_year' => $startYear]);
+    $votes = (int) $votesStmt->fetchColumn();
+
+    $labelStmt = $pdo->prepare('SELECT label FROM school_years WHERE start_year = :start_year');
+    $labelStmt->execute(['start_year' => $startYear]);
+    $label = (string) $labelStmt->fetchColumn();
+
+    return [
+        'votes_submitted' => $votes,
+        'school_year' => $label !== '' ? $label : ($startYear . '-' . ($startYear + 1)),
+    ];
+}
+
+// The overview hero polls ?summary=1 for the live vote count, so answer
+// it before the election batching below.
+if (isset($_GET['summary'])) {
+    echo json_encode(['summary' => studentVoteSummary($pdo)]);
+    exit;
+}
+
 $stmt = $pdo->prepare('SELECT id, student_id, name, department, year_level FROM users WHERE id = :id');
 $stmt->execute(['id' => $_SESSION['user_id']]);
 $user = $stmt->fetch();
@@ -225,4 +272,5 @@ echo json_encode([
         'year_level' => $user['year_level'],
     ],
     'elections' => $elections,
+    'summary' => studentVoteSummary($pdo),
 ]);
