@@ -255,7 +255,7 @@ $elections = array_values(array_filter($elections, function ($e) use ($currentSc
                 <?php foreach ($elections as $election): ?>
                     <article class="election-row">
                         <div>
-                            <p class="election-type"><?= $election['type'] === 'dsg' ? 'DSG' : 'SSG' ?><?= $election['type'] === 'dsg' && !empty($election['department_name']) ? ' / ' . h($election['department_name']) : '' ?></p>
+                            <p class="election-type"><?= $election['type'] === 'DSG' ? 'DSG' : 'SSG' ?><?= $election['type'] === 'DSG' && !empty($election['department_name']) ? ' / ' . h($election['department_name']) : '' ?></p>
                             <h3><?= h($election['name']) ?></h3>
                             <p class="election-meta">Closes <?= h(formatDisplayDate($election['end_date'])) ?> at <?= h((new DateTimeImmutable($election['end_date']))->format('g:i A')) ?></p>
                         </div>
