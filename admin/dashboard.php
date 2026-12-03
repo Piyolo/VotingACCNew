@@ -1563,8 +1563,8 @@ function renderElectionCard(e){
         remainingHtml = `<div class="remaining-time">Scheduled for ${fmtDateOnly(e.start_date)}</div>`;
     }
 
-    const canEdit = lifecycle !== 'ongoing' && lifecycle !== 'closed' && e.status !== 'paused';
-    const canDelete = lifecycle !== 'ongoing' && lifecycle !== 'closed' && e.status !== 'paused';
+    const canEdit = lifecycle !== 'ongoing' && lifecycle !== 'closed' && lifecycle !== 'scheduled' && e.status !== 'paused';
+    const canDelete = lifecycle !== 'ongoing' && lifecycle !== 'closed' && lifecycle !== 'scheduled' && e.status !== 'paused';
     const primaryActions = `<button class="btn btn-secondary btn-sm" onclick="viewElectionResults(${e.id})">View results</button>`;
     const secondaryActions = `
         ${canEdit ? `<button class="btn btn-secondary btn-sm" onclick="editElection(${e.id})">${lifecycle === 'draft' ? 'Edit draft' : 'Edit details'}</button>` : ''}

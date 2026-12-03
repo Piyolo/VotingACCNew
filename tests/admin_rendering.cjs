@@ -284,7 +284,7 @@ async function main() {
         assert.match(schedule, /schedule-field-status[\s\S]*?Ended<\/strong>\s*<span class="status-tie">Tie<\/span>\s*<\/div>/);
     });
 
-    await check('ended election cards omit Delete while draft and upcoming cards retain it', () => {
+    await check('ended and upcoming election cards omit Delete while draft cards retain it', () => {
         const base = {
             id: 28,
             name: 'Faculty Election',
@@ -302,9 +302,15 @@ async function main() {
             assert.ok(!html.includes('onclick="openRerunElection('), `${status} tied election has no special Re-run action`);
             assert.equal((html.match(/class="record-actions card-actions"[\s\S]*?<\/button>/g) || []).length, 1, `${status} election exposes only one card action`);
         }
-        for (const status of ['draft', 'scheduled', 'upcoming']) {
+        for (const status of ['draft']) {
             const html = context.renderElectionCard({ ...base, status });
             assert.ok(html.includes('onclick="deleteElection('), `${status} election keeps Delete`);
+            assert.ok(html.includes('onclick="editElection('), `${status} election keeps editing`);
+        }
+        for (const status of ['scheduled', 'upcoming']) {
+            const html = context.renderElectionCard({ ...base, status });
+            assert.ok(!html.includes('onclick="deleteElection('), `${status} election must not offer Delete`);
+            assert.ok(!html.includes('onclick="editElection('), `${status} election must not offer editing`);
         }
         for (const status of ['ongoing', 'paused']) {
             const html = context.renderElectionCard({ ...base, status });
